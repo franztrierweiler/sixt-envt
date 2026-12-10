@@ -210,3 +210,16 @@ test('portes : détails de la rame (joints noirs, bouton vert, autocollant du la
   assert.ok(has('#e86a9a', 2), 'lapin des autocollants');
   assert.ok(!d.faces.some((f) => f.c === '#2a3236'), 'plus de vitres opaques : on voit les voyageurs');
 });
+
+test('toits : immeubles de 5 étages au plus, de largeurs variées, posés sur la rue', () => {
+  for (const L of SX.toitsCouches()) {
+    const row = SX.toitsRangee(L, 37);
+    assert.ok(row.length >= 3);
+    for (const b of row) {
+      assert.ok(b.floors >= 3 && b.floors <= 5, `${b.floors} étages`);
+      assert.ok(b.ground - b.top <= (4 + 5 * 3.4) * L.s + 1e-6, 'pas plus haut que rez-de-chaussée + 5 étages');
+    }
+    const w = row.map((b) => b.w);
+    assert.ok(Math.max(...w) / Math.min(...w) >= 1.8, 'largeurs variées');
+  }
+});

@@ -13,43 +13,65 @@
   SX.toitsCouches = () => [...Array(N).keys()].map((k) => {
     const near = k / (N - 1), fog = 0.88 * Math.pow(1 - near, 1.3);
     return {
-      s: 0.22 + 1.9 * Math.pow(near, 1.7), y: HORIZON + 4 + 120 * Math.pow(near, 1.9), seed: 17 * k + 3, near,
+      s: 0.2 + 2.6 * Math.pow(near, 1.8), y: HORIZON + 3 + (SX.H - HORIZON + 2) * Math.pow(near, 1.35), seed: 17 * k + 3, near, // y : niveau de la rue
       zinc: mix('#56616d', BRUME, fog), zincClair: mix('#7b8794', BRUME, fog), pierre: mix('#9a8f7c', BRUME, fog),
       brique: mix('#8a4f38', BRUME, fog), mitron: mix('#b5603a', BRUME, fog), vitre: mix('#2a3038', BRUME, fog),
       lit: mix('#ffcf7a', BRUME, fog * 0.6),
     };
   });
 
-  // Une rangée d'immeubles vus de haut et de trois quarts : façade, comble mansardé, lucarnes, souches de cheminées.
-  function couche(g, L, scroll, dy) {
-    const s = L.s, yb = L.y + dy * s;
-    let i = Math.floor(scroll / (20 * s)) - 2, x = i * 20 * s - scroll;
+  // Rangée d'immeubles d'un plan : largeurs très variées (de 2 à 7 travées), 3 à 5 étages sur un rez-de-chaussée,
+  // tous posés sur la même rue (ground). Les étages font 3,4 unités, le rez-de-chaussée 4 (× échelle du plan).
+  SX.toitsRangee = (L, scroll) => {
+    const s = L.s, ground = L.y, row = [];
+    let i = Math.floor(scroll / (14 * s)) - 3, x = i * 14 * s - scroll;
     while (x < SX.W + 10) {
       const r = (k) => SX.hash(L.seed * 101 + i * 7.13 + k * 1.91);
-      const w = (16 + 8 * r(1)) * s, top = yb - (4 + 7 * r(2)) * s, m = 6 * s, ins = 2.4 * s;
-      // façade jusqu'en bas de l'image, rangées de fenêtres
-      g.fillStyle = L.pierre; g.fillRect(x, top, w + 0.5, SX.H - top + 1);
-      if (L.near > 0.3) for (let wy = top + 2.2 * s; wy < SX.H; wy += 3.4 * s) for (let wx = x + 1.6 * s; wx < x + w - 1.6 * s; wx += 2.8 * s) {
-        const on = SX.hash(wx * 0.37 + wy * 1.7 + L.seed) < 0.07;
-        g.fillStyle = on ? L.lit : L.vitre; g.fillRect(wx, wy, Math.max(1, 1.1 * s), Math.max(1, 1.8 * s));
+      const bays = 2 + Math.floor(r(1) * 6), w = (bays * 2.8 + 1.4) * s, floors = r(2) < 0.7 ? 5 : r(2) < 0.9 ? 4 : 3;
+      row.push({ x, w, bays, floors, ground, top: ground - (4 + floors * 3.4) * s, r });
+      x += w; i++;
+    }
+    return row;
+  };
+
+  // Un plan : façades (rez-de-chaussée commercial, étages, balcons filants aux 2e et 5e), comble mansardé en zinc,
+  // lucarnes, souches de cheminées à mitrons ; la rue en dessous, dans l'ombre.
+  function couche(g, L, scroll, dy) {
+    const s = L.s;
+    g.save(); g.translate(0, dy * s);
+    const row = SX.toitsRangee(L, scroll);
+    g.fillStyle = L.vitre; g.fillRect(-10, row[0].ground, SX.W + 20, SX.H * 2); // la rue
+    for (const { x, w, bays, floors, ground, top, r } of row) {
+      const m = 6 * s, ins = 2.4 * s;
+      g.fillStyle = L.pierre; g.fillRect(x, top, w + 0.5, ground - top);
+      g.fillStyle = mix(L.pierre, '#000000', 0.12); g.fillRect(x + w - Math.max(0.5, 0.25 * s), top, Math.max(0.5, 0.25 * s), ground - top); // mur mitoyen
+      if (L.near > 0.3) {
+        for (let b = 0; b < bays; b++) {
+          const wx = x + (1.2 + b * 2.8) * s;
+          for (let f = 0; f < floors; f++) {
+            const wy = top + (0.9 + f * 3.4) * s, on = SX.hash(wx * 0.37 + f * 1.7 + L.seed) < 0.08;
+            g.fillStyle = on ? L.lit : L.vitre; g.fillRect(wx, wy, Math.max(1, 1.2 * s), Math.max(1, 2.1 * s));
+          }
+          g.fillStyle = SX.hash(wx + L.seed) < 0.25 ? L.lit : L.vitre; g.fillRect(wx - 0.3 * s, ground - 3.2 * s, 1.8 * s, 3.2 * s); // boutiques
+        }
+        g.fillStyle = mix(L.vitre, '#000000', 0.3); // balcons filants (2e et dernier étage)
+        for (const f of [1, floors - 1]) g.fillRect(x + 0.4 * s, top + (3.1 + f * 3.4) * s, w - 0.8 * s, Math.max(1, 0.35 * s));
       }
       // corniche et comble en zinc (trapèze), arête plus claire
       g.fillStyle = L.zincClair; g.fillRect(x - 0.3 * s, top - 0.6 * s, w + 0.6 * s, 0.8 * s);
       g.fillStyle = L.zinc; g.beginPath(); g.moveTo(x, top - 0.5 * s); g.lineTo(x + ins, top - m); g.lineTo(x + w - ins, top - m); g.lineTo(x + w, top - 0.5 * s); g.closePath(); g.fill();
       g.fillStyle = L.zincClair; g.fillRect(x + ins, top - m, w - 2 * ins, Math.max(1, 0.5 * s));
-      // lucarnes
-      for (let lx = x + ins + 1.5 * s; lx < x + w - ins - 2 * s; lx += 4 * s) {
+      for (let lx = x + ins + 1.2 * s; lx < x + w - ins - 2 * s; lx += 2.8 * s) { // lucarnes, alignées sur les travées
         g.fillStyle = L.pierre; g.fillRect(lx, top - m * 0.62, 1.8 * s, 2.4 * s);
         g.fillStyle = SX.hash(lx * 0.51 + L.seed) < 0.12 ? L.lit : L.vitre; g.fillRect(lx + 0.45 * s, top - m * 0.5, 0.9 * s, 1.4 * s);
       }
-      // souches de cheminées à mitrons
-      for (let c = 0; c < 1 + Math.floor(r(3) * 2.5); c++) {
-        const cx = x + w * (0.2 + 0.6 * r(4 + c)), cw = (2.4 + 1.6 * r(6 + c)) * s, ch = (2.5 + 2 * r(8 + c)) * s;
+      for (let c = 0; c < 1 + Math.floor(r(3) * 2.5); c++) { // souches de cheminées à mitrons
+        const cx = x + w * (0.15 + 0.6 * r(4 + c)), cw = (2.2 + 1.6 * r(6 + c)) * s, ch = (2.5 + 2 * r(8 + c)) * s;
         g.fillStyle = L.brique; g.fillRect(cx, top - m - ch, cw, ch + 0.5);
         g.fillStyle = L.mitron; for (let p = cx + 0.3 * s; p < cx + cw - 0.4 * s; p += 0.8 * s) g.fillRect(p, top - m - ch - 0.9 * s, Math.max(1, 0.45 * s), 0.9 * s);
       }
-      x += w; i++;
     }
+    g.restore();
   }
 
   // Points lumineux de la tour Eiffel, en coordonnées de la tour : u (hauteur, 0 → 1), v (−1 → 1, largeur relative).
@@ -81,7 +103,7 @@
       const dive = ease((t - 3) / 1); // plongée vers la rue à la fin
       SX.toitsCouches().forEach((c, k) => {
         couche(g, c, t * 9 * c.s + 40 * c.s, -10 * (1 - c.near) * dive - 40 * dive);
-        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 3, 58, mix('#2e3440', BRUME, 0.45), t);
+        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 5, 60, mix('#2e3440', BRUME, 0.45), t);
         g.fillStyle = 'rgba(138,144,153,0.10)'; g.fillRect(0, 0, SX.W, SX.H); // voile de brume entre les plans
       });
       SX.rain(g, t, 110);
