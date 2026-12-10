@@ -207,6 +207,7 @@
 - [ ] **Step 1: Tests** : le premier plan démarre sans geste (`SX.autoStart === true`, et `main.js` ne contient plus l'attente de LANCER) ; `matrice.duration === 4` et il précède `rentree25` ; `djCat('argent')` ≤ 250 faces ; `haussmann(20, 12)` ≤ 400 faces.
 - [ ] **Step 2: Lancer** — attendu : échec.
 - [ ] **Step 3: Implémenter.** Plan `matrice` : fond noir, caméra basse regardant vers le haut, deux chats debout immobiles bras croisés derrière une table de mixage (platines, potentiomètres lumineux), casques inspirés du duo électro (argent ; or à visière noire), aucune inscription ni logo ; phrase `SX.copy.matrice` en haut.
+- [ ] **Step 3 bis: Plan `toits` (fait en 2f56c63, à reprendre)** : survol à 15 m au-dessus des toits (≈ 38 m d'altitude, test `cam.pos[1] >= 37` sur la première moitié du plan), assez haut pour voir une étendue de toits de Paris ; tour Eiffel dans le brouillard (silhouette estompée, voile de brume devant), qui scintille (points lumineux aléatoires, fixés par `SX.hash` et le temps) ; descente vers la rue seulement à la fin.
 - [ ] **Step 4: Vérifier** : tests et aperçus.
 - [ ] **Step 5: Commit** — `feat: ouverture sur les toits de Paris, démarrage direct, chats DJ`
 
