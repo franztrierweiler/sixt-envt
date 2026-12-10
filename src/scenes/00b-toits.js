@@ -28,7 +28,8 @@
     while (x < SX.W + 10) {
       const r = (k) => SX.hash(L.seed * 101 + i * 7.13 + k * 1.91);
       const bays = 2 + Math.floor(r(1) * 6), w = (bays * 2.8 + 1.4) * s, floors = r(2) < 0.7 ? 5 : r(2) < 0.9 ? 4 : 3;
-      row.push({ x, w, bays, floors, ground, top: ground - (4 + floors * 3.4) * s, r });
+      const q = r(13), toit = q < 0.42 ? 'mansarde' : q < 0.62 ? 'brise' : q < 0.8 ? 'attique' : q < 0.9 ? 'pavillon' : 'dome';
+      row.push({ x, w, bays, floors, ground, top: ground - (4 + floors * 3.4) * s, r, toit });
       x += w; i++;
     }
     return row;
@@ -41,8 +42,7 @@
     g.save(); g.translate(0, dy * s);
     const row = SX.toitsRangee(L, scroll);
     g.fillStyle = L.vitre; g.fillRect(-10, row[0].ground, SX.W + 20, SX.H * 2); // la rue
-    for (const { x, w, bays, floors, ground, top, r } of row) {
-      const m = 6 * s, ins = 2.4 * s;
+    for (const { x, w, bays, floors, ground, top, r, toit } of row) {
       g.fillStyle = L.pierre; g.fillRect(x, top, w + 0.5, ground - top);
       g.fillStyle = mix(L.pierre, '#000000', 0.12); g.fillRect(x + w - Math.max(0.5, 0.25 * s), top, Math.max(0.5, 0.25 * s), ground - top); // mur mitoyen
       if (L.near > 0.3) {
@@ -57,13 +57,37 @@
         g.fillStyle = mix(L.vitre, '#000000', 0.3); // balcons filants (2e et dernier étage)
         for (const f of [1, floors - 1]) g.fillRect(x + 0.4 * s, top + (3.1 + f * 3.4) * s, w - 0.8 * s, Math.max(1, 0.35 * s));
       }
-      // corniche et comble en zinc (trapèze), arête plus claire
+      // corniche, puis le comble selon sa forme
       g.fillStyle = L.zincClair; g.fillRect(x - 0.3 * s, top - 0.6 * s, w + 0.6 * s, 0.8 * s);
-      g.fillStyle = L.zinc; g.beginPath(); g.moveTo(x, top - 0.5 * s); g.lineTo(x + ins, top - m); g.lineTo(x + w - ins, top - m); g.lineTo(x + w, top - 0.5 * s); g.closePath(); g.fill();
-      g.fillStyle = L.zincClair; g.fillRect(x + ins, top - m, w - 2 * ins, Math.max(1, 0.5 * s));
+      const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
+      let m = (5 + 2.5 * r(12)) * s, ins = (1.8 + 1.2 * r(14)) * s; // hauteur et pente du comble varient
+      if (toit === 'brise') { // brisis raide, terrasson à faible pente
+        ins = 0.7 * s; m = 8 * s;
+        poly([[x, top - 0.5 * s], [x + ins, top - 5.5 * s], [x + w - ins, top - 5.5 * s], [x + w, top - 0.5 * s]], L.zinc);
+        poly([[x + ins, top - 5.5 * s], [x + w * 0.3, top - m], [x + w * 0.7, top - m], [x + w - ins, top - 5.5 * s]], mix(L.zinc, '#000000', 0.25));
+        g.fillStyle = L.zincClair; g.fillRect(x + ins, top - 5.6 * s, w - 2 * ins, Math.max(1, 0.3 * s)); m = 5.5 * s;
+      } else if (toit === 'attique') { // étage en retrait, terrasse et garde-corps
+        g.fillStyle = L.pierre; g.fillRect(x + 1.5 * s, top - 3.4 * s, w - 3 * s, 3 * s);
+        g.fillStyle = mix(L.vitre, '#000000', 0.3); g.fillRect(x, top - 1.3 * s, w, Math.max(1, 0.3 * s));
+        for (let b = 0; b < bays; b++) { g.fillStyle = SX.hash(b + x + L.seed) < 0.1 ? L.lit : L.vitre; g.fillRect(x + (1.2 + b * 2.8) * s, top - 2.9 * s, Math.max(1, 1.2 * s), Math.max(1, 1.9 * s)); }
+        poly([[x + 1.2 * s, top - 3.4 * s], [x + 2.6 * s, top - 5.2 * s], [x + w - 2.6 * s, top - 5.2 * s], [x + w - 1.2 * s, top - 3.4 * s]], L.zinc);
+        m = 5.2 * s; ins = w; // pas de lucarnes
+      } else if (toit === 'pavillon') { // toit en pointe, épi de faîtage
+        m = Math.min(w * 0.45, 9 * s);
+        poly([[x, top - 0.5 * s], [x + w / 2, top - m], [x + w, top - 0.5 * s]], L.zinc);
+        g.fillStyle = L.zincClair; g.fillRect(x + w / 2 - 0.15 * s, top - m - 1.6 * s, Math.max(1, 0.3 * s), 1.6 * s);
+        m *= 0.55; ins = w * 0.3;
+      } else if (toit === 'dome') { // dôme d'angle à lanternon
+        poly([[x, top - 0.5 * s], [x + ins, top - m], [x + w - ins, top - m], [x + w, top - 0.5 * s]], L.zinc);
+        const cx = x + w / 2, rx = Math.min(w * 0.3, 4.5 * s);
+        g.fillStyle = L.zincClair; g.beginPath(); g.ellipse ? g.ellipse(cx, top - m, rx, rx * 1.1, 0, Math.PI, 0) : g.arc(cx, top - m, rx, Math.PI, 0); g.fill();
+        g.fillStyle = L.pierre; g.fillRect(cx - 0.7 * s, top - m - rx * 1.1 - 1.8 * s, 1.4 * s, 1.8 * s);
+        g.fillStyle = L.zinc; g.fillRect(cx - 0.9 * s, top - m - rx * 1.1 - 2.3 * s, 1.8 * s, 0.6 * s);
+      } else poly([[x, top - 0.5 * s], [x + ins, top - m], [x + w - ins, top - m], [x + w, top - 0.5 * s]], L.zinc); // mansarde
+      if (toit !== 'pavillon') { g.fillStyle = L.zincClair; g.fillRect(x + ins, top - m, Math.max(0, w - 2 * ins), Math.max(1, 0.5 * s)); }
       for (let lx = x + ins + 1.2 * s; lx < x + w - ins - 2 * s; lx += 2.8 * s) { // lucarnes, alignées sur les travées
-        g.fillStyle = L.pierre; g.fillRect(lx, top - m * 0.62, 1.8 * s, 2.4 * s);
-        g.fillStyle = SX.hash(lx * 0.51 + L.seed) < 0.12 ? L.lit : L.vitre; g.fillRect(lx + 0.45 * s, top - m * 0.5, 0.9 * s, 1.4 * s);
+        g.fillStyle = L.pierre; g.fillRect(lx, top - Math.min(m, 6 * s) * 0.62, 1.8 * s, 2.4 * s);
+        g.fillStyle = SX.hash(lx * 0.51 + L.seed) < 0.12 ? L.lit : L.vitre; g.fillRect(lx + 0.45 * s, top - Math.min(m, 6 * s) * 0.5, 0.9 * s, 1.4 * s);
       }
       for (let c = 0; c < 1 + Math.floor(r(3) * 2.5); c++) { // souches de cheminées à mitrons
         const cx = x + w * (0.15 + 0.6 * r(4 + c)), cw = (2.2 + 1.6 * r(6 + c)) * s, ch = (2.5 + 2 * r(8 + c)) * s;

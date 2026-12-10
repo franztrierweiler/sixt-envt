@@ -223,3 +223,10 @@ test('toits : immeubles de 5 étages au plus, de largeurs variées, posés sur l
     assert.ok(Math.max(...w) / Math.min(...w) >= 1.8, 'largeurs variées');
   }
 });
+
+test('toits : formes variées (mansarde, brisé, dôme, attique, pavillon), surtout des mansardes', () => {
+  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37).concat(SX.toitsRangee(L, 400)));
+  const n = (k) => all.filter((b) => b.toit === k).length;
+  for (const k of ['mansarde', 'brise', 'dome', 'attique', 'pavillon']) assert.ok(n(k) >= 1, k);
+  assert.ok(n('mansarde') > all.length / 3, 'la mansarde reste la plus courante');
+});
