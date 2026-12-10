@@ -123,7 +123,7 @@ globalThis.SX = globalThis.SX || {};
     draw(g, t, api) {
       g.fillStyle = '#231b3a'; g.fillRect(0, 0, W, H);
       for (let y = 0; y < H; y += 4) { g.fillStyle = '#ffffff08'; g.fillRect(0, y, W, 1); }
-      const img = api.assets.oraux, { w, h } = SX.photo(g, img, 22, 22, { frame: GOLD });
+      const img = api.assets.oraux, { w, h } = SX.photo(g, img, 22, 22, { frame: GOLD, w: 48 });
       SX.text(g, SX.copy.oraux, 22 + w / 2, 26 + h, { align: 'center', color: '#c9c2e0' });
       SX.text(g, SX.copy.concours3.slice(0, Math.floor(t * 24)), 100, 22, { scale: 2, color: '#7fd6ff', shadow: '#000' });
       // la feuille de résultats arrive, puis s'envole
@@ -316,9 +316,9 @@ globalThis.SX = globalThis.SX || {};
         g.fillStyle = '#2f5d4a'; g.fillRect(0, 0, W, H);
         for (let i = 0; i < 80; i++) { g.fillStyle = '#29523f'; g.fillRect(Math.round(SX.hash(i) * W), Math.round(SX.hash(i + 3) * H), 2, 2); }
         const drop = (k) => Math.round((1 - ease(k)) * -140);
-        SX.photo(g, api.assets.tp, 34, 24 + drop(l / 0.35), { polaroid: true, label: SX.copy.tp });
+        SX.photo(g, api.assets.tp, 34, 24 + drop(l / 0.35), { polaroid: true, label: SX.copy.tp, w: 56 });
         cue(api, 'moo', t, 1.75);
-        if (l > 0.6) { SX.photo(g, api.assets.nash, 158, 52 + drop((l - 0.6) / 0.35), { polaroid: true, label: SX.copy.nash }); cue(api, 'woof', t, 2.35); }
+        if (l > 0.6) { SX.photo(g, api.assets.nash, 158, 52 + drop((l - 0.6) / 0.35), { polaroid: true, label: SX.copy.nash, w: 72 }); cue(api, 'woof', t, 2.35); }
         if (l > 1.0) SX.drawNash(g, 262, 172, t, {});
       } else {
         const l = t - 3.3;
@@ -337,8 +337,8 @@ globalThis.SX = globalThis.SX || {};
     draw(g, t, api) {
       g.fillStyle = '#14122a'; g.fillRect(0, 0, W, H);
       for (let i = 0; i < 50; i++) { g.fillStyle = (Math.floor(t * 4 + i) % 5) ? '#3a3560' : '#ffffff'; g.fillRect(Math.round(SX.hash(i) * W), Math.round(SX.hash(i + 50) * H), 1, 1); }
-      const img = api.assets.portrait, k = ease(t / 0.6), w = Math.round(img.naturalWidth / 2) || img.width;
-      g.save(); g.globalAlpha = k; SX.photo(g, img, Math.round(W / 2 - w / 2), 10, { frame: GOLD }); g.restore();
+      const img = api.assets.portrait, k = ease(t / 0.6), w = 56;
+      g.save(); g.globalAlpha = k; SX.photo(g, img, Math.round(W / 2 - w / 2), 10, { frame: GOLD, w }); g.restore();
       SX.drawCat(g, 'bridget', 92, 84, t, { scale: 2 });
       SX.drawCat(g, 'bebe', 206, 84, t, { flip: true, scale: 2 });
       if (t > 0.6) SX.text(g, SX.copy.bravo, W / 2, 100, { scale: 2, align: 'center', color: GOLD, shadow: '#000' });

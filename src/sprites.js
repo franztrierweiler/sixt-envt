@@ -171,9 +171,10 @@ globalThis.SX = globalThis.SX || {};
     if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, SX.W, SX.H); }
   };
 
-  // Image pixelisée affichée à demi-taille dans un cadre (option : cadre photo).
+  // Photo nette, o.w unités de large (hauteur au prorata), dans un cadre (option : cadre photo). Rien si l'image manque.
   SX.photo = (g, img, x, y, o = {}) => {
-    const w = Math.round(img.naturalWidth / 2) || img.width, h = Math.round(img.naturalHeight / 2) || img.height;
+    if (!img || !img.naturalWidth) return { w: o.w || 0, h: 0 };
+    const w = o.w, h = w * img.naturalHeight / img.naturalWidth;
     if (o.polaroid) { g.fillStyle = '#00000055'; g.fillRect(x - 2, y - 2, w + 8, h + 18); g.fillStyle = '#f7f3ea'; g.fillRect(x - 4, y - 4, w + 8, h + 18); }
     else if (o.frame) { g.fillStyle = o.frame; g.fillRect(x - 2, y - 2, w + 4, h + 4); }
     g.drawImage(img, x, y, w, h);

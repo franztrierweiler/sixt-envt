@@ -6,6 +6,16 @@ globalThis.SX = globalThis.SX || {};
 
   CAM.clampDt = (dt) => Math.min(dt, 0.1);
 
+  // Mise à l'échelle : scène 16:9 entière dans la fenêtre (bandes noires), canevas à la densité de l'écran, plafonné à 1920×1080.
+  CAM.fit = (vw, vh, dpr = 1) => {
+    const s = Math.min(vw / CAM.W, vh / CAM.H), cssW = CAM.W * s, cssH = CAM.H * s;
+    const cw = Math.min(1920, Math.round(cssW * dpr)), ch = Math.round(cw * 9 / 16);
+    return { cssW, cssH, left: (vw - cssW) / 2, top: (vh - cssH) / 2, cw, ch };
+  };
+
+  // Nouvelle lecture (LANCER ou REJOUER) : bruitages ponctuels à rejouer, particules effacées.
+  CAM.resetRun = (api) => { api.fired = new Set(); api.particles.clear(); };
+
   // Pseudo-aléatoire déterministe : même n -> même valeur dans [0,1).
   CAM.hash = (n) => {
     const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;

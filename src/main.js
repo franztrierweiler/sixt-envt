@@ -3,7 +3,6 @@
   const W = SX.W, H = SX.H;
   const cv = document.getElementById('c');
   const g = cv.getContext('2d');
-  const SC = cv.width / W;
   const params = new URLSearchParams(location.search);
   const still = params.has('t') ? Number(params.get('t')) : null; // ?t=12.5 : image figée à cet instant (captures)
 
@@ -14,15 +13,14 @@
   const st = { mode: 'loading', t: 0, titleT: 0 };
 
   function fit() {
-    const vw = window.innerWidth, vh = window.innerHeight;
-    let s = Math.min(vw / W, vh / H);
-    if (s >= 2) s = Math.floor(s * 4) / 4;
-    cv.style.width = W * s + 'px'; cv.style.height = H * s + 'px';
-    cv.style.left = (vw - W * s) / 2 + 'px'; cv.style.top = (vh - H * s) / 2 + 'px';
+    const vw = window.innerWidth, vh = window.innerHeight, f = SX.fit(vw, vh, window.devicePixelRatio || 1);
+    if (cv.width !== f.cw || cv.height !== f.ch) { cv.width = f.cw; cv.height = f.ch; vignette = null; if (st.mode !== 'play') draw(); }
+    cv.style.width = f.cssW + 'px'; cv.style.height = f.cssH + 'px';
+    cv.style.left = f.left + 'px'; cv.style.top = f.top + 'px';
     document.getElementById('hint').style.display = vh > vw * 1.2 ? 'block' : 'none';
   }
+  let vignette = null;
   window.addEventListener('resize', fit);
-  fit();
 
   const BTN = { x: W / 2 - 40, y: 118, w: 80, h: 18 };
   function drawButton(label, t) {
@@ -48,7 +46,7 @@
 
   function start() {
     audio.unlock(); audio.sfx('power'); audio.play('film');
-    particles.clear(); api.fired = new Set();
+    SX.resetRun(api);
     st.mode = 'play'; st.t = 0;
   }
 
@@ -61,10 +59,10 @@
     if (st.t >= tl.total) { st.mode = 'end'; audio.stop(); audio.play('titre'); }
   }
 
-  let vignette = null;
   function draw() {
+    const SC = cv.width / W;
     g.setTransform(SC, 0, 0, SC, 0, 0);
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     if (st.mode === 'loading') { g.fillStyle = '#14122a'; g.fillRect(0, 0, W, H); return; }
     if (st.mode === 'title') { drawTitle(st.titleT); particles.draw(g); return; }
     const m = tl.at(Math.min(st.t, tl.total));
@@ -89,6 +87,7 @@
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { audio.resume(); last = performance.now(); } });
 
+  fit();
   let last = performance.now();
   function loop(now) { step((now - last) / 1000); last = now; draw(); requestAnimationFrame(loop); }
 
@@ -98,7 +97,7 @@
   for (const k of keys) {
     const im = new Image();
     im.onload = im.onerror = () => { if (--pending === 0) ready(); };
-    im.src = 'assets/' + k + '.png';
+    im.src = 'assets/' + k + '.jpg';
     api.assets[k] = im;
   }
   function ready() {
