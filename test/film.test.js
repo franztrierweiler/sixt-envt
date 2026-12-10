@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -65,9 +65,9 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
   }
 });
 
-test('rentrée 2023 : Janson ouvre le film (10 s), arrivée par le RER Avenue Henri-Martin', () => {
-  assert.strictEqual(SX.scenes[0].id, 'janson');
-  assert.strictEqual(SX.scenes[0].duration, 10);
+test('rentrée 2023 : Janson suit le quai (10 s), arrivée par le RER Avenue Henri-Martin', () => {
+  assert.strictEqual(SX.scenes[1].id, 'janson');
+  assert.strictEqual(SX.scenes[1].duration, 10);
   assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
   assert.strictEqual(SX.copy.rerNom, 'Avenue Henri-Martin');
   assert.strictEqual(SX.copy.jansonFronton, 'LYCÉE JANSON');
@@ -91,4 +91,18 @@ test('pluie : des gouttes en traits, calculées à partir du temps seul', () => 
   assert.strictEqual(draw(1.3).length, 80);
   assert.deepStrictEqual(draw(1.3), draw(1.3));
   assert.notDeepStrictEqual(draw(1.3), draw(1.4));
+});
+
+test('quai : première scène (6 s), freins du métro, titre en bas à gauche', () => {
+  assert.strictEqual(SX.scenes[0].id, 'quai');
+  assert.strictEqual(SX.scenes[0].duration, 6);
+  assert.strictEqual(SX.copy.filmTitre, 'De Janson à Toulouse...');
+  const texts = [], sfx = [];
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, x, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
+  for (let t = 0; t <= 5; t += 0.1) SX.scenes[0].draw(g, t, api);
+  assert.ok(sfx.includes('freins'));
+  assert.strictEqual(sfx.filter((n) => n === 'freins').length, 1);
+  const title = texts.find(([s]) => s === SX.copy.filmTitre);
+  assert.ok(title && title[1] < SX.W / 3 && title[2] > SX.H * 0.6, JSON.stringify(title));
 });

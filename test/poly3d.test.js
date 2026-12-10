@@ -52,3 +52,10 @@ test('faces de même couleur superposées, parcourues en sens contraires : aucun
   assert.strictEqual(subs.length, 2);
   assert.strictEqual(Math.sign(area(subs[0])), Math.sign(area(subs[1])));
 });
+
+test('brouillard : un maillage qui passe derrière la caméra et se perd au loin reste dessiné', () => {
+  const floor = { verts: [[-1, -1, -2], [1, -1, -2], [1, -1, -5], [-1, -1, -5]], faces: [{ i: [0, 1, 2, 3], c: '#808080' }] };
+  const g = { set fillStyle(v) {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {} };
+  const n = SX.P3.render(g, [SX.P3.merge(floor, { verts: [[0, 0, -150], [0, 0, 15]], faces: [] })], SX.P3.camera([0, 0, 0], [0, 0, -1], 60), { fog: '#000000', fogFar: 40 });
+  assert.ok(n >= 1, `${n} face(s)`);
+});

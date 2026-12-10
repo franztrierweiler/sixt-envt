@@ -108,7 +108,7 @@ globalThis.SX = globalThis.SX || {};
       for (let k = 0; k < 8; k++) corners.push(project([k & 1 ? hi[0] : lo[0], k & 2 ? hi[1] : lo[1], k & 4 ? hi[2] : lo[2]], cam));
       if (corners.every((q) => !q)) continue; // entièrement derrière la caméra
       if (m._allE === undefined) m._allE = m.faces.every((f) => f.e);
-      if (fog && !m._allE && corners.every((q) => !q || q[2] > fogFar)) continue; // entièrement noyé dans le brouillard (sauf objets lumineux)
+      if (fog && !m._allE && corners.every((q) => q && q[2] > fogFar)) continue; // entièrement noyé dans le brouillard (sauf objets lumineux) ; un coin derrière la caméra ne prouve rien
       if (corners.every(Boolean) && (corners.every((q) => q[0] < 0) || corners.every((q) => q[0] > CAM.W) || corners.every((q) => q[1] < 0) || corners.every((q) => q[1] > CAM.H))) continue; // hors champ
       const P = m.verts.map((v) => project(v, cam));
       const cx = cam.pos[0], cy = cam.pos[1], cz = cam.pos[2];

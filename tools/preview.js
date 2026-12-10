@@ -98,7 +98,7 @@ function makeCtx(buf) {
         x0 += adv;
       }
     },
-    createRadialGradient() { return { addColorStop() {} }; },
+    createRadialGradient() { const stops = []; return { stops, addColorStop(k, c) { stops.push(c); } }; },
     createLinearGradient() { const stops = []; return { stops, addColorStop(k, c) { stops.push(c); } }; }, // rendu : moyenne des couleurs
   };
   const fontSize = () => { const m = /(\d+(?:\.\d+)?)px/.exec(st.font); return m ? Number(m[1]) : 8; };
