@@ -31,6 +31,7 @@ SX.copy = {
   quatreSurQuatre: '4 écoles sur 4 !',
   toulouse: 'Choix : TOULOUSE',
   classement: 'Son classement lui ouvre les 4 écoles véto !',
+  rang: 'Classée 150e de France sur 1 800 !',
   velo: 'Toulouse, la ville rose... à vélo !',
   rentree: "Rentrée à l'ENVT",
   tp: 'TP en élevage',

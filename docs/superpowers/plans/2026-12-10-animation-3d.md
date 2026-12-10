@@ -210,7 +210,7 @@
 - Modify: `index.html`, `test/film.test.js`
 
 **Interfaces:**
-- Consumes: `SX.FRANCE`, `SX.CORSE`, `SX.copy.ecoles`, `quatreSurQuatre`, `toulouse`, `classement`.
+- Consumes: `SX.FRANCE`, `SX.CORSE`, `SX.copy.ecoles`, `quatreSurQuatre`, `toulouse`, `classement`, `rang` (« Classée 150e de France sur 1 800 ! », affiché en grand de 0 à 1 s, avant les écoles).
 - Produces: `SX.lonlat(lon, lat) → [x, 0, z]`, en mètres de scène, avec 1° de latitude = 1 unité et une longitude corrigée de cos 46,5°.
 
 - [ ] **Step 1: Écrire le test** : `carte.duration === 8` ; `SX.lonlat(1.44, 43.6)` est au sud-ouest de `SX.lonlat(2.43, 48.8)`.

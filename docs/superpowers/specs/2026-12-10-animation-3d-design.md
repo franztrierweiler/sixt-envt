@@ -56,6 +56,7 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 - **Nash**, chien de l'ENVT (berger fauve, museau noir, collier rouge), apparaît à l'école.
 - À Toulouse, Sixtine se déplace à vélo.
 - Sur la photo d'intégration, Sixtine est la 10e du premier rang en partant de la gauche ; elle tient le t-shirt devant elle.
+- Concours de 5/2 : Sixtine est **classée 150e de France sur 1 800** ; le plan 6 l'affiche (« Classée 150e de France sur 1 800 ! ») avant que les quatre écoles s'allument.
 - **Sixtine en 3D est un modèle stylisé** : silhouette, cheveux longs châtain foncé, tenues fidèles, sans traits du visage ni texture photo. La ressemblance vient des photos nettes (plans 4, 8 et 9).
 
 ## Découpage (60 s)
