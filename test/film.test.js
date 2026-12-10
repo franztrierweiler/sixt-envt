@@ -179,3 +179,18 @@ test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du 
   assert.ok(d.faces.filter((f) => f.c === '#121316').length >= 20, 'silhouettes en attente');
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
+
+test('toits : mer de toits à perte de vue (≥ 7 plans), de plus en plus noyés dans la brume', () => {
+  const L = SX.toitsCouches();
+  assert.ok(L.length >= 7);
+  const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const dist = (c) => { const a = hex(c), b = hex(SX.TOITS_BRUME); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
+  for (let k = 1; k < L.length; k++) assert.ok(dist(L[k - 1].zinc) < dist(L[k].zinc), `plan ${k} : plus proche donc moins voilé`);
+});
+
+test('toits : la tour Eiffel scintille dans le brouillard', () => {
+  const a = SX.eiffelScintille(1.0), b = SX.eiffelScintille(1.1);
+  assert.ok(a.length >= 3);
+  assert.notDeepStrictEqual(a, b);
+  assert.deepStrictEqual(a, SX.eiffelScintille(1.0));
+});

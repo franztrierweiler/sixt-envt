@@ -1,61 +1,91 @@
-// Plan 0 bis — Survol des toits (4 s) : à l'aube, sous la pluie, le drone file au-dessus d'une rue bordée
-// d'immeubles haussmanniens (quelques fenêtres encore allumées), la tour Eiffel en silhouette au loin,
-// puis plonge vers la rue où se trouve la bouche de métro.
+// Plan 0 bis — Survol des toits (4 s) : à l'aube, sous la pluie, une mer de toits de Paris à perte de vue.
+// Huit plans en parallaxe, du plus lointain au plus proche : combles en zinc, souches de cheminées à mitrons,
+// lucarnes, quelques fenêtres encore allumées ; chaque plan est d'autant plus noyé dans la brume qu'il est loin.
+// La tour Eiffel, voilée, scintille. Le drone glisse au-dessus des toits, puis plonge vers la rue à la fin.
 (function (SX) {
-  const P = SX.P3, M = SX.M;
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
-  const ST = 6, D = 12; // demi-largeur de la rue, profondeur des immeubles
+  const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const mix = (a, b, k) => '#' + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  const BRUME = SX.TOITS_BRUME = '#8a9099';
+  const N = 8, HORIZON = 64;
 
-  let CITY = null;
-  function city() {
-    if (CITY) return CITY;
-    const blocks = [];
-    for (const side of [-1, 1]) {
-      let x = -20, k = 0;
-      while (x < 95) {
-        const w = 12 + 4 * SX.hash(side * 31 + k * 7.3), b = M.haussmann(w, D, { seed: side * 50 + k, lit: 0.22, sides: false });
-        // côté −1 : façade en z = −ST tournée vers +z ; côté +1 : retourné (ry = π), façade en z = +ST tournée vers −z
-        const o = side < 0 ? { t: [x, 0, -ST - D] } : { ry: Math.PI, t: [x + w, 0, ST + D] };
-        blocks.push({ c: [x + w / 2, 10, side * (ST + D / 2)], parts: ['base', 'decals', 'top'].map((p) => P.transform(b[p], o)) });
-        x += w + 0.01; k++;
+  // Plans, du plus lointain (0) au plus proche (N − 1) : échelle, ligne de base, couleurs voilées par la brume.
+  SX.toitsCouches = () => [...Array(N).keys()].map((k) => {
+    const near = k / (N - 1), fog = 0.88 * Math.pow(1 - near, 1.3);
+    return {
+      s: 0.22 + 1.9 * Math.pow(near, 1.7), y: HORIZON + 4 + 120 * Math.pow(near, 1.9), seed: 17 * k + 3, near,
+      zinc: mix('#56616d', BRUME, fog), zincClair: mix('#7b8794', BRUME, fog), pierre: mix('#9a8f7c', BRUME, fog),
+      brique: mix('#8a4f38', BRUME, fog), mitron: mix('#b5603a', BRUME, fog), vitre: mix('#2a3038', BRUME, fog),
+      lit: mix('#ffcf7a', BRUME, fog * 0.6),
+    };
+  });
+
+  // Une rangée d'immeubles vus de haut et de trois quarts : façade, comble mansardé, lucarnes, souches de cheminées.
+  function couche(g, L, scroll, dy) {
+    const s = L.s, yb = L.y + dy * s;
+    let i = Math.floor(scroll / (20 * s)) - 2, x = i * 20 * s - scroll;
+    while (x < SX.W + 10) {
+      const r = (k) => SX.hash(L.seed * 101 + i * 7.13 + k * 1.91);
+      const w = (16 + 8 * r(1)) * s, top = yb - (4 + 7 * r(2)) * s, m = 6 * s, ins = 2.4 * s;
+      // façade jusqu'en bas de l'image, rangées de fenêtres
+      g.fillStyle = L.pierre; g.fillRect(x, top, w + 0.5, SX.H - top + 1);
+      if (L.near > 0.3) for (let wy = top + 2.2 * s; wy < SX.H; wy += 3.4 * s) for (let wx = x + 1.6 * s; wx < x + w - 1.6 * s; wx += 2.8 * s) {
+        const on = SX.hash(wx * 0.37 + wy * 1.7 + L.seed) < 0.07;
+        g.fillStyle = on ? L.lit : L.vitre; g.fillRect(wx, wy, Math.max(1, 1.1 * s), Math.max(1, 1.8 * s));
       }
+      // corniche et comble en zinc (trapèze), arête plus claire
+      g.fillStyle = L.zincClair; g.fillRect(x - 0.3 * s, top - 0.6 * s, w + 0.6 * s, 0.8 * s);
+      g.fillStyle = L.zinc; g.beginPath(); g.moveTo(x, top - 0.5 * s); g.lineTo(x + ins, top - m); g.lineTo(x + w - ins, top - m); g.lineTo(x + w, top - 0.5 * s); g.closePath(); g.fill();
+      g.fillStyle = L.zincClair; g.fillRect(x + ins, top - m, w - 2 * ins, Math.max(1, 0.5 * s));
+      // lucarnes
+      for (let lx = x + ins + 1.5 * s; lx < x + w - ins - 2 * s; lx += 4 * s) {
+        g.fillStyle = L.pierre; g.fillRect(lx, top - m * 0.62, 1.8 * s, 2.4 * s);
+        g.fillStyle = SX.hash(lx * 0.51 + L.seed) < 0.12 ? L.lit : L.vitre; g.fillRect(lx + 0.45 * s, top - m * 0.5, 0.9 * s, 1.4 * s);
+      }
+      // souches de cheminées à mitrons
+      for (let c = 0; c < 1 + Math.floor(r(3) * 2.5); c++) {
+        const cx = x + w * (0.2 + 0.6 * r(4 + c)), cw = (2.4 + 1.6 * r(6 + c)) * s, ch = (2.5 + 2 * r(8 + c)) * s;
+        g.fillStyle = L.brique; g.fillRect(cx, top - m - ch, cw, ch + 0.5);
+        g.fillStyle = L.mitron; for (let p = cx + 0.3 * s; p < cx + cw - 0.4 * s; p += 0.8 * s) g.fillRect(p, top - m - ch - 0.9 * s, Math.max(1, 0.45 * s), 0.9 * s);
+      }
+      x += w; i++;
     }
-    const ground = P.merge(
-      { verts: [[-20, 0, -ST], [150, 0, -ST], [150, 0, ST], [-20, 0, ST]], faces: [{ i: [0, 3, 2, 1], c: '#34363c' }] },
-      ...[-1, 1].map((s) => P.box([-20, 0, s < 0 ? -ST : ST - 2.2], [150, 0.15, s < 0 ? -ST + 2.2 : ST], '#6f6b64')));
-    CITY = { blocks, ground };
-    return CITY;
   }
 
-  // tour Eiffel : silhouette sur le ciel (pieds évasés, deux plates-formes, flèche)
-  function eiffel(g, x, y, h, c) {
+  // Points lumineux de la tour Eiffel, en coordonnées de la tour : u (hauteur, 0 → 1), v (−1 → 1, largeur relative).
+  SX.eiffelScintille = (t) => {
+    const k = Math.floor(t * 10);
+    return [...Array(14).keys()].map((i) => [SX.hash(k * 3.7 + i * 11.3) * 0.92, SX.hash(k * 5.1 + i * 2.9) * 2 - 1])
+      .filter((_, i) => SX.hash(k * 1.3 + i * 0.77) < 0.6);
+  };
+  const half = (h, u) => 0.19 * h * Math.exp(-3.3 * u) + 0.4;
+  function eiffel(g, x, y, h, c, t) {
     g.fillStyle = c;
     for (let k = 0; k < h; k++) {
-      const u = k / h, half = 0.19 * h * Math.exp(-3.3 * u) + 0.4;
-      const arch = u < 0.15 ? 0.11 * h * (1 - (u / 0.15) ** 2) : 0; // grande arche entre les piliers
-      if (arch > 0.5) { g.fillRect(x - half, y - k, half - arch, 1); g.fillRect(x + arch, y - k, half - arch, 1); }
-      else g.fillRect(x - half, y - k, half * 2, 1);
+      const u = k / h, hw = half(h, u), arch = u < 0.15 ? 0.11 * h * (1 - (u / 0.15) ** 2) : 0;
+      if (arch > 0.5) { g.fillRect(x - hw, y - k, hw - arch, 1); g.fillRect(x + arch, y - k, hw - arch, 1); } else g.fillRect(x - hw, y - k, hw * 2, 1);
     }
-    for (const [u, w] of [[0.18, 0.13], [0.37, 0.075]]) g.fillRect(x - w * h, y - u * h - 1, 2 * w * h, 2); // plates-formes
-    g.fillRect(x - 0.5, y - h - 4, 1, 4); // antenne
+    for (const [u, w] of [[0.18, 0.13], [0.37, 0.075]]) g.fillRect(x - w * h, y - u * h - 1, 2 * w * h, 2);
+    g.fillRect(x - 0.5, y - h - 4, 1, 4);
+    g.fillStyle = '#fff6dc'; // scintillement
+    for (const [u, v] of SX.eiffelScintille(t)) g.fillRect(Math.round(x + v * half(h, u) * 0.8), Math.round(y - u * h), 1, 1);
+    if (Math.floor(t * 2) % 2 === 0) { g.fillStyle = '#ffd27a'; g.fillRect(x - 0.5, y - h - 5, 1.5, 1.5); } // feu du sommet
   }
 
   SX.defineScene({
     id: 'toits', order: 0.5, duration: 4,
     draw(g, t, api) {
-      const u = ease(t / 4);
-      const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, SX.H) : null;
-      if (sky) { sky.addColorStop(0, '#2d3440'); sky.addColorStop(0.7, '#5d5d66'); sky.addColorStop(1, '#8a7a72'); g.fillStyle = sky; } else g.fillStyle = '#4a4f5a';
+      const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, HORIZON + 10) : null;
+      if (sky) { sky.addColorStop(0, '#3b4350'); sky.addColorStop(1, BRUME); g.fillStyle = sky; } else g.fillStyle = '#5b626c';
       g.fillRect(0, 0, SX.W, SX.H);
-      eiffel(g, 236 - 10 * u, 62 + 30 * u, 60, '#2a303b');
-      const pos = [-16 + 52 * u, 34 - 20 * u, 1.5], aim = [pos[0] + 50, pos[1] - 12 - 6 * u, 0];
-      const cam = P.camera(pos, aim, 62), ro = { light: [0.3, 0.8, 0.5], ambient: 0.4, fog: '#4f5560', fogFar: 95 };
-      const c = city();
-      P.render(g, [c.ground], cam, ro);
-      const d2 = (b) => (b.c[0] - pos[0]) ** 2 + (b.c[1] - pos[1]) ** 2 + (b.c[2] - pos[2]) ** 2;
-      for (const b of c.blocks.slice().sort((a, b2) => d2(b2) - d2(a))) for (const m of b.parts) P.render(g, [m], cam, ro);
+      const dive = ease((t - 3) / 1); // plongée vers la rue à la fin
+      SX.toitsCouches().forEach((c, k) => {
+        couche(g, c, t * 9 * c.s + 40 * c.s, -10 * (1 - c.near) * dive - 40 * dive);
+        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 3, 58, mix('#2e3440', BRUME, 0.45), t);
+        g.fillStyle = 'rgba(138,144,153,0.10)'; g.fillRect(0, 0, SX.W, SX.H); // voile de brume entre les plans
+      });
       SX.rain(g, t, 110);
-      g.fillStyle = 'rgba(20,28,40,0.25)'; g.fillRect(0, 0, SX.W, SX.H);
+      g.fillStyle = 'rgba(20,28,40,0.2)'; g.fillRect(0, 0, SX.W, SX.H);
       SX.fade(g, t, this.duration);
     },
   });
