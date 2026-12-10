@@ -59,6 +59,8 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 - Carte de France plus jolie ; chaque école reçoit une **coche verte** avec un « tink » de plus en plus aigu. Au choix de Toulouse, **Bébé-chat** passe la tête, surprise ; **Bridget** arrive, lui fait une prise de karaté (stylisée, sans mal) et dit « Vive le cassoulet ! ».
 - Plan **« Bienvenue à Toulouse »** : des avions de ligne (silhouettes d'A380 et de Beluga, sans nom ni logo) passent juste au-dessus d'elle.
 - **Logo de l'ENVT** redessiné en pixels au plan ENVT.
+- Juste avant la 5/2, un plan noir montre **deux chats DJ** en contre-plongée, casques façon duo électro, bras croisés, immobiles, devant une table de mixage, sous la phrase « Faisons entrer Sixtine dans la matrice de la 5/2 ».
+- Le film **démarre directement**, sans écran titre statique : il s'ouvre sur un travelling au-dessus des toits de Paris (immeubles haussmanniens détaillés) jusqu'à la bouche du RER. Le son démarre au premier geste (contrainte des navigateurs) ; un bandeau discret l'indique.
 - **Pas de photo directe** : les photos de Sixtine sont des pixelisations rigolotes.
 - Pendant qu'elle étudie, des formules jaillissent de sa tête : maths (dont l'algèbre de prépa : endomorphismes, matrices), physique, **beaucoup de chimie**, biologie, et du Python.
 - Les deux chattes de Sixtine, **Bridget** (tabby lynx point crème et gris, yeux ambrés) et **Bébé-chat** (tigrée brune, poitrail et pattes blancs, yeux vert-jaune), l'accompagnent dans le film.
@@ -78,6 +80,7 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 | 4 | `integrale32` | Intégrale 3/2 | 4 s | Tableau noir en 3D ; `3/2 = ∫₁² x dx` à la craie ; « Les 3/2 intègrent l'X entre la 1re et la 2e année ». |
 | 5 | `speNuit` | Spé, la nuit | 7 s | Cour de nuit, fenêtres allumées ; formules (débit 2 → 3), matrice 3×3 qui se diagonalise, terminal Python, ADN et molécule en 3D. |
 | 6 | `agro` | Concours 3/2 | 6 s | Photo des oraux pixelisée dans un cadre ; feuille AGRO tamponnée ADMISE ; Sixtine en `sweat` : « Non merci ! Moi, je veux être véto. » ; la feuille s'envole. |
+| 6 bis | `matrice` | Les DJ chats | 4 s | Fond noir, vue en contre-plongée. Deux chats debout, immobiles, bras croisés, très fiers, derrière une table de mixage. Ils portent des casques **inspirés** de ceux du duo électro (l'un chromé argent, l'autre doré, visière noire), en clin d'œil, sans nom ni logo. En haut : « Faisons entrer Sixtine dans la matrice de la 5/2 ». |
 | 7 | `rentree25` | Rentrée 2025, 5/2 | 7 s | Même rue, « Septembre 2025 : la 5/2 ». Foule de chats ; l'un d'eux fait un **riff de guitare**. Musique électro French Touch qui accélère (110 → 140 BPM). Sixtine devient une **bête à concours** : bandeau, aura dorée, traînées de vitesse, formules en rafale ; « Mode bête à concours : activé ». |
 | 8 | `integrale52` | Intégrale 5/2 | 4 s | Le tableau : les bornes glissent à 2 et 3, `5/2 = ∫₂³ x dx`, le `x` devient une patte ; « Sixtine, elle, n'intègre pas l'X : elle vise VÉTO ! ». |
 | 9 | `carte` | Concours 5/2 | 10 s | « Classée 150e de France sur 1 800 ! » en grand (0–1,5 s). Carte de France en relief sur socle et mer bleue, littoral fin, Corse, massifs surélevés, fleuves. Épingles et **coches vertes** qui rebondissent sur Maisons-Alfort, Lyon, Nantes, Toulouse (« tink » montant), « 4 écoles sur 4 ! ». Toulouse passe en doré ; **Bébé-chat** passe la tête (« ?! »), **Bridget** surgit en bandeau blanc, prise de karaté (étoile d'impact, Bébé-chat roule hors champ sans mal), bulle « Vive le cassoulet ! ». |
@@ -85,7 +88,7 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 | 11 | `envt` | ENVT | 9 s | Logo de l'ENVT en pixels ; amphi de rentrée, TP avec la vache outrée et Nash, intégration (comme avant ; photos `tp` et `nash` pixelisées). |
 | 12 | `fin` | Fin | 4 s | Portrait pixelisé dans un cadre doré, les chattes et Nash ; « Bravo Sixtine ! », « Future docteure vétérinaire », signature ; REJOUER. |
 
-Total : 80 s.
+Total : 87 s (rentrée 2023 à 10 s, DJ chats 4 s).
 
 Un écran titre précède le film (« SIXTINE », « De Janson-de-Sailly à l'ENVT », chattes, bouton LANCER) ; il n'entre pas dans les 80 s.
 

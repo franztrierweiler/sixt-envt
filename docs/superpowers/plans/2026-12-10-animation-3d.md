@@ -12,9 +12,9 @@
 
 ## Global Constraints
 
-- Durée totale : 80 s ; test : `77 ≤ total ≤ 83`.
-- Ids et durées, dans l'ordre : `janson` 7, `courSup` 8, `rentree24` 7, `integrale32` 4, `speNuit` 7, `agro` 6, `rentree25` 7, `integrale52` 4, `carte` 10, `toulouse` 7, `envt` 9, `fin` 4.
-- Rien ne démarre sans un clic, un toucher ou Entrée.
+- Durée totale : 87 s ; test : `84 ≤ total ≤ 90`.
+- Ids et durées, dans l'ordre : `janson` 10, `courSup` 8, `rentree24` 7, `integrale32` 4, `speNuit` 7, `agro` 6, `matrice` 4, `rentree25` 7, `integrale52` 4, `carte` 10, `toulouse` 7, `envt` 9, `fin` 4.
+- Le film démarre directement (travelling sur les toits de Paris) ; le son démarre au premier clic, toucher ou Entrée, signalé par un bandeau « 🔊 Touchez pour le son ».
 - Ne jamais lancer de navigateur, même headless : vérification par `node --test test/*.test.js` et `tools/preview.js`.
 - `pics/` hors git. `assets/` ne contient que des images de Sixtine seule ou avec un animal, et des animaux.
 - Aucune personne autre que Sixtine reconnaissable : silhouettes génériques (`SX.M.person`).
@@ -197,6 +197,18 @@
 - [ ] **Step 3: Implémenter** les deux plans, les pistes et le changement de piste.
 - [ ] **Step 4: Vérifier** : tests et aperçus.
 - [ ] **Step 5: Commit** — `feat: rentrées 2024 et 2025, chats supporters, musique par année`
+
+### Task 6 bis: Ouverture sur les toits, démarrage direct, plan des chats DJ
+
+**Files:**
+- Create: `src/scenes/haussmann.js` (`SX.M.haussmann(w, d, o)` : immeuble de 6 niveaux, pierre `#ece2cf`, balcons filants en fer aux 2e et 5e, fenêtres à frontons, corniche, comble en zinc `#8a96a2` à lucarnes, souches de cheminées à mitrons orange), `src/scenes/06b-matrice.js`
+- Modify: `src/scenes/janson-decor.js` (0–3 s : travelling au-dessus des toits jusqu'à la bouche du RER ; rentrée 2023 à 13 s), `src/main.js` (plus d'écran titre : lecture immédiate, son au premier geste, bandeau), `src/models.js` (`SX.M.djCat(helmet)`, `SX.M.mixer()`), `src/copy.js` (`matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2'`, `son: '🔊 Touchez pour le son'`), `test/film.test.js`, `test/core.test.js`
+
+- [ ] **Step 1: Tests** : le premier plan démarre sans geste (`SX.autoStart === true`, et `main.js` ne contient plus l'attente de LANCER) ; `matrice.duration === 4` et il précède `rentree25` ; `djCat('argent')` ≤ 250 faces ; `haussmann(20, 12)` ≤ 400 faces.
+- [ ] **Step 2: Lancer** — attendu : échec.
+- [ ] **Step 3: Implémenter.** Plan `matrice` : fond noir, caméra basse regardant vers le haut, deux chats debout immobiles bras croisés derrière une table de mixage (platines, potentiomètres lumineux), casques inspirés du duo électro (argent ; or à visière noire), aucune inscription ni logo ; phrase `SX.copy.matrice` en haut.
+- [ ] **Step 4: Vérifier** : tests et aperçus.
+- [ ] **Step 5: Commit** — `feat: ouverture sur les toits de Paris, démarrage direct, chats DJ`
 
 ### Task 7: Cour d'honneur et formules — plans courSup (8 s) et speNuit (7 s)
 
