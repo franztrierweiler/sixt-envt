@@ -18,6 +18,7 @@ SX.copy = {
   metroEnseigne: 'METROPOLITAIN',
   rerNom: 'Avenue Henri-Martin',
   filmTitre: 'De Janson à Toulouse...',
+  quaiPanneau: 'Prochain train   1 min',
   rentrees: { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' },
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
   oraux: 'Oraux de 3/2',

@@ -1,7 +1,7 @@
 // Plan 0 — Le quai (6 s) : station voûtée carrelée de blanc, les feux de la rame grandissent au fond du tunnel,
 // la rame entre et freine. Le titre du film apparaît en bas à gauche.
 (function (SX) {
-  const P = SX.P3;
+  const P = SX.P3, M = SX.M;
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const face = (verts, c, e) => ({ verts, faces: [{ i: verts.map((_, k) => k), c, e }] });
   const Z0 = 12, Z1 = -40; // la station, de l'entrée du plan à la bouche du tunnel
@@ -14,6 +14,7 @@
     return pts.concat([[7, 3.2], [7, 0]]);
   })();
 
+  const NEON_Z = -4; // le tube qui grésille
   let DECOR = null;
   function decor() {
     if (DECOR) return DECOR;
@@ -23,9 +24,21 @@
       const [x0, y0] = SECTION[k], [x1, y1] = SECTION[k + 1];
       parts.push(face([[x0, y0, z], [x1, y1, z], [x1, y1, z + 4], [x0, y0, z + 4]], k % 2 ? '#e7ebe8' : '#dfe4e1'));
     }
-    // joints de carrelage et tubes lumineux le long de la voûte
-    for (const y of [1.6, 2.2, 2.8]) for (const x of [-6.98, 6.98]) for (let z = Z1; z < Z0; z += 8) parts.push(face([[x, y, z], [x, y + 0.03, z], [x, y + 0.03, z + 8], [x, y, z + 8]], '#c9cfcc'));
-    for (const x of [-3.2, 3.2]) for (let z = Z1; z < Z0; z += 6) parts.push(face([[x - 0.08, 6.2, z], [x + 0.08, 6.2, z], [x + 0.08, 6.2, z + 5], [x - 0.08, 6.2, z + 5]], '#fffbe8', true));
+    // carrelage biseauté : joints horizontaux tous les 15 cm (un sur deux marqué) et verticaux tous les 30 cm près du plan
+    for (const x of [-6.98, 6.98]) for (let z = Z1; z < Z0; z += 8) for (let y = PL + 0.3; y < 3.2; y += 0.3) parts.push(face([[x, y, z], [x, y + 0.025, z], [x, y + 0.025, z + 8], [x, y, z + 8]], '#c4cac6'));
+    for (let z = -10; z < Z0; z += 0.6) parts.push(face([[6.98, PL, z], [6.98, 3.2, z], [6.98, 3.2, z + 0.025], [6.98, PL, z + 0.025]], '#c4cac6'));
+    // frise de carreaux ocre au bas de la voûte, comme dans les stations anciennes
+    for (const x of [-6.97, 6.97]) for (let z = Z1; z < Z0; z += 8) parts.push(face([[x, 3.05, z], [x, 3.2, z], [x, 3.2, z + 8], [x, 3.05, z + 8]], '#b8893e'));
+    // rampes de néons (sauf celle qui grésille, dessinée à part)
+    for (const x of [-3.2, 3.2]) for (let z = Z1; z < Z0; z += 6) if (!(x < 0 && z === NEON_Z)) parts.push(face([[x - 0.08, 6.2, z], [x + 0.08, 6.2, z], [x + 0.08, 6.2, z + 5], [x - 0.08, 6.2, z + 5]], '#fffbe8', true));
+    // bande d'éveil de vigilance (podotactile) le long du bord du quai
+    for (let z = Z1; z < Z0; z += 4) parts.push(P.box([-2.95, PL - 0.01, z], [-2.45, PL + 0.012, z + 4], '#a6a39a'));
+    // voyageurs qui attendent, très sombres
+    const dark = (m) => ({ verts: m.verts, faces: m.faces.map((f) => ({ ...f, c: '#121316' })) });
+    for (const [x, z, ry, seed] of [[-4.6, -6, 0.4, 3], [-5.4, -15, -0.3, 17], [-3.8, -21, 1.2, 29], [-6.1, -2.5, 0.2, 41]]) parts.push(P.transform(dark(M.person(seed)), { ry, t: [x, PL, z] }));
+    // panneau d'information suspendu, feu de signal à l'entrée du tunnel
+    parts.push(P.box([-3.92, 4.2, -1.55], [-3.88, 5.6, -1.45], '#333'), P.box([-5.4, 3.6, -1.6], [-2.4, 4.2, -1.4], '#16181c'));
+    parts.push(P.box([2.1, 1.6, Z1 + 0.05], [2.6, 2.9, Z1 + 0.35], '#141414'));
     // quai, bordure blanche, voies et rails, bouche du tunnel
     for (let z = Z1; z < Z0; z += 4) { // par tronçons : une face qui passe derrière la caméra n'est pas dessinée
       parts.push(P.box([-7, 0, z], [-2.2, PL, z + 4], '#5a544e'), P.box([-2.4, PL - 0.02, z], [-2.2, PL + 0.005, z + 4], '#f2f2ee'));
@@ -46,6 +59,7 @@
     DECOR = P.merge(...parts);
     return DECOR;
   }
+  SX.quaiDecor = decor;
 
   // La rame : face avant claire, pare-brise sombre, deux phares ; caisse vert d'eau.
   let TRAIN = null;
@@ -64,6 +78,12 @@
   // Position des phares : ils viennent du fond du tunnel et ralentissent sans en sortir (z < −40).
   SX.quaiPhares = (t) => { const u = Math.min(1, t / 5); return -160 + 115 * (1 - (1 - u) * (1 - u)); };
 
+  // Ambiance à l'instant t : lueur des phares (0 → 1), néon allumé ou non, état du signal.
+  SX.quaiAmbiance = (t) => {
+    const k = Math.floor(t * 20), burst = t % 1.7 < 0.35; // le tube grésille par salves
+    return { lueur: Math.min(1, Math.max(0, (SX.quaiPhares(t) + 160) / 115)) ** 1.6, neon: !(burst && SX.hash(k * 1.93) < 0.55), signal: t < 1.4 ? 'rouge' : 'vert' };
+  };
+
   SX.defineScene({
     id: 'quai', order: 0, duration: 6,
     draw(g, t, api) {
@@ -71,7 +91,38 @@
       // la rame arrive du fond et s'arrête à 4,6 s (décélération)
       const zf = SX.quaiPhares(t);
       const cam = P.camera([-4.2 + 0.3 * ease(t / 6), 2.6, 9 - 1.2 * ease(t / 6)], [-0.6, 2.0, -40], 58);
-      P.render(g, [decor()], cam, { light: [0.2, 0.9, 0.4], ambient: 0.3, fog: '#08080b', fogFar: 45 }); // station dans la pénombre, la rame reste invisible
+      const amb = SX.quaiAmbiance(t);
+      const neon = { verts: [[-3.28, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z + 5], [-3.28, 6.2, NEON_Z + 5]], faces: [{ i: [0, 1, 2, 3], c: amb.neon ? '#fffbe8' : '#4a4a44', e: amb.neon }] };
+      const feu = P.box([2.22, 2.3, Z1 + 0.36], [2.48, 2.56, Z1 + 0.4], amb.signal === 'rouge' ? '#ff3b30' : '#35e06a');
+      feu.faces.forEach((f) => { f.e = true; });
+      P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: 0.3 + 0.12 * amb.lueur, fog: '#08080b', fogFar: 45 }); // station dans la pénombre, la rame reste invisible
+      // la lumière des phares envahit la bouche du tunnel et fait luire les rails
+      const mouth = P.project([0, 2.2, Z1], cam);
+      if (mouth && g.createRadialGradient) {
+        const h = g.createRadialGradient(mouth[0], mouth[1] + 8, 0, mouth[0], mouth[1] + 8, 70);
+        h.addColorStop(0, `rgba(255,240,200,${0.45 * amb.lueur})`); h.addColorStop(1, 'rgba(255,240,200,0)');
+        g.fillStyle = h; g.fillRect(0, 0, SX.W, SX.H);
+      }
+      g.save(); g.strokeStyle = `rgba(255,236,190,${0.15 + 0.7 * amb.lueur})`; g.lineWidth = 0.6;
+      for (const x of [-0.75, 0.75]) {
+        const a = P.project([x, 0.17, Z1], cam), b = P.project([x, 0.17, 4], cam);
+        if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+      }
+      g.restore();
+      // halo du feu de signal
+      const fq = P.project([2.35, 2.43, Z1 + 0.4], cam);
+      if (fq && g.createRadialGradient) {
+        const c = amb.signal === 'rouge' ? '255,59,48' : '53,224,106', h = g.createRadialGradient(fq[0], fq[1], 0, fq[0], fq[1], 5);
+        h.addColorStop(0, `rgba(${c},0.8)`); h.addColorStop(1, `rgba(${c},0)`); g.fillStyle = h; g.beginPath(); g.arc(fq[0], fq[1], 5, 0, Math.PI * 2); g.fill();
+      }
+      // panneau du prochain train (lettres orangées)
+      const pa = P.project([-5.3, 3.9, -1.39], cam), pb = P.project([-2.5, 3.9, -1.39], cam);
+      if (pa && pb) { const sc = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) / (SX.copy.quaiPanneau.length * 6 + 4); SX.text(g, SX.copy.quaiPanneau, (pa[0] + pb[0]) / 2, pa[1] - 3.5 * sc, { scale: sc, align: 'center', color: '#ffa53a' }); }
+      // le souffle de la rame soulève un papier sur le quai
+      if (t > 3) {
+        const u = (t - 3) / 3, pp = P.project([-3.5 - 1.5 * u, PL + 0.1 + 0.9 * Math.sin(u * Math.PI), 2 - 6 * u], cam);
+        if (pp) { g.fillStyle = '#d8d4c8'; g.save(); g.translate(pp[0], pp[1]); g.rotate(t * 5); g.fillRect(-1.5, -1, 3, 2); g.restore(); }
+      }
       // halo des phares dans l'obscurité du tunnel
       for (const x of [-0.9, 0.9]) {
         const q = P.project([x, 1.15, zf - 0.1], cam);

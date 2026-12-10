@@ -159,3 +159,23 @@ test('rentrée 2023 : Sixtine marche à allure naturelle (1,7 m/s au plus), pas 
     }
   }
 });
+
+test('quai : ambiance — lueur des phares croissante, néon qui grésille, signal qui passe au vert', () => {
+  let prev = -1, off = 0;
+  for (let t = 0; t <= 6; t += 0.05) {
+    const a = SX.quaiAmbiance(t);
+    assert.ok(a.lueur >= prev && a.lueur >= 0 && a.lueur <= 1); prev = a.lueur;
+    if (!a.neon) off++;
+  }
+  assert.ok(prev > 0.8, 'les phares éclairent fort à la fin');
+  assert.ok(off > 0 && off < 40, `néon éteint ${off} fois sur 121`);
+  assert.strictEqual(SX.quaiAmbiance(0).signal, 'rouge');
+  assert.strictEqual(SX.quaiAmbiance(5).signal, 'vert');
+});
+
+test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du prochain train', () => {
+  const d = SX.quaiDecor();
+  assert.ok(d.faces.filter((f) => f.c === '#c4cac6').length >= 60, 'joints du carrelage');
+  assert.ok(d.faces.filter((f) => f.c === '#121316').length >= 20, 'silhouettes en attente');
+  assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
+});
