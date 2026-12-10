@@ -15,7 +15,7 @@
     return {
       s: 0.2 + 2.6 * Math.pow(near, 1.8), y: HORIZON + 3 + (SX.H - HORIZON + 2) * Math.pow(near, 1.35), seed: 17 * k + 3, near, // y : niveau de la rue
       zinc: mix('#56616d', BRUME, fog), zincClair: mix('#7b8794', BRUME, fog), pierre: mix('#9a8f7c', BRUME, fog),
-      brique: mix('#8a4f38', BRUME, fog), mitron: mix('#b5603a', BRUME, fog), vitre: mix('#2a3038', BRUME, fog),
+      brique: mix('#7d6a5e', BRUME, fog), mitron: mix('#8f6a55', BRUME, fog), vitre: mix('#2a3038', BRUME, fog), // briques et mitrons : teintes sourdes
       lit: mix('#ffcf7a', BRUME, fog * 0.6),
     };
   });
@@ -29,7 +29,8 @@
       const r = (k) => SX.hash(L.seed * 101 + i * 7.13 + k * 1.91);
       const bays = 2 + Math.floor(r(1) * 6), w = (bays * 2.8 + 1.4) * s, floors = r(2) < 0.7 ? 5 : r(2) < 0.9 ? 4 : 3;
       const q = r(13), toit = q < 0.42 ? 'mansarde' : q < 0.62 ? 'brise' : q < 0.8 ? 'attique' : q < 0.9 ? 'pavillon' : 'dome';
-      row.push({ x, w, bays, floors, ground, top: ground - (4 + floors * 3.4) * s, r, toit });
+      const cheminees = r(3) < 0.45 ? 1 : r(3) < 0.53 ? 2 : 0; // discrètes : une souche pour deux immeubles environ
+      row.push({ x, w, bays, floors, ground, top: ground - (4 + floors * 3.4) * s, r, toit, cheminees });
       x += w; i++;
     }
     return row;
@@ -42,7 +43,7 @@
     g.save(); g.translate(0, dy * s);
     const row = SX.toitsRangee(L, scroll);
     g.fillStyle = L.vitre; g.fillRect(-10, row[0].ground, SX.W + 20, SX.H * 2); // la rue
-    for (const { x, w, bays, floors, ground, top, r, toit } of row) {
+    for (const { x, w, bays, floors, ground, top, r, toit, cheminees } of row) {
       g.fillStyle = L.pierre; g.fillRect(x, top, w + 0.5, ground - top);
       g.fillStyle = mix(L.pierre, '#000000', 0.12); g.fillRect(x + w - Math.max(0.5, 0.25 * s), top, Math.max(0.5, 0.25 * s), ground - top); // mur mitoyen
       if (L.near > 0.3) {
@@ -89,8 +90,8 @@
         g.fillStyle = L.pierre; g.fillRect(lx, top - Math.min(m, 6 * s) * 0.62, 1.8 * s, 2.4 * s);
         g.fillStyle = SX.hash(lx * 0.51 + L.seed) < 0.12 ? L.lit : L.vitre; g.fillRect(lx + 0.45 * s, top - Math.min(m, 6 * s) * 0.5, 0.9 * s, 1.4 * s);
       }
-      for (let c = 0; c < 1 + Math.floor(r(3) * 2.5); c++) { // souches de cheminées à mitrons
-        const cx = x + w * (0.15 + 0.6 * r(4 + c)), cw = (2.2 + 1.6 * r(6 + c)) * s, ch = (2.5 + 2 * r(8 + c)) * s;
+      for (let c = 0; c < cheminees; c++) { // souches de cheminées à mitrons, petites
+        const cx = x + w * (0.15 + 0.6 * r(4 + c)), cw = (1.4 + 0.8 * r(6 + c)) * s, ch = (1.4 + 1.0 * r(8 + c)) * s;
         g.fillStyle = L.brique; g.fillRect(cx, top - m - ch, cw, ch + 0.5);
         g.fillStyle = L.mitron; for (let p = cx + 0.3 * s; p < cx + cw - 0.4 * s; p += 0.8 * s) g.fillRect(p, top - m - ch - 0.9 * s, Math.max(1, 0.45 * s), 0.9 * s);
       }

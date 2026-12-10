@@ -230,3 +230,9 @@ test('toits : formes variées (mansarde, brisé, dôme, attique, pavillon), surt
   for (const k of ['mansarde', 'brise', 'dome', 'attique', 'pavillon']) assert.ok(n(k) >= 1, k);
   assert.ok(n('mansarde') > all.length / 3, 'la mansarde reste la plus courante');
 });
+
+test('toits : cheminées discrètes (une souche pour deux immeubles environ)', () => {
+  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37));
+  const n = all.reduce((a, b) => a + b.cheminees, 0) / all.length;
+  assert.ok(n >= 0.3 && n <= 0.7, `${n.toFixed(2)} souche par immeuble`);
+});
