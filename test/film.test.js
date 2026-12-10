@@ -65,22 +65,22 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
   }
 });
 
-test('rentrée 2023 : Janson suit le quai (10 s), arrivée par le RER Avenue Henri-Martin', () => {
+test('rentrée 2023 : Janson après l\'ouverture (18 s), arrivée par le RER Avenue Henri-Martin', () => {
   assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').order, 1);
-  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 10);
+  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 18);
   assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
   assert.strictEqual(SX.copy.rerNom, 'Avenue Henri-Martin');
   assert.strictEqual(SX.copy.jansonFronton, 'LYCÉE JANSON');
   // elle sort de la bouche du RER (sous le sol), puis finit devant la porte centrale
   assert.ok(SX.jansonPose(0, true).y < -0.5);
-  const end = SX.jansonPose(10, true);
+  const end = SX.jansonPose(18, true);
   assert.ok(Math.abs(end.x) < 0.1 && end.y === 0 && end.z < 1.5);
 });
 
 test('rentrée 2023 : la caméra de drone reste à 7 m de hauteur au plus', () => {
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} };
-  for (let t = 0; t <= 10; t += 0.25) {
+  for (let t = 0; t <= 18; t += 0.25) {
     const cam = SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true });
     assert.ok(cam.pos[1] <= 7, `t=${t} : ${cam.pos[1].toFixed(1)} m`);
   }
@@ -123,7 +123,7 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
 });
 
 test('survol des toits (4 s) entre le quai et la sortie du métro', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4], ['janson', 10]]);
+  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4], ['janson', 18]]);
 });
 
 test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', () => {
@@ -147,4 +147,15 @@ test('portes : gros plan (3 s) après le quai, la porte s\'ouvre, voyageurs en s
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v2) => { o[k] = v2; return true; } });
   for (let t = 0; t <= 3; t += 0.1) SX.scenes[1].draw(g, t, api);
   assert.deepStrictEqual(sfx, ['portes']);
+});
+
+test('rentrée 2023 : Sixtine marche à allure naturelle (1,7 m/s au plus), pas accordés à la distance', () => {
+  for (const rer of [true, false]) {
+    for (let t = 0; t < 18; t += 0.05) {
+      const a = SX.jansonPose(t, rer), b = SX.jansonPose(t + 0.05, rer);
+      const v = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) / 0.05;
+      assert.ok(v <= 1.7, `rer=${rer} t=${t.toFixed(2)} : ${v.toFixed(2)} m/s`);
+      if (a.walk !== undefined && b.walk !== undefined) assert.ok((b.walk - a.walk) / 0.05 <= 6.5, `cadence à t=${t.toFixed(2)}`);
+    }
+  }
 });

@@ -204,18 +204,26 @@
 
   // Trajet de Sixtine. Avec `rer` (rentrée 2023) : elle monte l'escalier de la bouche de RER, remonte l'avenue,
   // tourne dans la rue de la Pompe, puis passe le portail. Sinon : arrivée par le trottoir de la rue de la Pompe.
+  // Trajet de Sixtine : segments parcourus à vitesse constante (marche 1,6 m/s, escalier 1,1 m/s), quarts de tour
+  // de 0,4 s ; la phase des pas suit la distance parcourue (3,5 rad/m), pour que les pieds ne glissent pas.
+  const WALK = 1.6, STAIRS = 1.1, STRIDE = 3.5, TURN = 0.4;
+  const ROUTES = {
+    rer: { from: [-11.5, -1.6, -7.3], ry: 0, legs: [{ to: [-11.5, 0, -4], v: STAIRS }, { to: [-11.5, 0, 3.6] }, { ry: Math.PI / 2 }, { to: [0, 0, 3.6] }, { ry: Math.PI }, { to: [0, 0, 0.5] }] },
+    rue: { from: [-6, 0, 3.6], ry: Math.PI / 2, legs: [{ to: [0, 0, 3.6] }, { ry: Math.PI }, { to: [0, 0, 0.5] }] },
+  };
   SX.jansonPose = function (t, rer) {
-    if (rer) {
-      if (t < 1.2) return { x: -11.5, y: -1.6 * (1 - ease(t / 1.2)), z: -7.3 + 3.3 * ease(t / 1.2), ry: 0, walk: t * 8 };
-      if (t < 3.8) return { x: -11.5, y: 0, z: -4 + 7.6 * ease((t - 1.2) / 2.6), ry: 0, walk: t * 8 };
-      if (t < 4.2) return { x: -11.5, y: 0, z: 3.6, ry: Math.PI / 2 * ease((t - 3.8) / 0.4), walk: t * 8 };
-      if (t < 7.4) return { x: -11.5 + 11.5 * ease((t - 4.2) / 3.2), y: 0, z: 3.6, ry: Math.PI / 2, walk: t * 8 };
-      t -= 4.2; // même fin que l'arrivée simple
+    const r = ROUTES[rer ? 'rer' : 'rue'];
+    let p = r.from.slice(), ry = r.ry, dist = 0;
+    for (const leg of r.legs) {
+      if (leg.ry !== undefined) {
+        if (t < TURN) return { x: p[0], y: p[1], z: p[2], ry: ry + (leg.ry - ry) * ease(t / TURN), walk: dist * STRIDE + t * 4 };
+        t -= TURN; ry = leg.ry; continue;
+      }
+      const len = Math.hypot(leg.to[0] - p[0], leg.to[1] - p[1], leg.to[2] - p[2]), d = len / (leg.v || WALK);
+      if (t < d) { const k = t / d; return { x: p[0] + (leg.to[0] - p[0]) * k, y: p[1] + (leg.to[1] - p[1]) * k, z: p[2] + (leg.to[2] - p[2]) * k, ry, walk: (dist + len * k) * STRIDE }; }
+      t -= d; dist += len; p = leg.to.slice();
     }
-    if (t < 3.2) return { x: -6 + 6 * ease(t / 3.2), y: 0, z: 3.6, ry: Math.PI / 2, walk: t * 7 };
-    if (t < 3.7) return { x: 0, y: 0, z: 3.6, ry: Math.PI / 2 + Math.PI / 2 * ease((t - 3.2) / 0.5), walk: t * 7 };
-    if (t < 5.8) return { x: 0, y: 0, z: 3.6 - 3.1 * ease((t - 3.7) / 2.1), ry: Math.PI, walk: t * 7 };
-    return { x: 0, y: 0, z: 0.5, ry: Math.PI };
+    return { x: p[0], y: p[1], z: p[2], ry };
   };
 
   // Retire les faces entièrement sous le sol (personnage qui sort de la bouche de métro).
@@ -258,8 +266,8 @@
     const S = [s.x, s.y + 1.2, s.z];
     let cam;
     if (o.rer) { // vue de drone (7 m au plus) : la bouche de RER, l'angle de l'avenue, puis on descend vers l'entrée
-      const pos = keyed(t, [[0, [-19, 7, 5]], [3.8, [-20, 6, 12]], [6.4, [-8, 5, 14]], [8.4, [-1.5, 3.5, 10]], [10, [1.2, 1.6, 7.2]]], S); // drone à 7 m au plus
-      const aim = keyed(t, [[0, [-11.5, 0, -6]], [1.6, 'S'], [6.4, 'S'], [8.0, [0, 5.5, AZ]], [10, [0, 3.0, AZ]]], S);
+      const pos = keyed(t, [[0, [-19, 7, 5]], [8.2, [-20, 6, 12]], [12.5, [-8, 5, 14]], [16.0, [-1.5, 3.5, 10]], [18, [1.2, 1.6, 7.2]]], S); // drone à 7 m au plus
+      const aim = keyed(t, [[0, [-11.5, 0, -6]], [2.6, 'S'], [14.6, 'S'], [16.2, [0, 5.5, AZ]], [18, [0, 3.0, AZ]]], S);
       cam = P.camera(pos, aim, 55);
     } else { // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
       const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
@@ -286,7 +294,7 @@
     g.fillStyle = `rgba(20,28,40,${0.12 + 0.22 * dawn})`; g.fillRect(0, 0, SX.W, SX.H); // voile sombre, plus dense à l'aube
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
-    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 4.2 : 1.0;
+    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 8.6 : 1.0;
     if (head) words.forEach((m, i) => {
       const t0 = w0 + i * 0.6;
       if (t < t0 || t > t0 + 2.2) return;
