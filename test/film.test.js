@@ -114,3 +114,10 @@ test('sortie du métro, tôt le matin : le lampadaire près de la bouche est all
   SX.janson(g, 1.0, api, { year: 2023, conf: 0.15, rer: true });
   assert.ok(halos >= 1);
 });
+
+test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangées, METROPOLITAIN)', () => {
+  assert.strictEqual(SX.copy.metroEnseigne, 'METROPOLITAIN');
+  const d = SX.jansonDecor();
+  assert.ok(d.faces.filter((f) => f.c === '#3d5a45').length >= 40, 'balustrade et tiges en fonte verte');
+  assert.ok(d.faces.some((f) => f.c === '#ff8a3c' && f.e), 'lanternes orangées allumées');
+});

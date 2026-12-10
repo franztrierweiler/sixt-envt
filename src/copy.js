@@ -15,7 +15,7 @@ SX.copy = {
   jansonFronton: 'LYCÉE JANSON',
   jansonDevise: 'LIBERTÉ · ÉGALITÉ · FRATERNITÉ',
   jansonNumero: '106',
-  rerSigle: 'RER',
+  metroEnseigne: 'METROPOLITAIN',
   rerNom: 'Avenue Henri-Martin',
   filmTitre: 'De Janson à Toulouse...',
   rentrees: { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' },

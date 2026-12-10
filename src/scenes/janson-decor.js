@@ -60,8 +60,28 @@
     G.push(flat(-12.4, -7.5, -10.6, -3.8, '#2b2b31', 0.008));
     G.push(face([...Array(12).keys()].map((k) => [-12.4 + 1.4 * Math.cos(k * Math.PI / 6), 0.006, -5.6 + 1.9 * Math.sin(k * Math.PI / 6)]), '#9a8f72')); // flaque de lumière du lampadaire
     for (let k = 0; k < 6; k++) G.push(flat(-12.3, -7.4 + k * 0.6, -10.7, -7.25 + k * 0.6, '#55555e', 0.012));
-    R.push(P.box([-12.5, 0, -7.6], [-12.4, 0.95, -3.8], '#2f4a3c'), P.box([-10.6, 0, -7.6], [-10.5, 0.95, -3.8], '#2f4a3c'), P.box([-12.5, 0, -7.6], [-10.5, 0.95, -7.5], '#2f4a3c'));
-    R.push(P.cyl(-12.9, -3.6, 0.06, 0.06, 0, 2.7, '#2f4a3c', 6), P.box([-13.25, 2.7, -3.66], [-12.55, 3.4, -3.54], '#1f3f8f'), P.box([-13.7, 2.25, -3.66], [-12.1, 2.62, -3.54], '#f4f1e8'));
+    // entrée de style Guimard : balustrade en fonte verte à cartouches, deux tiges recourbées en brin de muguet
+    // terminées par une lanterne orangée, et l'enseigne METROPOLITAIN entre elles
+    const GV = '#3d5a45';
+    for (const x of [-12.5, -10.5]) { // balustrades latérales (le long de z) : lisses, montants, cartouches
+      R.push(P.box([x - 0.04, 0.85, -7.6], [x + 0.04, 0.95, -3.8], GV), P.box([x - 0.04, 0.12, -7.6], [x + 0.04, 0.2, -3.8], GV));
+      for (let z = -7.5; z <= -3.8; z += 0.62) R.push(P.box([x - 0.03, 0, z - 0.03], [x + 0.03, 0.95, z + 0.03], GV));
+      for (let z = -7.2; z < -3.9; z += 0.62) R.push(face([[x, 0.3, z - 0.18], [x, 0.3, z + 0.18], [x, 0.62, z + 0.24], [x, 0.78, z], [x, 0.62, z - 0.24]], GV));
+    }
+    R.push(P.box([-12.5, 0.85, -7.64], [-10.5, 0.95, -7.56], GV), P.box([-12.5, 0.12, -7.64], [-10.5, 0.2, -7.56], GV));
+    for (let x = -12.2; x < -10.6; x += 0.5) R.push(face([[x - 0.18, 0.3, -7.6], [x + 0.18, 0.3, -7.6], [x + 0.24, 0.62, -7.6], [x, 0.78, -7.6], [x - 0.24, 0.62, -7.6]], GV));
+    for (const sd of [-1, 1]) { // tiges : montée droite, puis courbe vers l'intérieur, lanterne au bout
+      const x0 = sd < 0 ? -12.5 : -10.5, inward = -sd;
+      let px = x0, py = 0;
+      for (let k = 0; k < 14; k++) {
+        const a = k < 7 ? 0 : (k - 6) * 0.16, nx = px + inward * Math.sin(a) * 0.32, ny = py + (k < 7 ? 0.38 : Math.cos(a) * 0.3);
+        R.push(P.box([Math.min(px, nx) - 0.045, py, -3.85], [Math.max(px, nx) + 0.045, ny + 0.02, -3.75], GV));
+        px = nx; py = ny;
+      }
+      R.push(glow(M.ell([px + inward * 0.08, py - 0.12, -3.8], 0.1, 0.2, 0.1, '#ff8a3c', 6)));
+    }
+    R.push(P.box([-12.15, 2.45, -3.84], [-10.85, 2.85, -3.76], GV), P.box([-12.08, 2.5, -3.86], [-10.92, 2.8, -3.85], '#e9d58f')); // enseigne
+    R.push(P.box([-12.5, 0.97, -3.84], [-12.05, 1.3, -3.78], '#22408f')); // plaque du nom de la station
 
     // --- murs du lycée ---
     W.push(band(XW, XE, 0, H1, FZ, STONE, 4), band(XW, XE, H1, H2 + 0.6, FZ, STONE, 4));
@@ -254,8 +274,7 @@
     engrave(g, cam, SX.copy.jansonFronton, -2.9, 2.9, 10.95, AZ + 0.07, '#7a6f5e', 12);
     engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);
     engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
-    engrave(g, cam, SX.copy.rerSigle, -13.2, -12.6, 3.05, -3.5, '#ffffff', 3);
-    engrave(g, cam, SX.copy.rerNom, -13.65, -12.15, 2.44, -3.5, '#1f3f8f', 19);
+    engrave(g, cam, SX.copy.metroEnseigne, -12.05, -10.95, 2.65, -3.87, '#2c4a35', 13);
     // lampadaire encore allumé près de la bouche de métro : halo
     const lamp = o.rer && P.project([-13.6, 4.07, -5.6], cam);
     if (lamp) {
