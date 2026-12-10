@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'toits', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -66,8 +66,8 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
 });
 
 test('rentrée 2023 : Janson suit le quai (10 s), arrivée par le RER Avenue Henri-Martin', () => {
-  assert.strictEqual(SX.scenes[1].id, 'janson');
-  assert.strictEqual(SX.scenes[1].duration, 10);
+  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').order, 1);
+  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 10);
   assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
   assert.strictEqual(SX.copy.rerNom, 'Avenue Henri-Martin');
   assert.strictEqual(SX.copy.jansonFronton, 'LYCÉE JANSON');
@@ -120,4 +120,8 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
   const d = SX.jansonDecor();
   assert.ok(d.faces.filter((f) => f.c === '#3d5a45').length >= 40, 'balustrade et tiges en fonte verte');
   assert.ok(d.faces.some((f) => f.c === '#ff8a3c' && f.e), 'lanternes orangées allumées');
+});
+
+test('survol des toits (4 s) entre le quai et la sortie du métro', () => {
+  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['toits', 4], ['janson', 10]]);
 });

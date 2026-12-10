@@ -129,5 +129,49 @@ globalThis.SX = globalThis.SX || {};
     return { verts, faces };
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles };
+  // Immeuble haussmannien (emprise x ∈ [0, w], z ∈ [0, d], façade principale en z = d, côtés en x = 0 et x = w) :
+  // rez-de-chaussée commercial, cinq étages, balcons filants aux 2e et 5e, corniche, comble en zinc à lucarnes,
+  // souches de cheminée à mitrons. Trois couches à dessiner dans l'ordre : base (murs), decals (fenêtres), top (relief).
+  // o.lit : part des fenêtres allumées (tirage fixe par o.seed).
+  function haussmann(w, d, o = {}) {
+    const seed = o.seed || 0, lit = o.lit || 0, H = 19.5, STONE = '#e4d9c3', ZINC = '#8592a0';
+    const q = (pts, c, e) => ({ verts: pts, faces: [{ i: pts.map((_, k) => k), c, e }] });
+    const base = [q([[0, 0, d], [w, 0, d], [w, H, d], [0, H, d]], STONE), q([[0, 0, 0], [0, 0, d], [0, H, d], [0, H, 0]], STONE),
+      q([[w, 0, 0], [w, 0, d], [w, H, d], [w, H, 0]], STONE), q([[0, 0, 0], [w, 0, 0], [w, H, 0], [0, H, 0]], STONE)];
+    const decals = [], top = [];
+    let idx = 0;
+    const win = (face, u0, u1, y0, y1) => { // face : 'front' (le long de x) ou 'left'/'right' (le long de z)
+      const on = SX.hash(seed * 13.7 + (idx++) * 1.37) < lit, c = on ? '#ffcf7a' : '#3d4650';
+      if (face === 'front') decals.push(q([[u0, y0, d + 0.03], [u1, y0, d + 0.03], [u1, y1, d + 0.03], [u0, y1, d + 0.03]], c, on));
+      else { const x = face === 'left' ? -0.03 : w + 0.03; decals.push(q([[x, y0, u0], [x, y0, u1], [x, y1, u1], [x, y1, u0]], c, on)); }
+    };
+    const cols = (len) => { const n = Math.max(2, Math.floor(len / 1.9)), st = len / n; return [...Array(n).keys()].map((k) => (k + 0.5) * st); };
+    for (const [face, len] of o.sides === false ? [['front', w]] : [['front', w], ['left', d], ['right', d]]) { // sides: false = murs mitoyens aveugles
+      for (const c of cols(len)) {
+        decals.push(face === 'front' ? q([[c - 0.75, 0.3, d + 0.02], [c + 0.75, 0.3, d + 0.02], [c + 0.75, 3.6, d + 0.02], [c - 0.75, 3.6, d + 0.02]], '#5b4a3a')
+          : q([[face === 'left' ? -0.02 : w + 0.02, 0.3, c - 0.75], [face === 'left' ? -0.02 : w + 0.02, 0.3, c + 0.75], [face === 'left' ? -0.02 : w + 0.02, 3.6, c + 0.75], [face === 'left' ? -0.02 : w + 0.02, 3.6, c - 0.75]], '#5b4a3a')); // boutiques
+        for (let k = 0; k < 5; k++) win(face, c - 0.45, c + 0.45, 5.2 + k * 3, 7.2 + k * 3);
+      }
+    }
+    // balcons filants (2e et 5e), corniche
+    for (const y of [7.9, 16.9]) top.push(P.box([-0.35, y - 0.15, -0.0], [w + 0.35, y, d + 0.45], '#cfc3ab'), P.box([-0.36, y, d + 0.38], [w + 0.36, y + 0.95, d + 0.45], '#1d1f22'));
+    top.push(P.box([-0.3, H - 0.4, -0.3], [w + 0.3, H, d + 0.3], '#d6caaf'));
+    // comble en zinc (tronc de pyramide) et lucarnes
+    const r = 1.8, Y = H + 3.2;
+    top.push({ verts: [[0, H, 0], [w, H, 0], [w, H, d], [0, H, d], [r, Y, r], [w - r, Y, r], [w - r, Y, d - r], [r, Y, d - r], [w / 2, H + 1.6, d / 2]],
+      faces: [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]].map((i) => ({ i, c: ZINC, ci: 8 })) });
+    for (const c of cols(w).filter((_, k) => k % 2 === 0)) {
+      top.push(P.box([c - 0.5, H, d - 1.0], [c + 0.5, H + 1.7, d - 0.5], STONE));
+      const on = SX.hash(seed * 7.1 + c) < lit;
+      top.push(q([[c - 0.3, H + 0.2, d - 0.48], [c + 0.3, H + 0.2, d - 0.48], [c + 0.3, H + 1.3, d - 0.48], [c - 0.3, H + 1.3, d - 0.48]], on ? '#ffcf7a' : '#3d4650', on));
+    }
+    for (const fx of [0.2, 0.55, 0.85]) {
+      const x = fx * w, z = d * (0.3 + 0.4 * SX.hash(seed + fx));
+      top.push(P.box([x - 0.6, Y - 0.5, z - 0.35], [x + 0.6, Y + 1.3, z + 0.35], '#b07a5e'));
+      for (const u of [-0.35, 0, 0.35]) top.push(P.box([x + u - 0.08, Y + 1.3, z - 0.08], [x + u + 0.08, Y + 1.6, z + 0.08], '#c8673d'));
+    }
+    return { base: P.merge(...base), decals: P.merge(...decals), top: P.merge(...top) };
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann };
 })(globalThis.SX);

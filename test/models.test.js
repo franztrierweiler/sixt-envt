@@ -64,3 +64,13 @@ test('conf : Sixtine timide (conf 0) penche la tête en avant, plus que confiant
   const headFront = (m) => { let z = -Infinity; for (const v of m.verts) if (v[1] > 1.45) z = Math.max(z, v[2]); return z; };
   assert.ok(headFront(M.sixtine({ conf: 0 })) > headFront(M.sixtine({ conf: 1 })) + 0.03);
 });
+
+test('immeuble haussmannien : 400 faces au plus, fenêtres allumées selon la part demandée', () => {
+  const h = M.haussmann(20, 14, { seed: 3, lit: 0.3 });
+  const n = h.base.faces.length + h.decals.faces.length + h.top.faces.length;
+  assert.ok(n <= 400, `${n} faces`);
+  const lit = (o) => o.decals.faces.filter((f) => f.e).length;
+  assert.strictEqual(lit(M.haussmann(20, 14, { seed: 3, lit: 0 })), 0);
+  assert.ok(lit(M.haussmann(20, 14, { seed: 3, lit: 0.3 })) > 0);
+  assert.ok(lit(M.haussmann(20, 14, { seed: 3, lit: 0.6 })) > lit(M.haussmann(20, 14, { seed: 3, lit: 0.3 })));
+});
