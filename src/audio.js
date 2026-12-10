@@ -133,6 +133,8 @@ globalThis.SX = globalThis.SX || {};
         case 'moo': this._tone('sawtooth', 140, 110, t, 0.8, 0.18); this._tone('triangle', 210, 160, t, 0.8, 0.12); break;
         case 'rame': // grondement de la rame qui approche
           this._noise(t, 3.2, 0.05, 300); this._noise(t + 1.2, 2.2, 0.09, 500); this._tone('sawtooth', 45, 60, t + 0.8, 2.6, 0.05); break;
+        case 'portes': // échappement d'air, puis les vantaux qui coulissent
+          this._noise(t, 0.35, 0.16, 5000); this._noise(t + 0.3, 0.9, 0.06, 700); this._tone('square', 110, 90, t + 0.3, 0.8, 0.02); break;
         case 'freins': // crissement aigu des freins, puis l'air comprimé
           for (const [f, d] of [[2900, 0], [3350, 0.12], [2600, 0.3]]) this._tone('sine', f, f * 0.93, t + d, 1.3, 0.05);
           this._noise(t, 1.4, 0.12, 900); this._noise(t + 1.5, 0.6, 0.18, 6000); break;

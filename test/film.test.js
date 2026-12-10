@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'toits', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -123,7 +123,7 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
 });
 
 test('survol des toits (4 s) entre le quai et la sortie du métro', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['toits', 4], ['janson', 10]]);
+  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4], ['janson', 10]]);
 });
 
 test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', () => {
@@ -134,4 +134,17 @@ test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', (
     assert.ok(z >= prev); prev = z;
   }
   assert.ok(SX.quaiPhares(5) - SX.quaiPhares(0) > 40, 'ils arrivent de loin');
+});
+
+test('portes : gros plan (3 s) après le quai, la porte s\'ouvre, voyageurs en silhouettes sombres', () => {
+  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4]]);
+  assert.strictEqual(SX.portesOuverture(0), 0);
+  assert.ok(SX.portesOuverture(2.2) > 0.6);
+  const lum = (c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; };
+  const v = SX.portesVoyageurs();
+  assert.ok(v.faces.length > 0 && v.faces.every((f) => lum(f.c) < 40), 'silhouettes très sombres');
+  const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v2) => { o[k] = v2; return true; } });
+  for (let t = 0; t <= 3; t += 0.1) SX.scenes[1].draw(g, t, api);
+  assert.deepStrictEqual(sfx, ['portes']);
 });
