@@ -28,7 +28,7 @@
     for (const x of [-3.2, 3.2]) for (let z = Z1; z < Z0; z += 6) parts.push(face([[x - 0.08, 6.2, z], [x + 0.08, 6.2, z], [x + 0.08, 6.2, z + 5], [x - 0.08, 6.2, z + 5]], '#fffbe8', true));
     // quai, bordure blanche, voies et rails, bouche du tunnel
     for (let z = Z1; z < Z0; z += 4) { // par tronçons : une face qui passe derrière la caméra n'est pas dessinée
-      parts.push(P.box([-7, 0, z], [-2.2, PL, z + 4], '#9a8f86'), P.box([-2.4, PL - 0.02, z], [-2.2, PL + 0.005, z + 4], '#f2f2ee'));
+      parts.push(P.box([-7, 0, z], [-2.2, PL, z + 4], '#5a544e'), P.box([-2.4, PL - 0.02, z], [-2.2, PL + 0.005, z + 4], '#f2f2ee'));
       parts.push(face([[-2.2, 0, z], [7, 0, z], [7, 0, z + 4], [-2.2, 0, z + 4]], '#2d2a28'));
     }
     for (const x of [-0.75, 0.75]) for (let z = Z1 - 40; z < Z0; z += 8) parts.push(P.box([x - 0.05, 0, z], [x + 0.05, 0.16, z + 8], '#8d8f93'));
@@ -61,19 +61,22 @@
     return TRAIN;
   }
 
+  // Position des phares : ils viennent du fond du tunnel et ralentissent sans en sortir (z < −40).
+  SX.quaiPhares = (t) => { const u = Math.min(1, t / 5); return -160 + 115 * (1 - (1 - u) * (1 - u)); };
+
   SX.defineScene({
     id: 'quai', order: 0, duration: 6,
     draw(g, t, api) {
       g.fillStyle = '#08080b'; g.fillRect(0, 0, SX.W, SX.H);
       // la rame arrive du fond et s'arrête à 4,6 s (décélération)
-      const u = Math.min(1, t / 4.6), zf = -100 + 90 * (1 - (1 - u) * (1 - u)); // la face avant s'arrête à z = −10
+      const zf = SX.quaiPhares(t);
       const cam = P.camera([-4.2 + 0.3 * ease(t / 6), 2.6, 9 - 1.2 * ease(t / 6)], [-0.6, 2.0, -40], 58);
-      P.render(g, [decor(), P.transform(train(), { t: [0, 0, zf] })], cam, { light: [0.2, 0.9, 0.4], ambient: 0.72, fog: '#08080b', fogFar: 70 });
+      P.render(g, [decor()], cam, { light: [0.2, 0.9, 0.4], ambient: 0.3, fog: '#08080b', fogFar: 45 }); // station dans la pénombre, la rame reste invisible
       // halo des phares dans l'obscurité du tunnel
       for (const x of [-0.9, 0.9]) {
         const q = P.project([x, 1.15, zf - 0.1], cam);
         if (!q) continue;
-        const r = Math.min(9, 110 / q[2]), halo = g.createRadialGradient ? g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r) : null;
+        const r = Math.min(16, 240 / q[2]), halo = g.createRadialGradient ? g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r) : null;
         if (halo) { halo.addColorStop(0, 'rgba(255,246,208,0.75)'); halo.addColorStop(1, 'rgba(255,246,208,0)'); g.fillStyle = halo; } else g.fillStyle = 'rgba(255,246,208,0.5)';
         g.beginPath(); g.arc(q[0], q[1], r, 0, Math.PI * 2); g.fill();
       }

@@ -125,3 +125,13 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
 test('survol des toits (4 s) entre le quai et la sortie du métro', () => {
   assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['toits', 4], ['janson', 10]]);
 });
+
+test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', () => {
+  let prev = -Infinity;
+  for (let t = 0; t <= 6; t += 0.25) {
+    const z = SX.quaiPhares(t);
+    assert.ok(z < -40, `t=${t} : z=${z}`);
+    assert.ok(z >= prev); prev = z;
+  }
+  assert.ok(SX.quaiPhares(5) - SX.quaiPhares(0) > 40, 'ils arrivent de loin');
+});
