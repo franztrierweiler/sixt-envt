@@ -114,5 +114,16 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri };
+  // Sol en dalles carrées (faces simples, double face) : un grand plan qui traverse le plan de la caméra disparaîtrait d'un bloc.
+  function tiles(x0, x1, z0, z1, step, c, y = 0) {
+    const verts = [], faces = [];
+    for (let x = x0; x < x1 - 1e-9; x += step) for (let z = z0; z < z1 - 1e-9; z += step) {
+      const k = verts.length, xa = Math.min(x + step, x1), za = Math.min(z + step, z1);
+      verts.push([x, y, z], [xa, y, z], [xa, y, za], [x, y, za]);
+      faces.push({ i: [k, k + 1, k + 2, k + 3], c });
+    }
+    return { verts, faces };
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles };
 })(globalThis.SX);

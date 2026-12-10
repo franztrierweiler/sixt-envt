@@ -12,6 +12,7 @@ SX.copy = {
     "Sixtine, elle, n'intègre pas l'X : elle vise VÉTO !",
   ],
   janson: 'Prépa BCPST au lycée Janson-de-Sailly',
+  jansonFronton: 'JANSON DE SAILLY',
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
   oraux: 'Oraux de 3/2',
   concours3: 'CONCOURS 3/2',

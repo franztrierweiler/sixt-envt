@@ -148,40 +148,6 @@ globalThis.SX = globalThis.SX || {};
     disc(cx - 4 * s, cy - 3 * s, 1.4 * s); disc(cx - 1.4 * s, cy - 5 * s, 1.4 * s); disc(cx + 1.4 * s, cy - 5 * s, 1.4 * s); disc(cx + 4 * s, cy - 3 * s, 1.4 * s);
   };
 
-  // Fraction empilée a/b, centrée en x (haut en y).
-  SX.frac = (g, a, b, x, y, s, color) => {
-    const w = Math.max(SX.textWidth(a, s), SX.textWidth(b, s)) + 2 * s;
-    SX.text(g, a, x, y, { scale: s, align: 'center', color });
-    g.fillStyle = color; g.fillRect(Math.round(x - w / 2), y + 8 * s, w, Math.max(1, s));
-    SX.text(g, b, x, y + 10 * s, { scale: s, align: 'center', color });
-  };
-
-  // Bandeau de légende en bas, texte tapé à la machine.
-  SX.caption = (g, str, local, o = {}) => {
-    const n = Math.floor(Math.max(0, local - (o.delay || 0)) * 40);
-    if (n <= 0) return;
-    const y = o.y ?? SX.H - 16;
-    g.fillStyle = 'rgba(10,8,24,0.78)'; g.fillRect(0, y - 4, SX.W, 15);
-    SX.text(g, str.slice(0, n), SX.W / 2 - SX.textWidth(str) / 2, y, { color: o.color || '#ffe9a8', shadow: '#000' });
-  };
-
-  // Fondu au noir en entrée et en sortie de scène.
-  SX.fade = (g, local, dur, d = 0.3) => {
-    const a = local < d ? 1 - local / d : local > dur - d ? (local - (dur - d)) / d : 0;
-    if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, SX.W, SX.H); }
-  };
-
-  // Photo nette, o.w unités de large (hauteur au prorata), dans un cadre (option : cadre photo). Rien si l'image manque.
-  SX.photo = (g, img, x, y, o = {}) => {
-    if (!img || !img.naturalWidth) return { w: o.w || 0, h: 0 };
-    const w = o.w, h = w * img.naturalHeight / img.naturalWidth;
-    if (o.polaroid) { g.fillStyle = '#00000055'; g.fillRect(x - 2, y - 2, w + 8, h + 18); g.fillStyle = '#f7f3ea'; g.fillRect(x - 4, y - 4, w + 8, h + 18); }
-    else if (o.frame) { g.fillStyle = o.frame; g.fillRect(x - 2, y - 2, w + 4, h + 4); }
-    g.drawImage(img, x, y, w, h);
-    if (o.polaroid && o.label) SX.text(g, o.label, x + w / 2, y + h + 4, { align: 'center', color: '#2a2430' });
-    return { w, h };
-  };
-
   // Contour simplifié de la France (longitude, latitude) et projection dans l'écran.
   SX.FRANCE = [
     [2.5, 51.1], [1.6, 50.9], [1.6, 50.2], [0.2, 49.7], [-0.2, 49.3], [-1.3, 49.4], [-1.9, 49.7], [-1.6, 48.6], [-3.0, 48.8],

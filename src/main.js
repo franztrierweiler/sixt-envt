@@ -47,7 +47,7 @@
   function start() {
     audio.unlock(); audio.sfx('power'); audio.play('film');
     SX.resetRun(api);
-    st.mode = 'play'; st.t = 0;
+    st.mode = 'play'; st.t = params.has('scene') ? SX.sceneStart(SX.scenes, params.get('scene')) : 0;
   }
 
   function step(dt) {

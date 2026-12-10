@@ -1,4 +1,4 @@
-// Les scènes du film, dans l'ordre. Chaque scène : id, duration (s), draw(g, local, api).
+// Plans 2D de la première version, remplacés un à un par leurs versions 3D (src/scenes/NN-*.js).
 globalThis.SX = globalThis.SX || {};
 (function (SX) {
   const W = SX.W, H = SX.H;
@@ -64,55 +64,6 @@ globalThis.SX = globalThis.SX || {};
       if (t < 2.4) SX.caption(g, SX.copy.integrale[0], t, { delay: 1.2 });
       else if (t < 3.7) SX.caption(g, SX.copy.integrale[1], t - 2.4);
       else SX.caption(g, SX.copy.integrale[2], t - 3.7, { color: GOLD });
-      SX.fade(g, t, this.duration);
-    },
-  };
-
-  // ---------- 2. Prépa à Janson-de-Sailly ----------
-  function facadeJanson(g) {
-    g.fillStyle = '#ddd5c4'; g.fillRect(0, 0, W, 152);
-    g.fillStyle = '#cbc2af'; for (let y = 12; y < 150; y += 14) g.fillRect(0, y, W, 1);
-    for (let y = 0; y < 150; y += 14) for (let x = (y / 14) % 2 ? 0 : 20; x < W; x += 40) g.fillRect(x, y, 1, 14);
-    // porte cintrée
-    g.fillStyle = '#b9ae98';
-    for (let dy = -54; dy <= 0; dy++) { const w = Math.round(Math.sqrt(54 * 54 - dy * dy)); g.fillRect(160 - w, 78 + dy, 2 * w, 1); }
-    g.fillRect(106, 78, 108, 74);
-    g.fillStyle = '#6e4a2a';
-    for (let dy = -48; dy <= 0; dy++) { const w = Math.round(Math.sqrt(48 * 48 - dy * dy)); g.fillRect(160 - w, 78 + dy, 2 * w, 1); }
-    g.fillStyle = '#9fb0b8'; // vitrage de l'imposte
-    for (let dy = -44; dy <= -2; dy++) { const w = Math.round(Math.sqrt(44 * 44 - dy * dy)); g.fillRect(160 - w, 76 + dy, 2 * w, 1); }
-    g.fillStyle = '#6e4a2a'; for (let x = 124; x < 200; x += 12) g.fillRect(x, 32, 2, 46); g.fillRect(116, 54, 88, 2);
-    g.fillStyle = '#4a2f18'; g.fillRect(112, 78, 96, 12);
-    SX.text(g, 'JANSON DE SAILLY', 160, 81, { align: 'center', color: '#e2bd57' });
-    g.fillStyle = '#8a5a2e'; g.fillRect(112, 90, 96, 62);
-    g.fillStyle = '#6e4a2a'; g.fillRect(159, 90, 2, 62);
-    for (const x of [118, 166]) { g.fillStyle = '#9fb0b8'; g.fillRect(x, 96, 14, 22); g.fillRect(x + 20, 96, 14, 22); g.fillStyle = '#734a26'; g.fillRect(x, 124, 34, 22); }
-    g.fillStyle = '#a8a296'; g.fillRect(96, 152, 128, 4); g.fillRect(90, 156, 140, 4);
-    g.fillStyle = '#bdb7ad'; g.fillRect(0, 160, W, 20);
-  }
-  function fence(g) {
-    g.fillStyle = '#16161a';
-    g.fillRect(0, 116, W, 2); g.fillRect(0, 158, W, 2);
-    for (let x = 2; x < W; x += 7) { g.fillRect(x, 112, 1, 48); g.fillRect(x - 1, 112, 3, 2); g.fillRect(x, 110, 1, 2); }
-  }
-  const janson = {
-    id: 'janson', duration: 3.5,
-    draw(g, t, api) {
-      facadeJanson(g);
-      fence(g);
-      const walk = clamp01(t / 1.6), x = -20 + ease(walk) * 100;
-      SX.drawCat(g, 'bridget', x - 62, 178, t, { scale: 2 });
-      SX.drawCat(g, 'bebe', x - 38, 178, t + 0.4, { scale: 2 });
-      SX.drawSixtine(g, x, 178, { walk: walk < 1 && Math.floor(t * 8) % 2, scale: 2 });
-      SX.copy.prepaMots.forEach((m, i) => { // les mots de la prépa surgissent
-        const at = 1.2 + i * 0.45;
-        if (t < at) return;
-        cue(api, 'mot' + i, t, at, 'coin');
-        const k = ease((t - at) / 0.25), mx = 226 + (i % 2) * 40, my = 24 + i * 22;
-        g.fillStyle = '#1a1423'; g.fillRect(mx - 2, my - 3, SX.textWidth(m) + 4 + 1, 13);
-        SX.text(g, m.slice(0, Math.ceil(m.length * k)), mx, my, { color: ['#7fd6ff', GOLD, '#ff9f7a', '#9ff59a'][i % 4] });
-      });
-      SX.caption(g, SX.copy.janson, t, { delay: 0.2, y: 4 });
       SX.fade(g, t, this.duration);
     },
   };
@@ -350,5 +301,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  SX.scenes = [integrale, janson, agro, travail, carte, velo, envt, fin];
+  [[integrale, 1], [agro, 4], [travail, 5], [carte, 6], [velo, 7], [envt, 8], [fin, 9]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);

@@ -53,3 +53,9 @@ test('silhouette générique : 60 faces au plus, couleurs fixées par la graine'
   assert.deepStrictEqual(colors(M.person(3)), colors(M.person(3)));
   assert.notDeepStrictEqual(colors(M.person(3)), colors(M.person(4)));
 });
+
+test('tiles : sol découpé en dalles, une face par dalle', () => {
+  const t = M.tiles(0, 4, 0, 2, 1, '#808080');
+  assert.strictEqual(t.faces.length, 8);
+  for (const v of t.verts) assert.strictEqual(v[1], 0);
+});

@@ -40,3 +40,9 @@ test('resetRun : REJOUER rejoue les bruitages et vide les particules', () => {
 test('les photos nettes de Sixtine sont publiées en JPEG', () => {
   for (const k of ['portrait', 'oraux', 'tp', 'nash']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', k + '.jpg')), k + '.jpg');
 });
+
+test('sceneStart : début d\'un plan nommé (?scene=), 0 si le nom est inconnu', () => {
+  const scenes = [{ id: 'a', duration: 6 }, { id: 'b', duration: 7 }, { id: 'c', duration: 9 }];
+  assert.strictEqual(SX.sceneStart(scenes, 'c'), 13);
+  assert.strictEqual(SX.sceneStart(scenes, 'zzz'), 0);
+});

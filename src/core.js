@@ -13,6 +13,12 @@ globalThis.SX = globalThis.SX || {};
     return { cssW, cssH, left: (vw - cssW) / 2, top: (vh - cssH) / 2, cw, ch };
   };
 
+  // Instant de début du plan `id` (paramètre ?scene= : essai d'un plan seul) ; 0 si inconnu.
+  CAM.sceneStart = (scenes, id) => {
+    const i = scenes.findIndex((s) => s.id === id);
+    return i < 0 ? 0 : scenes.slice(0, i).reduce((a, s) => a + s.duration, 0);
+  };
+
   // Nouvelle lecture (LANCER ou REJOUER) : bruitages ponctuels à rejouer, particules effacées.
   CAM.resetRun = (api) => { api.fired = new Set(); api.particles.clear(); };
 

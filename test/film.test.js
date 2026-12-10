@@ -1,4 +1,4 @@
-// Le film se dessine sans erreur, dure environ 30 s, et tous ses textes s'affichent avec la police.
+// Le film se dessine sans erreur, respecte sa durée et son budget de faces, et ses textes tiennent à l'écran.
 const test = require('node:test');
 const assert = require('node:assert');
 globalThis.SX = {};
@@ -8,7 +8,7 @@ const ctx = new Proxy({}, {
   get: (o, k) => (k in o ? o[k] : (String(k).startsWith('create') ? () => grad : noop)),
   set: (o, k, v) => { o[k] = v; return true; },
 });
-for (const f of ['core', 'text', 'copy', 'audio', 'sprites', 'poly3d', 'scenes']) require(`../src/${f}.js`);
+require('../tools/load.js')();
 const img = { width: 56, height: 60, naturalWidth: 112, naturalHeight: 120 };
 const api = { assets: new Proxy({}, { get: () => img }), audio: { sfx: noop, play: noop, stop: noop }, particles: { burst: noop }, fired: new Set(), still: false };
 
@@ -20,9 +20,14 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
   }
 });
 
-test('le film dure environ 30 secondes', () => {
+test('ordre des plans pendant la transition, Janson refait en 3D sur 7 s', () => {
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['integrale', 'janson', 'agro', 'travail', 'carte', 'velo', 'envt', 'fin']);
+  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 7);
+});
+
+test('le film dure entre 27 et 63 s pendant la transition vers 60 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 27 && total <= 34, `durée : ${total} s`);
+  assert.ok(total >= 27 && total <= 63, `durée : ${total} s`);
 });
 
 test('chaque texte tient sur l\'écran', () => {
