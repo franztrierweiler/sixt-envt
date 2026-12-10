@@ -5,11 +5,7 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { font: BITFONT } = require('./bitfont.js');
-globalThis.SX = globalThis.SX || {};
-const SRC = ['core', 'text', 'copy', 'audio', 'sprites', 'poly3d', 'models', 'formules', 'overlay', 'scenes'];
-for (const f of SRC) { const p = path.join(ROOT, 'src', f + '.js'); if (fs.existsSync(p)) require(p); }
-const sceneDir = path.join(ROOT, 'src', 'scenes');
-if (fs.existsSync(sceneDir)) for (const f of fs.readdirSync(sceneDir).sort()) require(path.join(sceneDir, f));
+require('./load.js')();
 const K = 2, OW = SX.W * K, OH = SX.H * K;
 
 function parseColor(c) {
