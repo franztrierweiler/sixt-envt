@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo-chat.svg" alt="Tête de chat" width="120"></p>
+
 # sixt-envt
 
 Animation pixel-art d'environ 30 secondes : le parcours de Sixtine, de la prépa BCPST à Janson-de-Sailly jusqu'à l'École nationale vétérinaire de Toulouse. Graphismes et moteur repris de cam-anim.
