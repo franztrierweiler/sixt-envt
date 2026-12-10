@@ -140,9 +140,6 @@ test('portes : gros plan (3 s) après le quai, la porte s\'ouvre, voyageurs en s
   assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4]]);
   assert.strictEqual(SX.portesOuverture(0), 0);
   assert.ok(SX.portesOuverture(2.2) > 0.6);
-  const lum = (c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; };
-  const v = SX.portesVoyageurs();
-  assert.ok(v.faces.length > 0 && v.faces.every((f) => lum(f.c) < 40), 'silhouettes très sombres');
   const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v2) => { o[k] = v2; return true; } });
   for (let t = 0; t <= 3; t += 0.1) SX.scenes[1].draw(g, t, api);
@@ -193,4 +190,23 @@ test('toits : la tour Eiffel scintille dans le brouillard', () => {
   assert.ok(a.length >= 3);
   assert.notDeepStrictEqual(a, b);
   assert.deepStrictEqual(a, SX.eiffelScintille(1.0));
+});
+
+test('portes : au moins 10 voyageurs en 2D, variés (costume, jeunes, une personne âgée…), sombres', () => {
+  const v = SX.portesVoyageurs();
+  assert.ok(v.length >= 10, `${v.length} voyageurs`);
+  const types = new Set(v.map((p) => p.type));
+  for (const k of ['costume', 'jeune', 'agee']) assert.ok(types.has(k), k);
+  assert.ok(types.size >= 6, `${types.size} types`);
+  const lum = (c) => { const n = parseInt(c.slice(1), 16); return ((n >> 16) + ((n >> 8) & 255) + (n & 255)) / 3; };
+  for (const p of v) for (const c of Object.values(p.colors)) assert.ok(lum(c) < 90, `${p.type} : ${c} trop clair`);
+});
+
+test('portes : détails de la rame (joints noirs, bouton vert, autocollant du lapin, vitres ouvertes sur l\'intérieur)', () => {
+  const d = SX.portesDetails(0.5);
+  const has = (c, n = 1) => d.faces.filter((f) => f.c === c).length >= n;
+  assert.ok(has('#101010', 2), 'joints en caoutchouc des vantaux');
+  assert.ok(d.faces.some((f) => f.c === '#3ecf5a' && f.e), 'bouton d\'ouverture allumé');
+  assert.ok(has('#e86a9a', 2), 'lapin des autocollants');
+  assert.ok(!d.faces.some((f) => f.c === '#2a3236'), 'plus de vitres opaques : on voit les voyageurs');
 });
