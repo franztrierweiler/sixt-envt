@@ -58,6 +58,7 @@
     R.push(cut(AV1, XE, 8, (a, b) => P.box([a, 0, 5.95], [b, 0.12, 6.15], '#a8a296')), cut(ZB, 6.15, 8, (a, b) => P.box([AV1, 0, a], [AV1 + 0.2, 0.12, b], '#a8a296')));
     // bouche du RER « Avenue Henri-Martin » : trémie, escalier, garde-corps, totem
     G.push(flat(-12.4, -7.5, -10.6, -3.8, '#2b2b31', 0.008));
+    G.push(face([...Array(12).keys()].map((k) => [-12.4 + 1.4 * Math.cos(k * Math.PI / 6), 0.006, -5.6 + 1.9 * Math.sin(k * Math.PI / 6)]), '#9a8f72')); // flaque de lumière du lampadaire
     for (let k = 0; k < 6; k++) G.push(flat(-12.3, -7.4 + k * 0.6, -10.7, -7.25 + k * 0.6, '#55555e', 0.012));
     R.push(P.box([-12.5, 0, -7.6], [-12.4, 0.95, -3.8], '#2f4a3c'), P.box([-10.6, 0, -7.6], [-10.5, 0.95, -3.8], '#2f4a3c'), P.box([-12.5, 0, -7.6], [-10.5, 0.95, -7.5], '#2f4a3c'));
     R.push(P.cyl(-12.9, -3.6, 0.06, 0.06, 0, 2.7, '#2f4a3c', 6), P.box([-13.25, 2.7, -3.66], [-12.55, 3.4, -3.54], '#1f3f8f'), P.box([-13.7, 2.25, -3.66], [-12.1, 2.62, -3.54], '#f4f1e8'));
@@ -159,7 +160,7 @@
     // jardinet : arbustes et deux arbres ; lampadaires à crosse
     for (const x of [-8.5, -4.5, 4.5, 9.5, 17, 22]) R.push(M.ell([x, 0.55, 0.4], 0.9, 0.6, 0.55, '#4f7a3f', 6));
     R.push(tree(12.5, 0.5));
-    for (const [x, z, dx, dz] of [[-6, 5.6, 0, 1], [9, 5.6, 0, 1], [AV1 + 0.4, -12, -1, 0]]) {
+    for (const [x, z, dx, dz] of [[-6, 5.6, 0, 1], [9, 5.6, 0, 1], [AV1 + 0.4, -5.6, -1, 0]]) {
       R.push(P.cyl(x, z, 0.08, 0.06, 0, 4.6, '#26332c', 6), P.box([x - 0.04 + Math.min(0, dx), 4.5, z - 0.04 + Math.min(0, dz)], [x + 0.04 + Math.max(0, dx), 4.58, z + 0.04 + Math.max(0, dz)], '#26332c'));
       R.push(P.box([x + dx - 0.16, 4.15, z + dz - 0.16], [x + dx + 0.16, 4.5, z + dz + 0.16], '#26332c'), glow(P.box([x + dx - 0.12, 4.0, z + dz - 0.12], [x + dx + 0.12, 4.15, z + dz + 0.12], '#fff1c2')));
     }
@@ -222,8 +223,9 @@
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
   SX.janson = function (g, t, api, o) {
     // ciel bas de septembre, gris de pluie
+    const dawn = o.rer ? 1 - ease((t - 3) / 6) : 0; // tôt le matin : il fait encore un peu sombre
     const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, SX.H) : null;
-    if (sky) { sky.addColorStop(0, '#5f6974'); sky.addColorStop(1, '#8d97a1'); g.fillStyle = sky; } else g.fillStyle = '#76808a';
+    if (sky) { sky.addColorStop(0, dawn > 0.5 ? '#3a4350' : '#5f6974'); sky.addColorStop(1, dawn > 0.5 ? '#6e6a6a' : '#8d97a1'); g.fillStyle = sky; } else g.fillStyle = '#76808a';
     g.fillRect(0, 0, SX.W, SX.H);
     const pose = (u) => SX.jansonPose(Math.max(0, u), o.rer);
     const s = pose(t), b = pose(t - 0.45), e = pose(t - 0.8), L = SX.jansonLayers();
@@ -254,8 +256,15 @@
     engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
     engrave(g, cam, SX.copy.rerSigle, -13.2, -12.6, 3.05, -3.5, '#ffffff', 3);
     engrave(g, cam, SX.copy.rerNom, -13.65, -12.15, 2.44, -3.5, '#1f3f8f', 19);
+    // lampadaire encore allumé près de la bouche de métro : halo
+    const lamp = o.rer && P.project([-13.6, 4.07, -5.6], cam);
+    if (lamp) {
+      const r = Math.min(28, 260 / lamp[2]), h = g.createRadialGradient(lamp[0], lamp[1], 0, lamp[0], lamp[1], r);
+      h.addColorStop(0, `rgba(255,228,160,${0.75 * (0.4 + 0.6 * dawn)})`); h.addColorStop(1, 'rgba(255,228,160,0)');
+      g.fillStyle = h; g.beginPath(); g.arc(lamp[0], lamp[1], r, 0, Math.PI * 2); g.fill();
+    }
     SX.rain(g, t, 110);
-    g.fillStyle = 'rgba(20,28,40,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // voile sombre
+    g.fillStyle = `rgba(20,28,40,${0.12 + 0.22 * dawn})`; g.fillRect(0, 0, SX.W, SX.H); // voile sombre, plus dense à l'aube
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
     const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 4.2 : 1.0;

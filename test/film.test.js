@@ -106,3 +106,11 @@ test('quai : première scène (6 s), freins du métro, titre en bas à gauche', 
   const title = texts.find(([s]) => s === SX.copy.filmTitre);
   assert.ok(title && title[1] < SX.W / 3 && title[2] > SX.H * 0.6, JSON.stringify(title));
 });
+
+test('sortie du métro, tôt le matin : le lampadaire près de la bouche est allumé (halo)', () => {
+  let halos = 0;
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'createRadialGradient' ? () => { halos++; return { addColorStop() {} }; } : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} };
+  SX.janson(g, 1.0, api, { year: 2023, conf: 0.15, rer: true });
+  assert.ok(halos >= 1);
+});
