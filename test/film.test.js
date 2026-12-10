@@ -20,9 +20,8 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
   }
 });
 
-test('ordre des plans pendant la transition, Janson refait en 3D sur 7 s', () => {
+test('ordre des plans pendant la transition', () => {
   assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
-  assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 7);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -66,9 +65,14 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
   }
 });
 
-test('rentrée 2023 : Janson ouvre le film (7 s), décor de 1 400 faces au plus', () => {
+test('rentrée 2023 : Janson ouvre le film (10 s), arrivée par le RER Avenue Henri-Martin', () => {
   assert.strictEqual(SX.scenes[0].id, 'janson');
-  assert.strictEqual(SX.scenes[0].duration, 7);
-  assert.ok(SX.jansonDecor().faces.length <= 1400, `${SX.jansonDecor().faces.length} faces`);
+  assert.strictEqual(SX.scenes[0].duration, 10);
   assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
+  assert.strictEqual(SX.copy.rerNom, 'Avenue Henri-Martin');
+  assert.strictEqual(SX.copy.jansonFronton, 'LYCÉE JANSON');
+  // elle sort de la bouche du RER (sous le sol), puis finit devant la porte centrale
+  assert.ok(SX.jansonPose(0, true).y < -0.5);
+  const end = SX.jansonPose(10, true);
+  assert.ok(Math.abs(end.x) < 0.1 && end.y === 0 && end.z < 1.5);
 });

@@ -35,3 +35,20 @@ test('render d\'un cube vu de face : 1 à 3 faces dessinées, compteur cumulé',
   assert.ok(n >= 1 && n <= 3, `faces : ${n}`);
   assert.strictEqual(SX.facesDrawn, n);
 });
+
+test('projection sans miroir : regardant vers −z, +x est à droite de l\'écran', () => {
+  const cam = SX.P3.camera([0, 0, 0], [0, 0, -10], 60);
+  assert.ok(SX.P3.project([2, 0, -10], cam)[0] > SX.W / 2);
+  const cam2 = SX.P3.camera([0, 0, 0], [10, 0, 0], 60); // regardant vers +x, −z est à gauche
+  assert.ok(SX.P3.project([10, 0, -2], cam2)[0] < SX.W / 2);
+});
+
+test('faces de même couleur superposées, parcourues en sens contraires : aucun trou (même sens à l\'écran)', () => {
+  const sq = (z, rev) => { const v = [[-1, -1, z], [1, -1, z], [1, 1, z], [-1, 1, z]]; return { verts: rev ? v.reverse() : v, faces: [{ i: [0, 1, 2, 3], c: '#808080' }] }; };
+  const subs = []; let cur = null;
+  const g = { set fillStyle(v) {}, beginPath() {}, moveTo(x, y) { cur = [[x, y]]; subs.push(cur); }, lineTo(x, y) { cur.push([x, y]); }, closePath() {}, fill() {} };
+  SX.P3.render(g, [sq(-5, false), sq(-6, true)], SX.P3.camera([0, 0, 0], [0, 0, -1], 60), {});
+  const area = (p) => p.reduce((a, q, i) => { const r = p[(i + 1) % p.length]; return a + q[0] * r[1] - r[0] * q[1]; }, 0);
+  assert.strictEqual(subs.length, 2);
+  assert.strictEqual(Math.sign(area(subs[0])), Math.sign(area(subs[1])));
+});

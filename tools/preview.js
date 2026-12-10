@@ -6,6 +6,7 @@ const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const { font: BITFONT } = require('./bitfont.js');
 require('./load.js')();
+if (process.env.PREVIEW_PATCH) require(path.resolve(process.env.PREVIEW_PATCH)); // retouche de débogage (masquer un calque, etc.)
 const K = 2, OW = SX.W * K, OH = SX.H * K;
 
 function parseColor(c) {

@@ -1,125 +1,264 @@
-// Janson-de-Sailly, rue de la Pompe : décor et action communs aux trois rentrées (2023, 2024, 2025).
+// Janson-de-Sailly, 106 rue de la Pompe : décor et action communs aux trois rentrées (2023, 2024, 2025).
+// Dessiné d'après les photos de la façade (Wikimedia Commons, référence seulement) : rez-de-chaussée en arcades,
+// étage à fenêtres sur allèges ajourées et bustes, toit d'ardoise à lucarnes, avant-corps central (portes cintrées,
+// statues des Lettres et des Sciences, devise, « LYCÉE JANSON », horloge), grille à lances sur mur bahut.
+// Le quartier est stylisé : l'avenue Henri-Martin, sa bouche de RER et l'immeuble d'en face sont des repères, pas un plan exact.
+// Repère : façade de la rue de la Pompe dans le plan z = FZ, rue vers +z ; avenue le long de z, à l'ouest (x < XW).
 (function (SX) {
   const P = SX.P3, M = SX.M;
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
   const lerp = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  const STONE = '#e3d3b4', STONE2 = '#d6c39f', JOINT = '#c4b08e', WOOD = '#8a5a2e', GLASS = '#9fb0b8', IRON = '#16161a', ZINC = '#7d8a96';
-  const FZ = -1; // plan de la façade
-  SX.JANSON_FZ = FZ;
+  const STONE = '#e6ddcc', STONE_D = '#d6ccb8', STONE_L = '#efe8da', JOINT = '#cbbfa8', SLATE = '#56606e',
+    GLASS = '#66757f', FRAME = '#f1ede4', WOOD = '#7e5130', WOOD_D = '#62401f', IRON = '#17181b', SHUTTER = '#ebe5d6';
+  const FZ = -1, AZ = -0.55, FENCE = 1.6, XW = -10, XE = 26, ZB = -22; // façades, grille, emprise du lycée
+  const H1 = 5.0, H2 = 9.8; // haut du rez-de-chaussée, bas de l'entablement
+  const AV0 = -23, AV1 = -13; // chaussée de l'avenue Henri-Martin
+  SX.JANSON_FZ = AZ;
 
-  // Demi-disque (prisme) dans le plan xy, extrudé de z0 à z1.
-  const halfDisc = (cx, cy, r, z0, z1, c, n = 12) => P.prism([...Array(n + 1).keys()].map((k) => [cx + r * Math.cos(Math.PI * k / n), cy + r * Math.sin(Math.PI * k / n)]), z0, z1, c);
-  // Profil (z, y) extrudé le long de x, de x0 à x1.
+  // --- formes planes (une face, visible des deux côtés) ---
+  const face = (verts, c) => ({ verts, faces: [{ i: verts.map((_, k) => k), c }] });
+  const quad = (x0, y0, x1, y1, z, c) => face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], c);
+  const quadZ = (z0, y0, z1, y1, x, c) => face([[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], c); // plan x = cte
+  const flat = (x0, z0, x1, z1, c, y = 0.004) => face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], c); // au sol
+  const poly = (pts, z, c) => face(pts.map(([x, y]) => [x, y, z]), c);
+  const circle = (cx, cy, r, z, c, n = 14) => poly([...Array(n).keys()].map((k) => [cx + r * Math.cos(2 * Math.PI * k / n), cy + r * Math.sin(2 * Math.PI * k / n)]), z, c);
+  // baie cintrée : rectangle de y0 à la naissance de l'arc, puis demi-cercle
+  const arch = (cx, w, y0, spring, z, c, n = 8) => poly([[cx - w / 2, y0], [cx + w / 2, y0]].concat([...Array(n + 1).keys()].map((k) => [cx + (w / 2) * Math.cos(Math.PI * k / n), spring + (w / 2) * Math.sin(Math.PI * k / n)])), z, c);
+  const arcTop = (cx, w, spring, z, c, n = 8) => poly([...Array(n + 1).keys()].map((k) => [cx + (w / 2) * Math.cos(Math.PI * k / n), spring + (w / 2) * Math.sin(Math.PI * k / n)]), z, c);
+  // bandes découpées tous les `step` m : une face dont un coin passe derrière la caméra n'est pas dessinée
+  const cut = (a, b, step, f) => { const parts = []; for (let x = a; x < b - 1e-9; x += step) parts.push(f(x, Math.min(x + step, b))); return P.merge(...parts); };
+  const band = (x0, x1, y0, y1, z, c, step = 6) => cut(x0, x1, step, (a, b) => quad(a, y0, b, y1, z, c));
+  const bandZ = (z0, z1, y0, y1, x, c, step = 6) => cut(z0, z1, step, (a, b) => quadZ(a, y0, b, y1, x, c));
+  const ground = (x0, z0, x1, z1, c, step = 4) => cut(x0, x1, step, (a, b) => cut(z0, z1, step, (u, v) => flat(a, u, b, v, c)));
+  // profil (z, y) extrudé le long de x
   const alongX = (pts, x0, x1, c) => P.transform(P.prism(pts.map(([z, y]) => [-z, y]), x0, x1, c), { ry: Math.PI / 2 });
+  const glow = (m) => { m.faces.forEach((f) => { f.e = true; }); return m; };
+  const tree = (x, z, s = 1) => P.merge(P.cyl(x, z, 0.15 * s, 0.11 * s, 0, 3.4 * s, '#6b4f3a', 6), M.ell([x, 4.6 * s, z], 1.9 * s, 1.5 * s, 1.9 * s, '#5d8a4a', 6), M.ell([x + 0.6 * s, 5.5 * s, z + 0.4], 1.2 * s, 1.0 * s, 1.2 * s, '#6f9c56', 6));
 
-  // Bande verticale en z, découpée tous les `step` mètres le long de x : une face trop grande dont un coin
-  // passe derrière la caméra n'est pas dessinée du tout.
-  function band(x0, x1, y0, y1, z, c, step = 6) {
-    const verts = [], faces = [];
-    for (let x = x0; x < x1 - 1e-9; x += step) {
-      const k = verts.length, xa = Math.min(x + step, x1);
-      verts.push([x, y0, z], [xa, y0, z], [xa, y1, z], [x, y1, z]);
-      faces.push({ i: [k, k + 1, k + 2, k + 3], c });
-    }
-    return { verts, faces };
-  }
+  // Travées des ailes du lycée.
+  const BAYS = [-6.4];
+  for (let k = 0; k < 6; k++) BAYS.push(6.4 + 3.1 * k);
 
-  // Deux couches : le mur et ce qui est à plat dessus (dessinés d'abord), puis le reste. Le tri du peintre
-  // par centre de face ferait passer ce grand mur devant les fenêtres les plus éloignées.
+  // Couches dessinées dans l'ordre (le tri du peintre ne s'applique qu'à l'intérieur d'une couche) : sol, murs,
+  // décalques des ailes (du fond vers le dessus), relief des ailes, volumes de l'avant-corps, ses décalques,
+  // puis relief de l'avant-corps, grille, rue et personnages, triés ensemble.
   let LAYERS = null;
   SX.jansonLayers = function () {
     if (LAYERS) return LAYERS;
-    const wall = [], parts = [
-      M.tiles(-24, 24, FZ, 7, 3, '#9e968a'), M.tiles(-24, 24, 7, 15, 4, '#55565c'), P.box([-24, 0, 6.8], [24, 0.12, 7], '#a8a296'), // trottoir, chaussée, bordure
-    ];
-    wall.push(band(-24, 24, 0, 4.75, FZ, STONE, 4), band(-24, 24, 4.75, 9.5, FZ, STONE, 4)); // façade
-    // rez-de-chaussée à bossages, bandeau d'étage
-    for (let y = 0.45; y < 3.6; y += 0.5) wall.push(band(-24, 24, y, y + 0.06, FZ + 0.005, JOINT, 12));
-    parts.push(P.box([-24, 3.6, FZ], [24, 3.85, FZ + 0.15], STONE2));
-    for (let y = 4.6; y < 9.4; y += 0.8) wall.push(band(-24, 24, y, y + 0.025, FZ + 0.005, JOINT, 12)); // assises de pierre
-    // fenêtres des étages : encadrement mouluré, vitre, fronton ; balconnet en fer au premier
-    const XS = [-14.2, -11.4, -8.6, -5.8, -3, 3, 5.8, 8.6, 11.4, 14.2];
-    for (const [y, balc] of [[5.4, true], [7.7, false]]) for (const x of XS) {
-      parts.push(P.box([x - 0.72, y - 1.0, FZ + 0.02], [x + 0.72, y + 1.0, FZ + 0.05], STONE2)); // chambranle
-      parts.push(P.box([x - 0.55, y - 0.85, FZ + 0.05], [x + 0.55, y + 0.85, FZ + 0.07], '#4c5560')); // vitre
-      parts.push(P.box([x - 0.85, y + 1.0, FZ + 0.02], [x + 0.85, y + 1.18, FZ + 0.14], '#c9b68f')); // corniche de fenêtre
-      if (balc) parts.push(P.box([x - 0.7, y - 0.95, FZ + 0.12], [x + 0.7, y - 0.55, FZ + 0.3], IRON)); // balconnet
+    const G = [], W = [], D = [[], [], [], []], RW = [], A = [], DA = [[], [], [], []], R = [];
+
+    // --- sol ---
+    G.push(ground(XW, FZ, XE, FENCE, '#a39a86')); // jardinet
+    G.push(ground(AV1, FENCE, XE, 6, '#b9b2a6'), ground(AV1, ZB, XW, FENCE, '#b9b2a6')); // trottoirs du lycée (rue, avenue)
+    G.push(ground(-40, FENCE, AV0, 6, '#b9b2a6'), ground(AV0 - 4, ZB, AV0, FENCE, '#b9b2a6')); // trottoirs d'en face
+    G.push(ground(-40, 6.15, XE, 18, '#4c4e55'), ground(AV0, ZB, AV1, 6.15, '#4c4e55')); // chaussées
+    G.push(flat(-1.3, AZ, 1.3, FENCE, '#c9c1b2', 0.008)); // allée d'entrée
+    for (let k = 0; k < 6; k++) G.push(flat(-8.5 + k * 0.9, 6.6, -8.05 + k * 0.9, 17.6, '#e8e8e4', 0.008)); // passage piéton, rue de la Pompe
+    for (let k = 0; k < 7; k++) G.push(flat(AV0 + 0.4, 7.2 - 4.4 + k * 0.9 - 4, AV1 - 0.4, 7.65 - 4.4 + k * 0.9 - 4, '#e8e8e4', 0.008)); // passage piéton, avenue
+    R.push(cut(AV1, XE, 8, (a, b) => P.box([a, 0, 5.95], [b, 0.12, 6.15], '#a8a296')), cut(ZB, 6.15, 8, (a, b) => P.box([AV1, 0, a], [AV1 + 0.2, 0.12, b], '#a8a296')));
+    // bouche du RER « Avenue Henri-Martin » : trémie, escalier, garde-corps, totem
+    G.push(flat(-12.4, -7.5, -10.6, -3.8, '#2b2b31', 0.008));
+    for (let k = 0; k < 6; k++) G.push(flat(-12.3, -7.4 + k * 0.6, -10.7, -7.25 + k * 0.6, '#55555e', 0.012));
+    R.push(P.box([-12.5, 0, -7.6], [-12.4, 0.95, -3.8], '#2f4a3c'), P.box([-10.6, 0, -7.6], [-10.5, 0.95, -3.8], '#2f4a3c'), P.box([-12.5, 0, -7.6], [-10.5, 0.95, -7.5], '#2f4a3c'));
+    R.push(P.cyl(-12.9, -3.6, 0.06, 0.06, 0, 2.7, '#2f4a3c', 6), P.box([-13.25, 2.7, -3.66], [-12.55, 3.4, -3.54], '#1f3f8f'), P.box([-13.7, 2.25, -3.66], [-12.1, 2.62, -3.54], '#f4f1e8'));
+
+    // --- murs du lycée ---
+    W.push(band(XW, XE, 0, H1, FZ, STONE, 4), band(XW, XE, H1, H2 + 0.6, FZ, STONE, 4));
+    W.push(bandZ(ZB, FZ, 0, H1, XW, STONE, 4), bandZ(ZB, FZ, H1, H2 + 0.6, XW, STONE, 4)); // façade sur l'avenue
+    A.push(P.box([-4.4, 0, FZ], [4.4, H2 + 0.5, AZ], STONE)); // avant-corps
+    A.push(P.box([-3.7, H2 + 0.5, FZ - 0.3], [3.7, 11.6, AZ + 0.05], STONE)); // attique
+    A.push(P.box([-1.7, 11.6, FZ - 0.3], [1.7, 13.0, AZ], STONE)); // fronton de l'horloge
+    A.push(P.prism([[-1.95, 13.0], [1.95, 13.0], [0, 13.75]], FZ - 0.3, AZ + 0.05, STONE_D));
+
+    // --- ailes ---
+    for (let y = 0.5; y < H1 - 0.2; y += 0.45) {
+      D[0].push(band(XW, -4.4, y, y + 0.05, FZ + 0.004, JOINT, 8), band(4.4, XE, y, y + 0.05, FZ + 0.004, JOINT, 8)); // bossages
+      D[0].push(bandZ(ZB, FZ, y, y + 0.05, XW - 0.004, JOINT, 8));
     }
-    // corniche à modillons, toit mansardé en zinc, lucarnes et cheminées
-    parts.push(P.box([-24, 9.5, FZ - 0.6], [24, 9.8, FZ + 0.35], '#c9b68f'));
-    for (let x = -22.5; x < 24; x += 3) parts.push(P.box([x - 0.1, 9.3, FZ], [x + 0.1, 9.5, FZ + 0.28], STONE2));
-    parts.push(alongX([[FZ + 0.2, 9.8], [FZ - 0.6, 12.2], [FZ - 2.2, 12.2], [FZ - 2.2, 9.8]], -24, 24, ZINC));
-    for (const x of [-8.6, -3, 3, 8.6]) {
-      parts.push(P.box([x - 0.55, 10.1, FZ - 0.35], [x + 0.55, 11.3, FZ + 0.05], STONE));
-      parts.push(P.box([x - 0.35, 10.25, FZ + 0.05], [x + 0.35, 11.05, FZ + 0.07], '#4c5560'));
-      parts.push(halfDisc(x, 11.3, 0.6, FZ - 0.35, FZ + 0.08, ZINC, 4));
+    D[0].push(band(XW, XE, 0, 0.5, FZ + 0.004, '#cfc4ae', 8), band(XW, XE, H2 - 0.5, H2, FZ + 0.004, STONE_L, 8)); // soubassement, frise
+    D[0].push(bandZ(ZB, FZ, 0, 0.5, XW - 0.004, '#cfc4ae', 8), bandZ(ZB, FZ, H2 - 0.5, H2, XW - 0.004, STONE_L, 8));
+    for (const x of BAYS) {
+      // rez-de-chaussée : grande baie cintrée vitrée, clé d'arc
+      D[1].push(arch(x, 2.3, 0.5, 3.3, FZ + 0.01, STONE_D));
+      D[2].push(arch(x, 1.85, 0.7, 3.3, FZ + 0.02, GLASS));
+      D[3].push(quad(x - 0.04, 0.7, x + 0.04, 4.2, FZ + 0.03, FRAME), quad(x - 0.92, 2.6, x + 0.92, 2.68, FZ + 0.03, FRAME), quad(x - 0.92, 1.6, x + 0.92, 1.66, FZ + 0.03, FRAME));
+      D[3].push(quad(x - 0.5, 0.7, x - 0.46, 3.9, FZ + 0.03, FRAME), quad(x + 0.46, 0.7, x + 0.5, 3.9, FZ + 0.03, FRAME));
+      RW.push(P.box([x - 0.2, 4.15, FZ], [x + 0.2, 4.75, FZ + 0.12], STONE_L));
+      // étage : allège ajourée, chambranle, vitre et croisillons, appui, linteau à corniche
+      D[1].push(quad(x - 0.85, 5.45, x + 0.85, 6.0, FZ + 0.01, STONE_D), quad(x - 0.85, 6.05, x + 0.85, 8.95, FZ + 0.01, STONE_D));
+      for (let j = 0; j < 4; j++) D[2].push(circle(x - 0.6 + j * 0.4, 5.72, 0.14, FZ + 0.02, '#8d8473', 6));
+      D[2].push(quad(x - 0.62, 6.15, x + 0.62, 8.7, FZ + 0.02, GLASS));
+      D[3].push(quad(x - 0.035, 6.15, x + 0.035, 8.7, FZ + 0.03, FRAME), quad(x - 0.62, 7.9, x + 0.62, 7.96, FZ + 0.03, FRAME));
+      RW.push(P.box([x - 0.95, 5.98, FZ], [x + 0.95, 6.08, FZ + 0.16], STONE_L), P.box([x - 1.0, 8.95, FZ], [x + 1.0, 9.15, FZ + 0.18], STONE_L));
+      // lucarne à fronton triangulaire dans l'ardoise
+      RW.push(P.box([x - 0.6, 10.5, FZ - 0.35], [x + 0.6, 11.7, FZ - 0.05], STONE));
+      D[3].push(quad(x - 0.35, 10.65, x + 0.35, 11.5, FZ - 0.03, GLASS));
+      RW.push(P.prism([[x - 0.72, 11.7], [x + 0.72, 11.7], [x, 12.2]], FZ - 0.4, FZ - 0.02, STONE_D));
     }
-    for (const x of [-12, -5.8, 5.8, 12]) parts.push(P.box([x - 0.35, 12.2, FZ - 1.6], [x + 0.35, 13.2, FZ - 1.0], '#b8866b'), P.box([x - 0.42, 13.2, FZ - 1.65], [x + 0.42, 13.35, FZ - 0.95], '#a0705a'));
-    // drapeau tricolore au-dessus de la porte
-    parts.push(P.box([-0.03, 4.0, FZ], [0.03, 4.1, FZ + 0.9], '#d8d8d8'));
-    ['#2b4fa0', '#f2f2f2', '#d23b3b'].forEach((c, k) => parts.push(P.box([-0.02, 4.1 - 0.9, FZ + 0.3 + k * 0.2], [0.02, 4.1, FZ + 0.5 + k * 0.2], c)));
-    // porte cintrée : encadrement, bois, imposte vitrée et ses meneaux, bandeau
-    parts.push(halfDisc(0, 3.2, 1.75, FZ, FZ + 0.03, '#b9ae98'), P.box([-1.75, 0.3, FZ], [1.75, 3.2, FZ + 0.03], '#b9ae98'));
-    parts.push(halfDisc(0, 3.35, 1.45, FZ + 0.03, FZ + 0.05, GLASS));
-    for (let k = 1; k < 6; k++) { const x = -1.45 + k * 0.483; parts.push(P.box([x - 0.03, 3.35, FZ + 0.05], [x + 0.03, 3.35 + Math.sqrt(Math.max(0, 1.45 * 1.45 - x * x)), FZ + 0.06], '#6e4a2a')); }
-    parts.push(P.box([-1.45, 3.0, FZ + 0.03], [1.45, 3.35, FZ + 0.07], '#4a2f18'));
-    parts.push(P.box([-1.45, 0.3, FZ + 0.03], [1.45, 3.0, FZ + 0.06], WOOD), P.box([-0.02, 0.3, FZ + 0.06], [0.02, 3.0, FZ + 0.07], '#6e4a2a'));
-    for (const x of [-1.2, -0.65, 0.2, 0.75]) parts.push(P.box([x, 1.8, FZ + 0.06], [x + 0.45, 2.8, FZ + 0.07], GLASS), P.box([x, 0.5, FZ + 0.06], [x + 0.45, 1.5, FZ + 0.08], '#734a26'));
-    parts.push(P.box([-2.0, 0, FZ], [2.0, 0.15, FZ + 0.5], '#a8a296'), P.box([-2.0, 0.15, FZ], [2.0, 0.3, FZ + 0.25], '#b0aa9e')); // marches
-    // grille en fer forgé, ouverte au milieu, piliers de pierre
-    for (let x = -9.9; x <= 10; x += 0.55) if (Math.abs(x) > 1.3) parts.push(P.box([x - 0.02, 0, 1.18], [x + 0.02, 1.9, 1.22], IRON));
-    for (const sd of [-1, 1]) {
-      for (const y of [0.15, 1.7]) parts.push(P.box(sd < 0 ? [-10, y, 1.17] : [1.3, y, 1.17], sd < 0 ? [-1.3, y + 0.05, 1.23] : [10, y + 0.05, 1.23], IRON));
-      parts.push(P.box([sd * 1.5 - 0.18, 0, 1.02], [sd * 1.5 + 0.18, 2.3, 1.38], STONE2), P.box([sd * 1.5 - 0.24, 2.3, 0.96], [sd * 1.5 + 0.24, 2.42, 1.44], '#c9b68f'));
+    // fenêtres de la façade sur l'avenue
+    for (let z = -3.5; z > ZB + 1; z -= 3.1) {
+      D[1].push(face([[XW - 0.01, 0.6, z - 0.95], [XW - 0.01, 0.6, z + 0.95], [XW - 0.01, 3.9, z + 0.95], [XW - 0.01, 3.9, z - 0.95]], STONE_D));
+      D[2].push(quadZ(z - 0.75, 0.8, z + 0.75, 3.7, XW - 0.02, GLASS), quadZ(z - 0.62, 6.15, z + 0.62, 8.7, XW - 0.02, GLASS));
+      D[3].push(quadZ(z - 0.035, 0.8, z + 0.035, 3.7, XW - 0.03, FRAME), quadZ(z - 0.035, 6.15, z + 0.035, 8.7, XW - 0.03, FRAME));
     }
-    // lampadaires parisiens et arbres d'alignement, sur le trottoir
-    for (const x of [-12, 6.5]) parts.push(P.cyl(x, 6.2, 0.06, 0.05, 0, 3.4, '#2a3a32', 6), P.box([x - 0.3, 3.4, 6.15], [x + 0.3, 3.45, 6.25], '#2a3a32'), P.sphere([x, 3.65, 6.2], 0.22, '#fff3c8', 6));
-    for (const x of [-9, 9]) parts.push(P.cyl(x, 6.0, 0.14, 0.1, 0, 2.8, '#6b4f3a', 6), M.ell([x, 4.0, 6.0], 1.5, 1.3, 1.5, '#5d8a4a', 6), M.ell([x + 0.5, 4.7, 6.2], 1.0, 0.9, 1.0, '#6f9c56', 6));
-    LAYERS = { wall: P.merge(...wall), rest: P.merge(...parts) };
+    // bustes des savants et écrivains, sur consoles, entre les travées
+    for (const x of [-8.0, 7.95, 14.15, 20.35]) {
+      RW.push(P.box([x - 0.22, 6.3, FZ], [x + 0.22, 7.3, FZ + 0.3], STONE_L), P.box([x - 0.3, 7.3, FZ + 0.02], [x + 0.3, 7.6, FZ + 0.3], '#ddd5c6'));
+      RW.push(P.prism([[x - 0.25, 7.6], [x + 0.25, 7.6], [x + 0.12, 7.85], [x - 0.12, 7.85]], FZ + 0.05, FZ + 0.25, '#ddd5c6'), P.sphere([x, 8.03, FZ + 0.16], 0.16, '#e2dacb', 6));
+    }
+    // bandeau, entablement, corniche, toit d'ardoise sur toute la profondeur, cheminées
+    RW.push(...[[XW, -4.4], [4.4, XE]].map(([u, v]) => cut(u, v, 9, (a, b) => P.box([a, H1, FZ], [b, H1 + 0.3, FZ + 0.16], STONE_L))), cut(ZB, FZ, 9, (a, b) => P.box([XW - 0.16, H1, a], [XW, H1 + 0.3, b], STONE_L)));
+    RW.push(...[[XW, -4.4], [4.4, XE]].map(([u, v]) => cut(u, v, 9, (a, b) => P.box([a, H2 + 0.6, FZ - 0.1], [b, H2 + 0.95, FZ + 0.4], STONE_L))), cut(ZB, FZ, 9, (a, b) => P.box([XW - 0.4, H2 + 0.6, a], [XW, H2 + 0.95, b], STONE_L)));
+    const ROOF = [[FZ + 0.3, H2 + 0.95], [FZ - 0.4, 12.4], [ZB + 0.6, 12.4], [ZB, H2 + 0.95]];
+    for (let x = XW; x < XE - 1e-9; x += 9) RW.push(alongX(ROOF, x, Math.min(x + 9, XE), SLATE));
+    for (const x of [-6, 12.5, 20]) RW.push(P.box([x - 0.4, 12.4, FZ - 2.0], [x + 0.4, 13.5, FZ - 1.4], '#b46f55'), P.box([x - 0.15, 13.5, FZ - 1.8], [x + 0.15, 13.75, FZ - 1.6], '#c8673d'));
+
+    // --- avant-corps ---
+    for (let y = 0.5; y < H1 - 0.2; y += 0.45) DA[0].push(quad(-4.4, y, 4.4, y + 0.05, AZ + 0.004, JOINT));
+    DA[0].push(quad(-4.4, 0, 4.4, 0.5, AZ + 0.004, '#cfc4ae'));
+    for (const x of [-2.75, 0, 2.75]) {
+      DA[1].push(arch(x, 2.5, 0.3, 3.4, AZ + 0.01, STONE_D));
+      DA[2].push(quad(x - 1.02, 0.3, x + 1.02, 3.4, AZ + 0.02, WOOD), arcTop(x, 2.04, 3.4, AZ + 0.02, '#3c464e'));
+      for (const u of [-0.5, 0, 0.5]) DA[3].push(quad(x + u - 0.03, 3.4, x + u + 0.03, 3.4 + Math.sqrt(1.02 * 1.02 - u * u) - 0.05, AZ + 0.03, WOOD));
+      DA[3].push(quad(x - 1.02, 3.38, x + 1.02, 3.48, AZ + 0.03, WOOD_D), quad(x - 0.02, 0.3, x + 0.02, 3.38, AZ + 0.03, WOOD_D));
+      for (const u of [-1, 1]) DA[3].push(quad(x + u * 0.5 - 0.35, 0.6, x + u * 0.5 + 0.35, 1.6, AZ + 0.03, WOOD_D), quad(x + u * 0.5 - 0.35, 1.9, x + u * 0.5 + 0.35, 3.1, AZ + 0.03, WOOD_D));
+      R.push(P.box([x - 0.22, 4.4, AZ], [x + 0.22, 5.0, AZ + 0.15], STONE_L));
+    }
+    for (const x of [-4.15, -1.375, 1.375, 4.15]) R.push(P.box([x - 0.24, 0, AZ], [x + 0.24, H1, AZ + 0.14], STONE_L), P.box([x - 0.32, H1 - 0.35, AZ], [x + 0.32, H1, AZ + 0.22], STONE_D));
+    R.push(P.box([-4.6, H1, AZ - 0.1], [4.6, H1 + 0.38, AZ + 0.3], STONE_L));
+    // étage : fenêtres à persiennes sur allèges ajourées, statues des Lettres et des Sciences
+    for (const x of [-1.3, 1.3]) {
+      DA[1].push(quad(x - 1.0, 5.5, x + 1.0, 6.2, AZ + 0.01, STONE_D), quad(x - 1.0, 6.3, x + 1.0, 8.95, AZ + 0.01, STONE_D));
+      for (let j = 0; j < 4; j++) DA[2].push(circle(x - 0.66 + j * 0.44, 5.85, 0.16, AZ + 0.02, '#8d8473', 6));
+      DA[2].push(quad(x - 0.8, 6.4, x - 0.02, 8.8, AZ + 0.02, SHUTTER), quad(x + 0.02, 6.4, x + 0.8, 8.8, AZ + 0.02, SHUTTER));
+      for (let y = 6.6; y < 8.7; y += 0.22) DA[3].push(quad(x - 0.75, y, x + 0.75, y + 0.04, AZ + 0.03, '#cfc8b8'));
+      R.push(P.box([x - 1.1, 6.2, AZ], [x + 1.1, 6.32, AZ + 0.2], STONE_L));
+    }
+    for (const x of [-3.35, 3.35]) {
+      R.push(P.box([x - 0.42, H1 + 0.38, AZ], [x + 0.42, 6.2, AZ + 0.45], STONE_L));
+      R.push(P.cyl(x, AZ + 0.22, 0.3, 0.2, 6.2, 7.9, '#ddd6c8', 7), P.cyl(x, AZ + 0.22, 0.2, 0.16, 7.9, 8.5, '#ddd6c8', 7), P.sphere([x, 8.72, AZ + 0.22], 0.17, '#e3dccf', 6));
+      R.push(P.box([x + (x < 0 ? 0.15 : -0.45), 7.4, AZ + 0.3], [x + (x < 0 ? 0.45 : -0.15), 7.75, AZ + 0.45], '#d4ccbd')); // attribut (livre, globe)
+    }
+    DA[1].push(quad(-3.4, 9.05, 3.4, 9.6, AZ + 0.01, STONE_L)); // bandeau de la devise
+    R.push(P.box([-4.6, H2, AZ - 0.1], [4.6, H2 + 0.5, AZ + 0.5], STONE_L));
+    // drapeaux
+    DA[3].push(quad(0.08, 5.6, 0.3, 6.9, AZ + 0.05, '#2b4fa0'), quad(0.3, 5.6, 0.52, 6.9, AZ + 0.05, '#f2f2f2'), quad(0.52, 5.6, 0.74, 6.9, AZ + 0.05, '#d23b3b'), quad(-0.74, 5.6, -0.08, 6.9, AZ + 0.05, '#20409a'));
+    // attique et horloge
+    DA[1].push(quad(-3.0, 10.65, 3.0, 11.25, AZ + 0.06, STONE_L), circle(-3.3, 10.95, 0.28, AZ + 0.06, STONE_D, 10), circle(3.3, 10.95, 0.28, AZ + 0.06, STONE_D, 10));
+    DA[1].push(circle(0, 12.3, 0.72, AZ + 0.01, STONE_L, 16));
+    DA[2].push(circle(0, 12.3, 0.58, AZ + 0.02, '#f6f2e8', 16));
+    DA[3].push(poly([[-0.03, 12.3], [0.03, 12.3], [0.03, 12.72], [-0.03, 12.72]], AZ + 0.03, '#2a2a2a'), poly([[0, 12.27], [0.36, 12.12], [0.38, 12.17], [0, 12.33]], AZ + 0.03, '#2a2a2a'));
+
+    // --- grille à lances sur mur bahut, piliers d'entrée ---
+    for (const [a, b] of [[XW, -1.5], [1.5, XE]]) {
+      R.push(cut(a, b, 6, (u, v) => P.box([u, 0, FENCE - 0.15], [v, 0.5, FENCE + 0.15], STONE_D)));
+      for (let x = a + 0.12; x < b; x += 0.24) R.push(quad(x - 0.018, 0.5, x + 0.018, 2.25, FENCE, IRON), poly([[x - 0.05, 2.25], [x + 0.05, 2.25], [x, 2.42]], FENCE, IRON));
+      R.push(band(a, b, 0.62, 0.68, FENCE, IRON, 6), band(a, b, 2.05, 2.11, FENCE, IRON, 6));
+    }
+    for (const sd of [-1, 1]) R.push(P.box([sd * 1.5 - 0.22, 0, FENCE - 0.22], [sd * 1.5 + 0.22, 2.5, FENCE + 0.22], STONE_D), P.box([sd * 1.5 - 0.28, 2.5, FENCE - 0.28], [sd * 1.5 + 0.28, 2.65, FENCE + 0.28], STONE_L));
+    // jardinet : arbustes et deux arbres ; lampadaires à crosse
+    for (const x of [-8.5, -4.5, 4.5, 9.5, 17, 22]) R.push(M.ell([x, 0.55, 0.4], 0.9, 0.6, 0.55, '#4f7a3f', 6));
+    R.push(tree(12.5, 0.5));
+    for (const [x, z, dx, dz] of [[-6, 5.6, 0, 1], [9, 5.6, 0, 1], [AV1 + 0.4, -12, -1, 0]]) {
+      R.push(P.cyl(x, z, 0.08, 0.06, 0, 4.6, '#26332c', 6), P.box([x - 0.04 + Math.min(0, dx), 4.5, z - 0.04 + Math.min(0, dz)], [x + 0.04 + Math.max(0, dx), 4.58, z + 0.04 + Math.max(0, dz)], '#26332c'));
+      R.push(P.box([x + dx - 0.16, 4.15, z + dz - 0.16], [x + dx + 0.16, 4.5, z + dz + 0.16], '#26332c'), glow(P.box([x + dx - 0.12, 4.0, z + dz - 0.12], [x + dx + 0.12, 4.15, z + dz + 0.12], '#fff1c2')));
+    }
+
+    // --- l'avenue Henri-Martin : arbres d'alignement, immeuble haussmannien d'en face ---
+    for (let z = -19; z < 5; z += 6) R.push(tree(AV0 - 1.2, z, 1.1));
+    const HX = AV0 - 4; // façade de l'immeuble sur l'avenue
+    W.push(bandZ(ZB, FZ, 0, 17, HX, '#ece2cf', 6), band(-40, HX, 0, 17, FZ, '#ece2cf', 6));
+    for (let k = 0; k < 6; k++) { // étages : fenêtres, balcons filants aux 2e et 5e
+      const y = 1.2 + k * 2.7;
+      for (let z = -3; z > ZB + 1; z -= 2.6) D[2].push(quadZ(z - 0.55, y, z + 0.55, y + 1.8, HX + 0.02, k === 0 ? '#5a4a3a' : GLASS));
+      if (k === 2 || k === 5) D[3].push(bandZ(ZB, FZ, y - 0.1, y + 0.35, HX + 0.05, IRON, 8));
+    }
+    R.push(P.transform(P.prism([[0, 17], [HX - (-40), 17], [HX - (-40), 20], [1.4, 20]].map(([u, y]) => [u, y]), ZB, FZ, SLATE), { t: [-40, 0, 0] }));
+
+    const merge = (arr) => P.merge(...arr);
+    LAYERS = { back: [merge(G), merge(W), ...D.map(merge), merge(RW), merge(A), ...DA.map(merge)], relief: merge(R) };
     return LAYERS;
   };
-  SX.jansonDecor = () => P.merge(SX.jansonLayers().wall, SX.jansonLayers().rest);
+  SX.jansonDecor = () => { const L = SX.jansonLayers(); return P.merge(...L.back, L.relief); };
 
-  // Trajet de Sixtine : le long de la grille, quart de tour, puis à travers le portail.
-  SX.jansonPose = function (t) {
-    if (t < 3.2) return { x: -6 + 6 * ease(t / 3.2), z: 3, ry: Math.PI / 2, walk: t * 7 };
-    if (t < 3.7) return { x: 0, z: 3, ry: Math.PI / 2 + Math.PI / 2 * ease((t - 3.2) / 0.5), walk: t * 7 };
-    if (t < 6) return { x: 0, z: 3 - 2.8 * ease((t - 3.7) / 2.3), ry: Math.PI, walk: t * 7 };
-    return { x: 0, z: 0.2, ry: Math.PI };
+  // Trajet de Sixtine. Avec `rer` (rentrée 2023) : elle monte l'escalier de la bouche de RER, remonte l'avenue,
+  // tourne dans la rue de la Pompe, puis passe le portail. Sinon : arrivée par le trottoir de la rue de la Pompe.
+  SX.jansonPose = function (t, rer) {
+    if (rer) {
+      if (t < 1.2) return { x: -11.5, y: -1.6 * (1 - ease(t / 1.2)), z: -7.3 + 3.3 * ease(t / 1.2), ry: 0, walk: t * 8 };
+      if (t < 3.8) return { x: -11.5, y: 0, z: -4 + 7.6 * ease((t - 1.2) / 2.6), ry: 0, walk: t * 8 };
+      if (t < 4.2) return { x: -11.5, y: 0, z: 3.6, ry: Math.PI / 2 * ease((t - 3.8) / 0.4), walk: t * 8 };
+      if (t < 7.4) return { x: -11.5 + 11.5 * ease((t - 4.2) / 3.2), y: 0, z: 3.6, ry: Math.PI / 2, walk: t * 8 };
+      t -= 4.2; // même fin que l'arrivée simple
+    }
+    if (t < 3.2) return { x: -6 + 6 * ease(t / 3.2), y: 0, z: 3.6, ry: Math.PI / 2, walk: t * 7 };
+    if (t < 3.7) return { x: 0, y: 0, z: 3.6, ry: Math.PI / 2 + Math.PI / 2 * ease((t - 3.2) / 0.5), walk: t * 7 };
+    if (t < 5.8) return { x: 0, y: 0, z: 3.6 - 3.1 * ease((t - 3.7) / 2.1), ry: Math.PI, walk: t * 7 };
+    return { x: 0, y: 0, z: 0.5, ry: Math.PI };
   };
 
-  // Une rentrée devant Janson. o = { year, conf, beast, words, meshes(t, s), overlay(g, t, cam, s) }.
+  // Retire les faces entièrement sous le sol (personnage qui sort de la bouche de métro).
+  const aboveGround = (m) => ({ verts: m.verts, faces: m.faces.filter((f) => f.i.some((i) => m.verts[i][1] > -0.02)) });
+
+  // Interpolation entre images clés [t, valeur] ; une valeur 'S' désigne la position de Sixtine.
+  function keyed(t, keys, S) {
+    const val = (v) => (v === 'S' ? S : v);
+    if (t <= keys[0][0]) return val(keys[0][1]);
+    for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+      const [t0, a] = keys[i - 1], [t1, b] = keys[i];
+      return lerp(val(a), val(b), ease((t - t0) / (t1 - t0)));
+    }
+    return val(keys[keys.length - 1][1]);
+  }
+
+  // Texte posé à plat sur la façade, entre deux points projetés.
+  function engrave(g, cam, str, x0, x1, y, z, color, chars) {
+    const l = P.project([x0, y, z], cam), r = P.project([x1, y, z], cam);
+    if (!l || !r) return;
+    const sc = Math.abs(r[0] - l[0]) / (chars * 6);
+    if (sc > 0.12) SX.text(g, str, (l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color });
+  }
+
+  // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
   SX.janson = function (g, t, api, o) {
     g.fillStyle = '#cfe3f2'; g.fillRect(0, 0, SX.W, SX.H);
-    const s = SX.jansonPose(t), lag = (d) => SX.jansonPose(Math.max(0, t - d));
-    const b = lag(0.45), e = lag(0.8);
-    const L = SX.jansonLayers(), meshes = [L.rest,
-      P.transform(M.sixtine({ outfit: 'chemise', walk: s.walk, conf: o.conf, beast: o.beast }), { ry: s.ry, t: [s.x, 0, s.z] }),
-      P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: [b.x - 0.35, 0, b.z + 0.3] }),
-      P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: [e.x + 0.3, 0, e.z + 0.35] })]
+    const pose = (u) => SX.jansonPose(Math.max(0, u), o.rer);
+    const s = pose(t), b = pose(t - 0.45), e = pose(t - 0.8), L = SX.jansonLayers();
+    const at = (p, dx, dz) => [p.x + dx * Math.cos(p.ry) + dz * Math.sin(p.ry), p.y, p.z - dx * Math.sin(p.ry) + dz * Math.cos(p.ry)];
+    const meshes = [L.relief,
+      aboveGround(P.transform(M.sixtine({ outfit: 'chemise', walk: s.walk, conf: o.conf, beast: o.beast }), { ry: s.ry, t: [s.x, s.y, s.z] })),
+      aboveGround(P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: at(b, -0.35, -0.3) })),
+      aboveGround(P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: at(e, 0.3, -0.35) }))]
       .concat(o.meshes ? o.meshes(t, s) : []);
-    // plan large sur la façade, puis on suit Sixtine jusqu'à la porte
-    const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
-    const pos = lerp(lerp([-3, 6.5, 30], [-6, 2.2, 9], k1), [1.4, 1.6, 6.0], k2);
-    const aim = lerp(lerp([-1, 7, FZ], [s.x, 1.7, s.z], k1), [0, 2.3, FZ], ease((t - 3.5) / 3));
-    const cam = P.camera(pos, aim, 55);
-    const ro = { light: [0.35, 0.8, 0.6], ambient: 0.62, fog: '#cfe3f2', fogFar: 90 };
-    P.render(g, [L.wall], cam, ro);
-    P.render(g, meshes, cam, ro);
-    // inscription dorée, projetée sur le bandeau
-    const l = P.project([-1.4, 3.175, FZ + 0.08], cam), r = P.project([1.4, 3.175, FZ + 0.08], cam);
-    if (l && r) {
-      const sc = Math.abs(r[0] - l[0]) / (16 * 5.4);
-      if (sc > 0.15) SX.text(g, SX.copy.jansonFronton, (l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color: '#e2bd57' });
+    const S = [s.x, s.y + 1.2, s.z];
+    let cam;
+    if (o.rer) { // vue de drone : on survole le quartier, puis on descend vers l'entrée
+      const pos = keyed(t, [[0, [-26, 24, 15]], [3.8, [-22, 13, 14]], [6.4, [-7, 9, 16]], [8.4, [-1.5, 3.5, 10]], [10, [1.2, 1.6, 7.2]]], S);
+      const aim = keyed(t, [[0, [-11.5, 0, -6]], [1.6, 'S'], [6.4, 'S'], [8.0, [0, 5.5, AZ]], [10, [0, 3.0, AZ]]], S);
+      cam = P.camera(pos, aim, 55);
+    } else { // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
+      const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
+      const pos = lerp(lerp([-4, 2.4, 16.5], [-6.5, 1.9, 9.5], k1), [1.2, 1.6, 7.2], k2);
+      const aim = lerp(lerp([-1.5, 6.6, FZ], [s.x, 1.6, s.z], k1), [0, 3.0, AZ], ease((t - 3.5) / 3));
+      cam = P.camera(pos, aim, 55);
     }
+    const ro = { light: [0.35, 0.8, 0.6], ambient: 0.62, fog: '#cfe3f2', fogFar: 110 };
+    for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
+    P.render(g, meshes, cam, ro);
+    // inscriptions
+    engrave(g, cam, SX.copy.jansonFronton, -2.9, 2.9, 10.95, AZ + 0.07, '#7a6f5e', 12);
+    engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);
+    engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
+    engrave(g, cam, SX.copy.rerSigle, -13.2, -12.6, 3.05, -3.5, '#ffffff', 3);
+    engrave(g, cam, SX.copy.rerNom, -13.65, -12.15, 2.44, -3.5, '#1f3f8f', 19);
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
-    const head = P.project([s.x, 1.95, s.z], cam), words = o.words || SX.copy.prepaMots;
+    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 4.2 : 1.0;
     if (head) words.forEach((m, i) => {
-      const at = 1.0 + i * 0.6;
-      if (t < at || t > at + 2.2) return;
+      const t0 = w0 + i * 0.6;
+      if (t < t0 || t > t0 + 2.2) return;
       if (!api.still && !api.fired.has('mot' + i)) { api.fired.add('mot' + i); api.audio.sfx('coin'); }
-      const u = (t - at) / 2.2, a = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
+      const u = (t - t0) / 2.2, a = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
       g.save(); g.globalAlpha = a;
       SX.text(g, m, head[0] + (i % 2 ? 26 : -26), head[1] - 10 - u * 26, { align: 'center', color: ['#7fd6ff', '#ffd34e', '#ff9f7a', '#9ff59a'][i % 4], shadow: '#1a1423' });
       g.restore();

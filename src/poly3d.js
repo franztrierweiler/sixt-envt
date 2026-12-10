@@ -20,7 +20,7 @@ globalThis.SX = globalThis.SX || {};
   function project(p, c) {
     const q = toCam(p, c);
     if (q[2] < 0.05) return null;
-    return [CAM.W / 2 + c.f * q[0] / q[2], CAM.H / 2 - c.f * q[1] / q[2], q[2]];
+    return [CAM.W / 2 - c.f * q[0] / q[2], CAM.H / 2 - c.f * q[1] / q[2], q[2]]; // repère direct : +x à droite quand on regarde vers −z
   }
 
   // Maillages : { verts: [[x,y,z]], faces: [{ i: [indices], c: '#hex', e?: émissif }] }
@@ -148,7 +148,12 @@ globalThis.SX = globalThis.SX || {};
     let cur = null;
     for (const f of list) {
       if (f.color !== cur) { if (cur !== null) g.fill(); g.fillStyle = cur = f.color; g.beginPath(); }
-      const pp = f.pts; g.moveTo(pp[0][0], pp[0][1]); for (let a = 1; a < pp.length; a++) g.lineTo(pp[a][0], pp[a][1]);
+      // même sens de parcours pour toutes les faces : avec la règle non nulle, deux faces superposées
+      // parcourues en sens contraires s'annuleraient et laisseraient un trou
+      let pp = f.pts, ar = 0;
+      for (let a = 0; a < pp.length; a++) { const q = pp[a], r = pp[(a + 1) % pp.length]; ar += q[0] * r[1] - r[0] * q[1]; }
+      if (ar < 0) pp = pp.slice().reverse();
+      g.moveTo(pp[0][0], pp[0][1]); for (let a = 1; a < pp.length; a++) g.lineTo(pp[a][0], pp[a][1]);
       g.closePath();
     }
     if (cur !== null) g.fill();
