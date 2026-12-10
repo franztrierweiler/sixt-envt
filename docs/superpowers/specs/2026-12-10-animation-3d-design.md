@@ -1,12 +1,12 @@
 # Animation « Sixtine » en 3D — conception
 
-Date : 2026-12-10 · Statut : à valider · Remplace le rendu de la première version (commit `18b6497`).
+Date : 2026-12-10 · Révisée le 2026-12-10 après l'essai du plan Janson · Statut : validée · Remplace le rendu de la première version (commit `18b6497`).
 
 ## Intention
 
 Un père offre à sa fille cadette, Sixtine, une animation qui raconte son parcours : la prépa BCPST au lycée Janson-de-Sailly, le 3/2 où elle obtient Agro mais refuse pour retenter véto, le 5/2 où son classement lui ouvre les quatre écoles vétérinaires publiques, et son choix de l'ENVT à Toulouse. Le ton est tendre et fier, avec l'humour des codes de prépa que Sixtine reconnaîtra (3/2, 5/2, « intégrer »).
 
-La première version (scénario complet, 32 s, pixel-art 320×180) a validé le scénario. Son rendu est jugé trop plat et trop pixelisé : cette version passe en **3D à facettes, en pleine définition, sur 60 s**.
+La première version (scénario complet, 32 s, pixel-art 320×180) a validé le scénario. Son rendu est jugé trop plat et trop pixelisé : cette version passe en **3D à facettes, en pleine définition, sur 80 s environ**. La révision du 2026-12-10 suit les trois années de prépa (une rentrée par année) pour montrer la **prise de confiance progressive** de Sixtine.
 
 ## Spectateurs et diffusion
 
@@ -17,9 +17,10 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 
 - Sixtine se reconnaît : son visage, ses cheveux longs châtain foncé, ses deux chattes, Nash, Janson, Toulouse.
 - Rendu « cinéma » : chaque plan a un vrai mouvement de caméra, à la manière du prologue de cam-anim.
-- Image nette : aucun pixel visible à l'agrandissement, ni sur les modèles 3D, ni sur les textes, ni sur les photos.
+- Image nette : aucun pixel visible à l'agrandissement sur les modèles 3D et les textes. Les photos, elles, sont volontairement des **pixelisations rigolotes** (jamais la photo telle quelle).
 - Ses traits portent le scénario : chats et chiens (vocation), lecture (livres), couture (le fil et l'aiguille qui désignent Toulouse), précision (tracés exacts, le classement).
-- 60 s environ, avec musique et bruitages.
+- 80 s environ, avec musique et bruitages ; la musique suit les années (douce, puis rock, puis électro French Touch qui accélère).
+- La prise de confiance se voit : posture, pas, nombre de chats qui l'accompagnent, débit des formules.
 
 ## Non-objectifs
 
@@ -30,7 +31,8 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 
 - Une personne autre que Sixtine reconnaissable : dépôt public. Les camarades, parrains, marraines et copines restent des silhouettes génériques.
 - Une photo d'origine publiée : `pics/` reste hors git. Seules des images dérivées de Sixtine seule ou avec un animal vont dans `assets/`.
-- Un logo ou une marque reproduits (bouteille d'eau de la photo des oraux, etc.).
+- Un logo ou une marque reproduits (bouteille d'eau de la photo des oraux, nom de compagnie aérienne, etc.). **Seule exception, demandée par l'utilisateur** : le logo de l'ENVT, redessiné en pixels d'après le logo officiel.
+- Un morceau existant repris : la musique « façon French Touch » est originale.
 - Une animation qui saccade sur téléphone au point de rendre les formules illisibles.
 - Une démo qui démarre toute seule.
 
@@ -49,33 +51,45 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 
 ## Décisions de l'utilisateur
 
-- Tout le film en 3D, en pleine définition, 60 s environ, selon le découpage ci-dessous.
-- Intro : l'intégrale du 5/2, d'après l'explication fournie : `3/2 = ∫₁² x dx` (on intègre l'X entre la 1re et la 2e année), puis `5/2 = ∫₂³ x dx`.
+- Tout le film en 3D, en pleine définition, 80 s environ, selon le découpage ci-dessous (validé le 2026-12-10).
+- Le film s'ouvre sur l'**entrée à Janson en 2023**. Chaque rentrée (2023 sup, 2024 spé, 2025 5/2) repasse devant Janson, avec **de plus en plus de chats** : en spé, certains l'encouragent avec des pancartes et l'un d'eux joue de la **batterie** (la musique change).
+- L'intégrale n'est plus l'intro : `3/2 = ∫₁² x dx` marque la fin de la spé, puis `5/2 = ∫₂³ x dx` l'entrée en 5/2.
+- **Cour d'honneur de Janson** dessinée d'après des photos (Wikimedia Commons, référence seulement) : les saisons passent, les fenêtres restent allumées tard.
+- Au début de la 5/2, musique électro **dans l'esprit French Touch** (originale) de plus en plus rapide ; Sixtine devient une **bête à concours**.
+- Carte de France plus jolie ; chaque école reçoit une **coche verte** avec un « tink » de plus en plus aigu. Au choix de Toulouse, **Bébé-chat** passe la tête, surprise ; **Bridget** arrive, lui fait une prise de karaté (stylisée, sans mal) et dit « Vive le cassoulet ! ».
+- Plan **« Bienvenue à Toulouse »** : des avions de ligne (silhouettes d'A380 et de Beluga, sans nom ni logo) passent juste au-dessus d'elle.
+- **Logo de l'ENVT** redessiné en pixels au plan ENVT.
+- **Pas de photo directe** : les photos de Sixtine sont des pixelisations rigolotes.
 - Pendant qu'elle étudie, des formules jaillissent de sa tête : maths (dont l'algèbre de prépa : endomorphismes, matrices), physique, **beaucoup de chimie**, biologie, et du Python.
 - Les deux chattes de Sixtine, **Bridget** (tabby lynx point crème et gris, yeux ambrés) et **Bébé-chat** (tigrée brune, poitrail et pattes blancs, yeux vert-jaune), l'accompagnent dans le film.
 - **Nash**, chien de l'ENVT (berger fauve, museau noir, collier rouge), apparaît à l'école.
 - À Toulouse, Sixtine se déplace à vélo.
 - Sur la photo d'intégration, Sixtine est la 10e du premier rang en partant de la gauche ; elle tient le t-shirt devant elle.
-- Concours de 5/2 : Sixtine est **classée 150e de France sur 1 800** ; le plan 6 l'affiche (« Classée 150e de France sur 1 800 ! ») avant que les quatre écoles s'allument.
-- **Sixtine en 3D est un modèle stylisé** : silhouette, cheveux longs châtain foncé, tenues fidèles, sans traits du visage ni texture photo. La ressemblance vient des photos nettes (plans 4, 8 et 9).
+- Concours de 5/2 : Sixtine est **classée 150e de France sur 1 800** ; le plan 9 l'affiche (« Classée 150e de France sur 1 800 ! ») avant que les quatre écoles s'allument.
+- **Sixtine en 3D est un modèle stylisé** : silhouette, cheveux longs châtain foncé, tenues fidèles, sans traits du visage ni texture photo. La ressemblance vient des photos pixelisées (plans 6, 11 et 12).
 
-## Découpage (60 s)
+## Découpage (80 s environ)
 
-| # | Plan | Durée | Caméra et contenu |
-|---|---|---|---|
-| 1 | Intégrale | 6 s | Tableau noir en 3D dans une salle de classe ; la caméra s'approche. `3/2 = ∫₁² x dx` se trace à la craie, les bornes glissent à 2 et 3, le résultat passe à **5/2**, le `x` devient une patte. Légendes : « Les 3/2 intègrent l'X entre la 1re et la 2e année », « Les 5/2, entre la 2e et la 3e année... », « Sixtine, elle, n'intègre pas l'X : elle vise VÉTO ! » |
-| 2 | Janson | 7 s | Travelling dans la rue ; façade de pierre, porte cintrée en bois avec l'inscription dorée JANSON DE SAILLY, grille noire en fer forgé. Sixtine (chemise blanche, jean large, baskets blanches) arrive avec Bridget et Bébé-chat et passe la grille. Légende : « Prépa BCPST au lycée Janson-de-Sailly ». |
-| 3 | Travail en sup et spé | 9 s | Chambre la nuit, lampe de bureau, pile de livres qui monte, chattes sur le bureau. Les formules jaillissent de sa tête (liste ci-dessous), de plus en plus vite. Une matrice 3×3 se diagonalise. Un terminal Python tape son code et trace une courbe. Une double hélice d'ADN et une molécule en boules et bâtonnets tournent en 3D. |
-| 4 | Concours 3/2 | 6 s | Oraux (photo des oraux, nette, dans un cadre), feuille AGRO tamponnée ADMISE ; Sixtine en sweat gris : « Non merci ! Moi, je veux être véto. » ; la feuille s'envole ; 3/2 → 5/2. |
-| 5 | Année de 5/2 | 5 s | Même chambre ; les saisons défilent à la fenêtre ; formules plus rapides. Légende : « 5/2 : une année de plus, encore plus précise ». |
-| 6 | Concours 5/2 | 8 s | Survol d'une carte de France en relief ; Maisons-Alfort, Nantes, Lyon et Toulouse s'allument une à une (« 4 écoles sur 4 ! ») ; une aiguille et son fil rouge se plantent sur Toulouse ; la caméra plonge vers Toulouse. Légende : « Son classement lui ouvre les 4 écoles véto ! ». |
-| 7 | Vélo | 6 s | Caméra qui suit le vélo le long de la Garonne : façades de brique rose, Pont-Neuf à arches, les deux chattes dans le panier ; sonnette. Légende : « Toulouse, la ville rose... à vélo ! ». |
-| 8 | ENVT | 9 s | Trois temps : amphi de rentrée (bois clair, gradins, horloge, Sixtine au premier rang à droite en haut noir) ; TP en élevage (Sixtine en combinaison bleu marine, gant orange, vache blanche tachetée qui se retourne, l'air outré) puis Nash qui joue avec sa balle rouge ; intégration (façade à lames blanches, parrains et marraines debout en tenue de soirée noire, nouveaux assis sur le muret en t-shirt noir à lettres multicolores, Sixtine 10e du premier rang). |
-| 9 | Fin | 4 s | Portrait net de Sixtine dans un cadre doré, les deux chattes et Nash ; « Bravo Sixtine ! », « Future docteure vétérinaire », signature. Puis bouton REJOUER. |
+| # | id | Plan | Durée | Caméra et contenu |
+|---|---|---|---|---|
+| 1 | `janson` | Rentrée 2023 | 7 s | Rue, façade enrichie, porte cintrée JANSON DE SAILLY, grille. « Septembre 2023 : entrée en sup ». Sixtine **timide** (tête basse, pas courts, en `chemise`) avec Bridget et Bébé-chat ; mots COLLES, DS, TP, RÉVISIONS. Musique douce. |
+| 2 | `courSup` | Cour d'honneur, sup | 8 s | Cour d'honneur vue en hauteur ; les saisons défilent (feuilles rousses, neige, magnolias en fleur) ; le jour baisse, les fenêtres s'allument et restent allumées tard ; Sixtine à une fenêtre éclairée, formules qui jaillissent (débit 1 → 2). |
+| 3 | `rentree24` | Rentrée 2024 | 7 s | Même rue, « Septembre 2024 : entrée en spé ». Une dizaine de chats ; certains brandissent des pancartes (« Allez Sixtine ! », « Go véto ! »), un chat joue de la batterie : la musique passe au rock. Sixtine plus droite, pas plus amples. |
+| 4 | `integrale32` | Intégrale 3/2 | 4 s | Tableau noir en 3D ; `3/2 = ∫₁² x dx` à la craie ; « Les 3/2 intègrent l'X entre la 1re et la 2e année ». |
+| 5 | `speNuit` | Spé, la nuit | 7 s | Cour de nuit, fenêtres allumées ; formules (débit 2 → 3), matrice 3×3 qui se diagonalise, terminal Python, ADN et molécule en 3D. |
+| 6 | `agro` | Concours 3/2 | 6 s | Photo des oraux pixelisée dans un cadre ; feuille AGRO tamponnée ADMISE ; Sixtine en `sweat` : « Non merci ! Moi, je veux être véto. » ; la feuille s'envole. |
+| 7 | `rentree25` | Rentrée 2025, 5/2 | 7 s | Même rue, « Septembre 2025 : la 5/2 ». Foule de chats. Musique électro French Touch qui accélère (110 → 140 BPM). Sixtine devient une **bête à concours** : bandeau, aura dorée, traînées de vitesse, formules en rafale ; « Mode bête à concours : activé ». |
+| 8 | `integrale52` | Intégrale 5/2 | 4 s | Le tableau : les bornes glissent à 2 et 3, `5/2 = ∫₂³ x dx`, le `x` devient une patte ; « Sixtine, elle, n'intègre pas l'X : elle vise VÉTO ! ». |
+| 9 | `carte` | Concours 5/2 | 10 s | « Classée 150e de France sur 1 800 ! » en grand (0–1,5 s). Carte de France en relief sur socle et mer bleue, littoral fin, Corse, massifs surélevés, fleuves. Épingles et **coches vertes** qui rebondissent sur Maisons-Alfort, Lyon, Nantes, Toulouse (« tink » montant), « 4 écoles sur 4 ! ». Toulouse passe en doré ; **Bébé-chat** passe la tête (« ?! »), **Bridget** surgit en bandeau blanc, prise de karaté (étoile d'impact, Bébé-chat roule hors champ sans mal), bulle « Vive le cassoulet ! ». |
+| 10 | `toulouse` | Bienvenue à Toulouse | 7 s | Sixtine à vélo le long de la Garonne, façades de brique rose, Pont-Neuf, chattes dans le panier ; des avions de ligne (A380, Beluga) passent à basse altitude juste au-dessus d'elle, grondement ; « Bienvenue à Toulouse ! ». |
+| 11 | `envt` | ENVT | 9 s | Logo de l'ENVT en pixels ; amphi de rentrée, TP avec la vache outrée et Nash, intégration (comme avant ; photos `tp` et `nash` pixelisées). |
+| 12 | `fin` | Fin | 4 s | Portrait pixelisé dans un cadre doré, les chattes et Nash ; « Bravo Sixtine ! », « Future docteure vétérinaire », signature ; REJOUER. |
 
-Un écran titre précède le film (« SIXTINE », « De Janson-de-Sailly à l'ENVT », chattes, bouton LANCER) ; il n'entre pas dans les 60 s.
+Total : 80 s.
 
-### Formules qui jaillissent (plans 3 et 5)
+Un écran titre précède le film (« SIXTINE », « De Janson-de-Sailly à l'ENVT », chattes, bouton LANCER) ; il n'entre pas dans les 80 s.
+
+### Formules qui jaillissent (plans 2, 5 et 7)
 
 Une couleur par discipline. Les formules naissent au-dessus de la tête de Sixtine, montent en tournoyant légèrement, puis s'estompent.
 
@@ -101,7 +115,8 @@ vp = np.linalg.eig(A)
 - 3D à facettes en couleurs pleines (style low-poly), éclairage plat, brouillard léger pour la profondeur.
 - Personnages en 3D à facettes, construits comme `franz()` de cam-anim : Sixtine (cheveux longs, tenues par plan : chemise blanche et jean, sweat gris, haut noir, combinaison bleu marine), Bridget, Bébé-chat, Nash, la vache.
 - Textes, légendes et formules en police vectorielle lisse, en surimpression.
-- Photos de Sixtine (portrait, oraux, TP, Nash) affichées nettes, sans pixellisation, dans des cadres ou sur des panneaux de la scène.
+- Photos de Sixtine (portrait, oraux, TP, Nash) en **pixelisations rigolotes** (environ 48 pixels de large, palette réduite, contour épais), dans des cadres de la scène.
+- Musique originale : douce (2023, sup), rock avec batterie (à partir de la rentrée 2024), électro French Touch qui accélère (rentrée 2025 jusqu'à la carte), thème lumineux (Toulouse, ENVT, fin).
 
 ## Matériaux
 

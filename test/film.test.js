@@ -25,9 +25,9 @@ test('ordre des plans pendant la transition, Janson refait en 3D sur 7 s', () =>
   assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 7);
 });
 
-test('le film dure entre 27 et 63 s pendant la transition vers 60 s', () => {
+test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 27 && total <= 63, `durée : ${total} s`);
+  assert.ok(total >= 27 && total <= 83, `durée : ${total} s`);
 });
 
 test('chaque texte tient sur l\'écran', () => {
