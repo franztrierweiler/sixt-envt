@@ -105,18 +105,61 @@
     return [...Array(14).keys()].map((i) => [SX.hash(k * 3.7 + i * 11.3) * 0.92, SX.hash(k * 5.1 + i * 2.9) * 2 - 1])
       .filter((_, i) => SX.hash(k * 1.3 + i * 0.77) < 0.6);
   };
-  const half = (h, u) => 0.19 * h * Math.exp(-3.3 * u) + 0.4;
-  function eiffel(g, x, y, h, c, t) {
-    g.fillStyle = c;
-    for (let k = 0; k < h; k++) {
-      const u = k / h, hw = half(h, u), arch = u < 0.15 ? 0.11 * h * (1 - (u / 0.15) ** 2) : 0;
-      if (arch > 0.5) { g.fillRect(x - hw, y - k, hw - arch, 1); g.fillRect(x + arch, y - k, hw - arch, 1); } else g.fillRect(x - hw, y - k, hw * 2, 1);
+  // Profil de la tour (demi-largeur / hauteur totale, antenne comprise : 330 m), interpolé en échelle log entre
+  // les cotes réelles : base 125 m, 1er étage (57 m) 70 m, 2e (116 m) 40 m, 3e (276 m) 10 m, sommet, antenne.
+  const PROFIL = [[0, 0.19], [0.17, 0.106], [0.35, 0.058], [0.6, 0.03], [0.84, 0.015], [0.9, 0.008], [0.92, 0.004], [1, 0.0015]];
+  SX.eiffelProfil = (u) => {
+    u = Math.max(0, Math.min(1, u));
+    for (let k = 1; k < PROFIL.length; k++) if (u <= PROFIL[k][0]) {
+      const [u0, a] = PROFIL[k - 1], [u1, b] = PROFIL[k];
+      return a * Math.pow(b / a, (u - u0) / (u1 - u0));
     }
-    for (const [u, w] of [[0.18, 0.13], [0.37, 0.075]]) g.fillRect(x - w * h, y - u * h - 1, 2 * w * h, 2);
-    g.fillRect(x - 0.5, y - h - 4, 1, 4);
+    return PROFIL[PROFIL.length - 1][1];
+  };
+  SX.eiffelPhare = (t) => t * 1.6; // angle du faisceau du phare (rad)
+  const half = (h, u) => SX.eiffelProfil(u) * h;
+
+  // Silhouette : pieds et grande arche, 1er étage, jambes jusqu'au 2e, fût, 3e étage, sommet et antenne ; treillis en
+  // croix ; galeries éclairées ; scintillement ; phare dont les deux faisceaux balaient la brume.
+  function eiffel(g, x, y, h, c, t) {
+    const Y = (u) => y - u * h, edge = (u0, u1, sd) => { const pts = []; for (let k = 0; k <= 8; k++) { const u = u0 + (u1 - u0) * k / 8; pts.push([x + sd * half(h, u), Y(u)]); } return pts; };
+    const fill = (pts, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.closePath(); g.fill(); };
+    const arc = (u0, apex, w, n = 8) => { const pts = []; for (let k = 0; k <= n; k++) { const a = Math.PI * k / n; pts.push([x - w * Math.cos(a), Y(u0 + (apex - u0) * Math.sin(a))]); } return pts; };
+    // phare : deux faisceaux opposés, très pâles
+    const a = SX.eiffelPhare(t), top = [x, Y(0.93)];
+    for (const d of [0, Math.PI]) {
+      const dx = Math.cos(a + d), sq = Math.abs(Math.sin(a + d)) * 0.3 + 0.7, len = 150 * sq;
+      g.fillStyle = 'rgba(255,240,200,0.07)'; g.beginPath(); g.moveTo(top[0], top[1]);
+      g.lineTo(top[0] + dx * len, top[1] - 6 - 5 * sq); g.lineTo(top[0] + dx * len, top[1] + 4 + 5 * sq); g.closePath(); g.fill();
+    }
+    // étage du bas : pieds évasés, grande arche (u 0 → 0,13), jusqu'au 1er étage
+    fill([...edge(0, 0.165, -1), ...edge(0, 0.165, 1).reverse(), ...arc(0, 0.125, 0.115 * h).reverse()], c);
+    // du 1er au 2e étage : deux jambes séparées par une ouverture qui se referme
+    const gap = [[x + 0.05 * h, Y(0.185)], [x, Y(0.33)], [x - 0.05 * h, Y(0.185)]];
+    fill([...edge(0.175, 0.35, -1), ...edge(0.175, 0.35, 1).reverse(), ...gap], c);
+    // fût jusqu'au 3e étage, puis le sommet
+    fill([...edge(0.355, 0.9, -1), ...edge(0.355, 0.9, 1).reverse()], c);
+    // plates-formes (plus larges que le fût), loge du sommet, antenne
+    g.fillStyle = c;
+    for (const [u, w, th] of [[0.17, 0.125, 0.018], [0.35, 0.07, 0.014], [0.84, 0.022, 0.01]]) g.fillRect(x - w * h, Y(u) - th * h / 2, 2 * w * h, Math.max(0.6, th * h));
+    g.fillRect(x - 0.012 * h, Y(0.92), 0.024 * h, 0.025 * h); g.fillRect(x - 0.2, Y(1), 0.4, 0.08 * h);
+    // treillis : croisillons fins, un peu plus clairs que la silhouette
+    g.save(); g.strokeStyle = mix(c, BRUME, 0.35); g.lineWidth = 0.28; g.beginPath();
+    for (let u = 0.02; u < 0.82; u += u < 0.17 ? 0.035 : u < 0.35 ? 0.04 : 0.06) {
+      const u2 = u + (u < 0.17 ? 0.035 : u < 0.35 ? 0.04 : 0.06), w1 = half(h, u) * 0.9, w2 = half(h, u2) * 0.9;
+      for (const sd of [-1, 1]) {
+        const inner1 = u < 0.125 ? 0.115 * h * Math.cos(Math.asin(Math.min(1, u / 0.125))) : u < 0.33 && u > 0.18 ? 0.05 * h * (0.33 - u) / 0.15 : 0;
+        const i1 = Math.max(inner1, w1 * 0.25);
+        g.moveTo(x + sd * w1, Y(u)); g.lineTo(x + sd * i1, Y(u2)); g.moveTo(x + sd * i1, Y(u)); g.lineTo(x + sd * w2, Y(u2));
+      }
+    }
+    g.stroke(); g.restore();
+    // galeries éclairées des plates-formes
+    g.fillStyle = 'rgba(255,214,140,0.8)';
+    for (const [u, w] of [[0.17, 0.12], [0.35, 0.065], [0.84, 0.02]]) for (let k = -1; k <= 1; k += 0.25) g.fillRect(x + k * w * h - 0.2, Y(u) - 0.3, 0.45, 0.45);
     g.fillStyle = '#fff6dc'; // scintillement
-    for (const [u, v] of SX.eiffelScintille(t)) g.fillRect(Math.round(x + v * half(h, u) * 0.8), Math.round(y - u * h), 1, 1);
-    if (Math.floor(t * 2) % 2 === 0) { g.fillStyle = '#ffd27a'; g.fillRect(x - 0.5, y - h - 5, 1.5, 1.5); } // feu du sommet
+    for (const [u, v] of SX.eiffelScintille(t)) g.fillRect(x + v * half(h, u) * 0.8 - 0.3, Y(u) - 0.3, 0.7, 0.7);
+    if (Math.floor(t * 2) % 2 === 0) { g.fillStyle = '#ffd27a'; g.fillRect(x - 0.6, Y(1) - 1, 1.2, 1.2); } // feu du sommet
   }
 
   SX.defineScene({
@@ -128,7 +171,7 @@
       const dive = ease((t - 3) / 1); // plongée vers la rue à la fin
       SX.toitsCouches().forEach((c, k) => {
         couche(g, c, t * 9 * c.s + 40 * c.s, -10 * (1 - c.near) * dive - 40 * dive);
-        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 5, 60, mix('#2e3440', BRUME, 0.45), t);
+        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 4, 74, mix('#2a303b', BRUME, 0.42), t); // la brume voile la tour
         g.fillStyle = 'rgba(138,144,153,0.10)'; g.fillRect(0, 0, SX.W, SX.H); // voile de brume entre les plans
       });
       SX.rain(g, t, 110);

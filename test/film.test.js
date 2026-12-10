@@ -236,3 +236,13 @@ test('toits : cheminées discrètes (une souche pour deux immeubles environ)', (
   const n = all.reduce((a, b) => a + b.cheminees, 0) / all.length;
   assert.ok(n >= 0.3 && n <= 0.7, `${n.toFixed(2)} souche par immeuble`);
 });
+
+test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tourne', () => {
+  const p = SX.eiffelProfil;
+  assert.ok(Math.abs(p(0) - 0.19) < 0.01, 'base : 125 m sur 330');
+  assert.ok(p(0.17) > 0.09 && p(0.17) < 0.12, '1er étage : environ 70 m');
+  assert.ok(p(0.35) > 0.045 && p(0.35) < 0.07, '2e étage : environ 40 m');
+  assert.ok(p(0.84) < 0.02, '3e étage');
+  for (let u = 0; u < 0.98; u += 0.02) assert.ok(p(u + 0.02) <= p(u) + 1e-9, `profil décroissant à u=${u.toFixed(2)}`);
+  assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
+});
