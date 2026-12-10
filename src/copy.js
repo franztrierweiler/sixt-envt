@@ -1,0 +1,41 @@
+// Tous les textes affichés. Une ligne tient en 52 caractères au plus.
+globalThis.SX = globalThis.SX || {};
+SX.copy = {
+  titre: 'SIXTINE',
+  sousTitre: "De Janson-de-Sailly à l'ENVT",
+  lancer: 'LANCER',
+  son: 'Avec le son, c\'est mieux',
+  rejouer: 'REJOUER',
+  integrale: [
+    "Les 3/2 intègrent l'X entre la 1re et la 2e année",
+    'Les 5/2, entre la 2e et la 3e année...',
+    "Sixtine, elle, n'intègre pas l'X : elle vise VÉTO !",
+  ],
+  janson: 'Prépa BCPST au lycée Janson-de-Sailly',
+  prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
+  oraux: 'Oraux de 3/2',
+  concours3: 'CONCOURS 3/2',
+  resultat: 'AGRO',
+  admise: 'ADMISE',
+  nonMerci: ['Non merci !', 'Moi, je veux être véto.'],
+  travail: '5/2 : une année de plus, encore plus précise',
+  concours5: 'CONCOURS 5/2',
+  // nom, longitude, latitude, côté de l'étiquette (-1 : à gauche)
+  ecoles: [
+    ['Maisons-Alfort', 2.43, 48.8, 1],
+    ['Nantes', -1.55, 47.22, -1],
+    ['Lyon', 4.72, 45.78, 1],
+    ['Toulouse', 1.44, 43.6, 1],
+  ],
+  quatreSurQuatre: '4 écoles sur 4 !',
+  toulouse: 'Choix : TOULOUSE',
+  classement: 'Son classement lui ouvre les 4 écoles véto !',
+  velo: 'Toulouse, la ville rose... à vélo !',
+  rentree: "Rentrée à l'ENVT",
+  tp: 'TP en élevage',
+  nash: "Nash, chien de l'école",
+  famille: "Intégration : la famille de l'ENVT",
+  bravo: 'Bravo Sixtine !',
+  docteure: 'Future docteure vétérinaire',
+  signature: 'Papa ♥',
+};
