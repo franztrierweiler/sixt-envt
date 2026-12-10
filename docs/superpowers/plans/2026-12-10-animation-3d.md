@@ -165,12 +165,12 @@
 - Produces:
   - `SX.M.sixtine({ …, conf })`, `conf ∈ [0, 1]` (défaut 1) : tête inclinée en avant de `0.35 * (1 − conf)` rad, épaules avancées, amplitude du pas `0.5 + 0.5 * conf`.
   - `SX.janson(g, t, api, o)` avec `o = { year, caption, conf, cats, signs, drummer, beast }` : dessine la rue, la façade, Sixtine et `o.cats` chats ; renvoie la caméra.
-  - `SX.copy.rentree = { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' }`.
+  - `SX.copy.rentrees = { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' }`.
 - Façade enrichie : bossages au rez-de-chaussée, fenêtres à encadrement mouluré et balconnets en fer, corniche à modillons, toit mansardé en zinc `#7d8a96` avec lucarnes et cheminées, deux lampadaires à globes, deux arbres d'alignement, drapeau tricolore ; au plus 1 400 faces pour le décor.
 
 - [ ] **Step 1: Tests** : la tête de `sixtine({ conf: 0 })` est plus en avant (z max de la tête) que celle de `sixtine({ conf: 1 })` ; `janson.duration === 7` et `janson` est le premier plan ; le décor de Janson fait ≤ 1 400 faces.
 - [ ] **Step 2: Lancer** — attendu : échec.
-- [ ] **Step 3: Implémenter** : extraire le décor et l'action dans `SX.janson` ; rentrée 2023 avec `conf: 0.15`, `cats: 2` (Bridget, Bébé-chat), légende `SX.copy.rentree[2023]` puis `SX.copy.janson`.
+- [ ] **Step 3: Implémenter** : extraire le décor et l'action dans `SX.janson` ; rentrée 2023 avec `conf: 0.15`, `cats: 2` (Bridget, Bébé-chat), légende `SX.copy.rentrees[2023]` et l'année en grand.
 - [ ] **Step 4: Vérifier** : tests et aperçus (0,5 s, 3 s, 6 s).
 - [ ] **Step 5: Commit** — `feat: façade de Janson enrichie, rentrée 2023`
 
@@ -190,7 +190,7 @@
   - `SX.bpmAt(track, elapsed, span)` : tempo linéaire de `bpm` à `bpmEnd` sur `span` s (constant si pas de `bpmEnd`).
   - `main.js` change de piste quand `SX.musicFor` du plan courant change.
 - Rentrée 2024 : `conf: 0.55`, 10 chats dont 3 en `paws` avec pancartes, un chat à la batterie (baguettes animées), `cue` de la piste `rock`.
-- Rentrée 2025 : `conf: 1`, 25 chats (les plus lointains simplifiés), Sixtine `beast` : bandeau `#c0392b`, aura dorée (anneaux 2D projetés), traînées de vitesse, formules en rafale ; légende `SX.copy.bete`.
+- Rentrée 2025 : `conf: 1`, 25 chats (les plus lointains simplifiés), un chat fait un **riff de guitare** (`SX.M.guitar()`, ≤ 60 faces ; sfx `riff`, guitare saturée originale) ; Sixtine `beast` : bandeau `#c0392b`, aura dorée (anneaux 2D projetés), traînées de vitesse, formules en rafale ; légende `SX.copy.bete`.
 
 - [ ] **Step 1: Tests** : `SX.musicFor('rentree24') === 'rock'`, `SX.musicFor('carte') === 'electro'`, `SX.musicFor('envt') === 'lumiere'` ; `SX.bpmAt(SX.tracks.electro, 0, 20) === 110` et `SX.bpmAt(SX.tracks.electro, 20, 20) === 140` ; `drums()` ≤ 120 faces ; budget de 2 500 faces tenu à la rentrée 2025.
 - [ ] **Step 2: Lancer** — attendu : échec.

@@ -301,5 +301,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  [[integrale, 1], [agro, 4], [travail, 5], [carte, 6], [velo, 7], [envt, 8], [fin, 9]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
+  [[integrale, 4], [agro, 6], [travail, 5], [carte, 9], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);

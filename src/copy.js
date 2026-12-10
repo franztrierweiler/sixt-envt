@@ -13,6 +13,7 @@ SX.copy = {
   ],
   janson: 'Prépa BCPST au lycée Janson-de-Sailly',
   jansonFronton: 'JANSON DE SAILLY',
+  rentrees: { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' },
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
   oraux: 'Oraux de 3/2',
   concours3: 'CONCOURS 3/2',

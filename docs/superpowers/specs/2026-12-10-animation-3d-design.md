@@ -52,7 +52,7 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 ## Décisions de l'utilisateur
 
 - Tout le film en 3D, en pleine définition, 80 s environ, selon le découpage ci-dessous (validé le 2026-12-10).
-- Le film s'ouvre sur l'**entrée à Janson en 2023**. Chaque rentrée (2023 sup, 2024 spé, 2025 5/2) repasse devant Janson, avec **de plus en plus de chats** : en spé, certains l'encouragent avec des pancartes et l'un d'eux joue de la **batterie** (la musique change).
+- Le film s'ouvre sur l'**entrée à Janson en 2023**. Chaque rentrée (2023 sup, 2024 spé, 2025 5/2) repasse devant Janson, avec **de plus en plus de chats** : en spé, certains l'encouragent avec des pancartes et l'un d'eux joue de la **batterie** (la musique change). À la rentrée de 5/2, un chat fait un **riff de guitare**.
 - L'intégrale n'est plus l'intro : `3/2 = ∫₁² x dx` marque la fin de la spé, puis `5/2 = ∫₂³ x dx` l'entrée en 5/2.
 - **Cour d'honneur de Janson** dessinée d'après des photos (Wikimedia Commons, référence seulement) : les saisons passent, les fenêtres restent allumées tard.
 - Au début de la 5/2, musique électro **dans l'esprit French Touch** (originale) de plus en plus rapide ; Sixtine devient une **bête à concours**.
@@ -78,7 +78,7 @@ La première version (scénario complet, 32 s, pixel-art 320×180) a validé le 
 | 4 | `integrale32` | Intégrale 3/2 | 4 s | Tableau noir en 3D ; `3/2 = ∫₁² x dx` à la craie ; « Les 3/2 intègrent l'X entre la 1re et la 2e année ». |
 | 5 | `speNuit` | Spé, la nuit | 7 s | Cour de nuit, fenêtres allumées ; formules (débit 2 → 3), matrice 3×3 qui se diagonalise, terminal Python, ADN et molécule en 3D. |
 | 6 | `agro` | Concours 3/2 | 6 s | Photo des oraux pixelisée dans un cadre ; feuille AGRO tamponnée ADMISE ; Sixtine en `sweat` : « Non merci ! Moi, je veux être véto. » ; la feuille s'envole. |
-| 7 | `rentree25` | Rentrée 2025, 5/2 | 7 s | Même rue, « Septembre 2025 : la 5/2 ». Foule de chats. Musique électro French Touch qui accélère (110 → 140 BPM). Sixtine devient une **bête à concours** : bandeau, aura dorée, traînées de vitesse, formules en rafale ; « Mode bête à concours : activé ». |
+| 7 | `rentree25` | Rentrée 2025, 5/2 | 7 s | Même rue, « Septembre 2025 : la 5/2 ». Foule de chats ; l'un d'eux fait un **riff de guitare**. Musique électro French Touch qui accélère (110 → 140 BPM). Sixtine devient une **bête à concours** : bandeau, aura dorée, traînées de vitesse, formules en rafale ; « Mode bête à concours : activé ». |
 | 8 | `integrale52` | Intégrale 5/2 | 4 s | Le tableau : les bornes glissent à 2 et 3, `5/2 = ∫₂³ x dx`, le `x` devient une patte ; « Sixtine, elle, n'intègre pas l'X : elle vise VÉTO ! ». |
 | 9 | `carte` | Concours 5/2 | 10 s | « Classée 150e de France sur 1 800 ! » en grand (0–1,5 s). Carte de France en relief sur socle et mer bleue, littoral fin, Corse, massifs surélevés, fleuves. Épingles et **coches vertes** qui rebondissent sur Maisons-Alfort, Lyon, Nantes, Toulouse (« tink » montant), « 4 écoles sur 4 ! ». Toulouse passe en doré ; **Bébé-chat** passe la tête (« ?! »), **Bridget** surgit en bandeau blanc, prise de karaté (étoile d'impact, Bébé-chat roule hors champ sans mal), bulle « Vive le cassoulet ! ». |
 | 10 | `toulouse` | Bienvenue à Toulouse | 7 s | Sixtine à vélo le long de la Garonne, façades de brique rose, Pont-Neuf, chattes dans le panier ; des avions de ligne (A380, Beluga) passent à basse altitude juste au-dessus d'elle, grondement ; « Bienvenue à Toulouse ! ». |

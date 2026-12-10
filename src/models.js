@@ -29,7 +29,8 @@ globalThis.SX = globalThis.SX || {};
   // Sixtine, 1,65 m. o : outfit, walk (phase), sit, pedal (phase), holdShirt.
   function sixtine(o = {}) {
     const C = OUTFITS[o.outfit || 'chemise'], parts = [];
-    const sw = o.walk !== undefined ? Math.sin(o.walk) * 0.5 : 0, dy = o.sit ? -0.42 : 0;
+    const conf = o.conf === undefined ? 1 : o.conf, bow = 0.35 * (1 - conf); // prise de confiance : tête basse et petits pas quand conf → 0
+    const sw = o.walk !== undefined ? Math.sin(o.walk) * 0.5 * (0.5 + 0.5 * conf) : 0, dy = o.sit ? -0.42 : 0;
     const up = (m) => P.transform(m, { t: [0, dy, 0] });
     for (const side of [-1, 1]) { // jambes : jean large, baskets
       const lx = side * 0.085;
@@ -50,12 +51,15 @@ globalThis.SX = globalThis.SX || {};
       const rx = o.holdShirt ? -1.0 : o.pedal !== undefined ? -1.1 : o.sit ? -0.9 : -sw * side * 1.2;
       parts.push(up(P.transform(arm, { rx, pivot: [side * 0.19, 1.36, 0] })));
     }
-    parts.push(up(ecyl(0, 0, 0.04, 0.04, 1.38, 1.46, SKIN))); // cou
-    parts.push(up(ell([0, 1.535, 0.005], 0.085, 0.1, 0.09, SKIN, 10))); // tête, sans traits
-    parts.push(up(ell([0, 1.565, -0.02], 0.094, 0.095, 0.095, HAIR, 10))); // calotte de cheveux
+    const head = [];
+    head.push(ecyl(0, 0, 0.04, 0.04, 1.38, 1.46, SKIN)); // cou
+    head.push(ell([0, 1.535, 0.005], 0.085, 0.1, 0.09, SKIN, 10)); // tête, sans traits
+    head.push(ell([0, 1.565, -0.02], 0.094, 0.095, 0.095, HAIR, 10)); // calotte de cheveux
     parts.push(up(P.box([-0.105, 1.16, -0.11], [0.105, 1.6, -0.045], HAIR))); // cheveux longs dans le dos
     parts.push(up(P.box([-0.03, 1.2, -0.115], [0.03, 1.58, -0.108], HAIR2))); // reflet
-    for (const side of [-1, 1]) parts.push(up(P.box([side > 0 ? 0.07 : -0.1, 1.24, -0.06], [side > 0 ? 0.1 : -0.07, 1.58, 0.06], HAIR))); // mèches qui encadrent le visage
+    for (const side of [-1, 1]) head.push(P.box([side > 0 ? 0.07 : -0.1, 1.24, -0.06], [side > 0 ? 0.1 : -0.07, 1.58, 0.06], HAIR)); // mèches qui encadrent le visage
+    if (o.beast) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
+    parts.push(up(P.transform(P.merge(...head), { rx: bow, pivot: [0, 1.4, 0] })));
     if (o.holdShirt) { // t-shirt d'intégration tenu devant elle
       parts.push(up(P.box([-0.16, 0.95, 0.15], [0.16, 1.3, 0.165], '#121014')));
       ['#ff6b6b', '#ffd34e', '#4ade80', '#7fd6ff'].forEach((c, k) => parts.push(up(P.box([-0.1 + k * 0.05, 1.16, 0.166], [-0.07 + k * 0.05, 1.2, 0.17], c))));

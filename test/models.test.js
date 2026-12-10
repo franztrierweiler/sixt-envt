@@ -59,3 +59,8 @@ test('tiles : sol découpé en dalles, une face par dalle', () => {
   assert.strictEqual(t.faces.length, 8);
   for (const v of t.verts) assert.strictEqual(v[1], 0);
 });
+
+test('conf : Sixtine timide (conf 0) penche la tête en avant, plus que confiante (conf 1)', () => {
+  const headFront = (m) => { let z = -Infinity; for (const v of m.verts) if (v[1] > 1.45) z = Math.max(z, v[2]); return z; };
+  assert.ok(headFront(M.sixtine({ conf: 0 })) > headFront(M.sixtine({ conf: 1 })) + 0.03);
+});

@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition, Janson refait en 3D sur 7 s', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['integrale', 'janson', 'agro', 'travail', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
   assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 7);
 });
 
@@ -64,4 +64,11 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
     m.scene.draw(ctx, m.local, api);
     assert.ok(SX.facesDrawn <= 2500, `${m.scene.id} à ${t.toFixed(1)} s : ${SX.facesDrawn} faces`);
   }
+});
+
+test('rentrée 2023 : Janson ouvre le film (7 s), décor de 1 400 faces au plus', () => {
+  assert.strictEqual(SX.scenes[0].id, 'janson');
+  assert.strictEqual(SX.scenes[0].duration, 7);
+  assert.ok(SX.jansonDecor().faces.length <= 1400, `${SX.jansonDecor().faces.length} faces`);
+  assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
 });
