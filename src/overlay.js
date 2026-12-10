@@ -34,4 +34,15 @@ globalThis.SX = globalThis.SX || {};
     if (o.polaroid && o.label) SX.text(g, o.label, x + w / 2, y + h + 4, { align: 'center', color: '#2a2430' });
     return { w, h };
   };
+  // Pluie fine en surimpression : n traits obliques, chacun tombe en boucle ; tout dépend de t (pas d'état).
+  SX.rain = function (g, t, n = 90, o = {}) {
+    const len = o.len || 7, speed = o.speed || 260, wind = o.wind || 0.25;
+    g.save(); g.strokeStyle = o.color || 'rgba(200,215,230,0.55)'; g.lineWidth = o.width || 0.5; g.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x0 = SX.hash(i * 1.7) * (SX.W + 40) - 20, ph = SX.hash(i * 3.1 + 0.5), v = speed * (0.8 + 0.4 * SX.hash(i * 5.3));
+      const y = ((ph * (SX.H + 40) + t * v) % (SX.H + 40)) - 20, x = x0 + wind * (y + 20);
+      g.moveTo(x, y); g.lineTo(x + wind * len, y + len);
+    }
+    g.stroke(); g.restore();
+  };
 })(globalThis.SX);

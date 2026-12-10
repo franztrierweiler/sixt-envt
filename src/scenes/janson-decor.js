@@ -48,10 +48,10 @@
     const G = [], W = [], D = [[], [], [], []], RW = [], A = [], DA = [[], [], [], []], R = [];
 
     // --- sol ---
-    G.push(ground(XW, FZ, XE, FENCE, '#a39a86')); // jardinet
-    G.push(ground(AV1, FENCE, XE, 6, '#b9b2a6'), ground(AV1, ZB, XW, FENCE, '#b9b2a6')); // trottoirs du lycée (rue, avenue)
-    G.push(ground(-40, FENCE, AV0, 6, '#b9b2a6'), ground(AV0 - 4, ZB, AV0, FENCE, '#b9b2a6')); // trottoirs d'en face
-    G.push(ground(-40, 6.15, XE, 18, '#4c4e55'), ground(AV0, ZB, AV1, 6.15, '#4c4e55')); // chaussées
+    G.push(ground(XW, FZ, XE, FENCE, '#7d7666')); // jardinet
+    G.push(ground(AV1, FENCE, XE, 6, '#8f8a82'), ground(AV1, ZB, XW, FENCE, '#8f8a82')); // trottoirs du lycée (rue, avenue)
+    G.push(ground(-40, FENCE, AV0, 6, '#8f8a82'), ground(AV0 - 4, ZB, AV0, FENCE, '#8f8a82')); // trottoirs d'en face
+    G.push(ground(-40, 6.15, XE, 18, '#3a3c42'), ground(AV0, ZB, AV1, 6.15, '#3a3c42')); // chaussées
     G.push(flat(-1.3, AZ, 1.3, FENCE, '#c9c1b2', 0.008)); // allée d'entrée
     for (let k = 0; k < 6; k++) G.push(flat(-8.5 + k * 0.9, 6.6, -8.05 + k * 0.9, 17.6, '#e8e8e4', 0.008)); // passage piéton, rue de la Pompe
     for (let k = 0; k < 7; k++) G.push(flat(AV0 + 0.4, 7.2 - 4.4 + k * 0.9 - 4, AV1 - 0.4, 7.65 - 4.4 + k * 0.9 - 4, '#e8e8e4', 0.008)); // passage piéton, avenue
@@ -221,7 +221,10 @@
 
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
   SX.janson = function (g, t, api, o) {
-    g.fillStyle = '#cfe3f2'; g.fillRect(0, 0, SX.W, SX.H);
+    // ciel bas de septembre, gris de pluie
+    const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, SX.H) : null;
+    if (sky) { sky.addColorStop(0, '#5f6974'); sky.addColorStop(1, '#8d97a1'); g.fillStyle = sky; } else g.fillStyle = '#76808a';
+    g.fillRect(0, 0, SX.W, SX.H);
     const pose = (u) => SX.jansonPose(Math.max(0, u), o.rer);
     const s = pose(t), b = pose(t - 0.45), e = pose(t - 0.8), L = SX.jansonLayers();
     const at = (p, dx, dz) => [p.x + dx * Math.cos(p.ry) + dz * Math.sin(p.ry), p.y, p.z - dx * Math.sin(p.ry) + dz * Math.cos(p.ry)];
@@ -232,8 +235,8 @@
       .concat(o.meshes ? o.meshes(t, s) : []);
     const S = [s.x, s.y + 1.2, s.z];
     let cam;
-    if (o.rer) { // vue de drone : on survole le quartier, puis on descend vers l'entrée
-      const pos = keyed(t, [[0, [-26, 24, 15]], [3.8, [-22, 13, 14]], [6.4, [-7, 9, 16]], [8.4, [-1.5, 3.5, 10]], [10, [1.2, 1.6, 7.2]]], S);
+    if (o.rer) { // vue de drone (7 m au plus) : la bouche de RER, l'angle de l'avenue, puis on descend vers l'entrée
+      const pos = keyed(t, [[0, [-19, 7, 5]], [3.8, [-20, 6, 12]], [6.4, [-8, 5, 14]], [8.4, [-1.5, 3.5, 10]], [10, [1.2, 1.6, 7.2]]], S); // drone à 7 m au plus
       const aim = keyed(t, [[0, [-11.5, 0, -6]], [1.6, 'S'], [6.4, 'S'], [8.0, [0, 5.5, AZ]], [10, [0, 3.0, AZ]]], S);
       cam = P.camera(pos, aim, 55);
     } else { // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
@@ -242,7 +245,7 @@
       const aim = lerp(lerp([-1.5, 6.6, FZ], [s.x, 1.6, s.z], k1), [0, 3.0, AZ], ease((t - 3.5) / 3));
       cam = P.camera(pos, aim, 55);
     }
-    const ro = { light: [0.35, 0.8, 0.6], ambient: 0.62, fog: '#cfe3f2', fogFar: 110 };
+    const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42, fog: '#7e8893', fogFar: 70 }; // temps couvert
     for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
     P.render(g, meshes, cam, ro);
     // inscriptions
@@ -251,6 +254,8 @@
     engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
     engrave(g, cam, SX.copy.rerSigle, -13.2, -12.6, 3.05, -3.5, '#ffffff', 3);
     engrave(g, cam, SX.copy.rerNom, -13.65, -12.15, 2.44, -3.5, '#1f3f8f', 19);
+    SX.rain(g, t, 110);
+    g.fillStyle = 'rgba(20,28,40,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // voile sombre
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
     const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 4.2 : 1.0;

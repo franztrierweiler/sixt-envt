@@ -1,4 +1,4 @@
-// Son : musique chiptune originale et bruitages synthétisés (Web Audio API), d'après le moteur de cam-anim.
+// Son : musiques originales (ouverture orchestrale, pistes rythmées) et bruitages synthétisés (Web Audio API).
 globalThis.SX = globalThis.SX || {};
 (function (SX) {
   const SEMI = { C: -9, D: -7, E: -5, F: -4, G: -2, A: 0, B: 2 };
@@ -16,6 +16,20 @@ globalThis.SX = globalThis.SX || {};
 
   // Compositions originales.
   SX.tracks = {
+    // Ouverture, comme au cinéma : ré majeur, I–vi–IV–V. Piano en arpèges, cordes tenues, contrebasse,
+    // et le thème au célesta à partir de la 5e mesure.
+    ouverture: {
+      bpm: 72,
+      voices: [
+        { inst: 'piano', vol: 0.16, seq: 'D4:.5 A4:.5 D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 A4:.5 B3:.5 F#4:.5 B4:.5 D5:.5 F#5:.5 D5:.5 B4:.5 F#4:.5 '
+          + 'G3:.5 D4:.5 G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5 A3:.5 E4:.5 A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5' },
+        { inst: 'strings', vol: 0.07, seq: 'A4:4 B4:4 B4:4 C#5:4' },
+        { inst: 'strings', vol: 0.07, seq: 'F#4:4 F#4:4 G4:4 E4:4' },
+        { inst: 'strings', vol: 0.07, seq: 'D4:4 D4:4 D4:4 A3:4' },
+        { inst: 'bass', vol: 0.3, seq: 'D2:4 B1:4 G1:4 A1:4' },
+        { inst: 'celesta', vol: 0.12, seq: '-:16 F#5:3 E5:1 D5:2 A4:2 B4:3 C#5:1 D5:2 F#5:2 G5:3 F#5:1 E5:2 D5:2 E5:6 -:2' },
+      ],
+    },
     titre: { bpm: 96, wave: 'triangle', lead: 'E5 G5 C6:2 B5 G5 A5:2 F5 A5 G5 E5 D5:4 E5 G5 C6:2 D6 C6 B5:2 G5 A5 B5 D6 C6:4', bass: 'C3:4 A2:4 F2:4 G2:4', drums: 'k---h---' },
     film: {
       bpm: 132, wave: 'square',
@@ -36,6 +50,12 @@ globalThis.SX = globalThis.SX || {};
         this.ctx = new AC();
         this.master = this.ctx.createGain(); this.master.gain.value = 0.3; this.master.connect(this.ctx.destination);
         this.musicBus = this.ctx.createGain(); this.musicBus.connect(this.master);
+        // réverbération de salle (réponse impulsionnelle synthétique) : donne l'ampleur d'une musique de film
+        const rate = this.ctx.sampleRate, n = Math.floor(rate * 2.8), ir = this.ctx.createBuffer(2, n, rate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3); }
+        this.reverb = this.ctx.createConvolver(); this.reverb.buffer = ir;
+        this.wet = this.ctx.createGain(); this.wet.gain.value = 0.45;
+        this.musicBus.connect(this.reverb); this.reverb.connect(this.wet); this.wet.connect(this.master);
         const len = this.ctx.sampleRate;
         this.noise = this.ctx.createBuffer(1, len, len);
         const d = this.noise.getChannelData(0);
@@ -55,6 +75,36 @@ globalThis.SX = globalThis.SX || {};
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       o.connect(g); g.connect(out);
       o.start(t); o.stop(t + dur + 0.02);
+    }
+    // Instruments de l'ouverture : enveloppes douces, timbres filtrés.
+    _inst(inst, f, t, dur, vol, out) {
+      const c = this.ctx, g = c.createGain(), oscs = [];
+      const osc = (type, fr, det = 0) => { const o = c.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det; oscs.push(o); return o; };
+      let end = t + dur;
+      if (inst === 'strings') { // ensemble de cordes : scies désaccordées, passe-bas, attaque et relâchement lents
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.connect(g);
+        for (const d of [-7, 0, 7]) osc('sawtooth', f, d).connect(lp);
+        end = t + dur + 0.8;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(0.5, dur / 2));
+        g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0.0001, end);
+      } else if (inst === 'piano') { // piano : fondamentale et harmoniques, attaque franche, longue extinction
+        const h = c.createGain(); h.gain.value = 0.25; h.connect(g);
+        osc('sine', f).connect(g); osc('triangle', 2 * f).connect(h); osc('sine', 3 * f).connect(h);
+        end = t + Math.max(1.6, dur * 2);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, end);
+      } else if (inst === 'celesta') { // célesta : timbre de cloche douce
+        const h = c.createGain(); h.gain.value = 0.18; h.connect(g);
+        osc('sine', f).connect(g); osc('sine', 4 * f).connect(h);
+        end = t + Math.max(1.2, dur * 1.5);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, end);
+      } else { // contrebasse : sinus grave, attaque arrondie
+        osc('sine', f).connect(g); osc('triangle', f, 3).connect(g);
+        end = t + dur + 0.4;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.15);
+        g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0.0001, end);
+      }
+      g.connect(out);
+      for (const o of oscs) { o.start(t); o.stop(end + 0.05); }
     }
     _noise(t, dur, vol = 0.4, freq = 4000, out = this.master) {
       const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
@@ -90,6 +140,19 @@ globalThis.SX = globalThis.SX || {};
       this.stop();
       if (!this.ctx) return;
       const tr = SX.tracks[id], beat = 60 / tr.bpm, t0 = this.ctx.currentTime + 0.05;
+      if (tr.voices) { // piste orchestrale : chaque voix a son instrument
+        const vs = tr.voices.map((v) => ({ seq: SX.parseSeq(v.seq), inst: v.inst, vol: v.vol, i: 0, t: t0 }));
+        const tickO = () => {
+          const until = this.ctx.currentTime + 0.2;
+          for (const v of vs) while (v.t < until) {
+            const n = v.seq[v.i % v.seq.length];
+            if (n.f) this._inst(v.inst, n.f, v.t, n.beats * beat, v.vol, this.musicBus);
+            v.t += n.beats * beat; v.i++;
+          }
+        };
+        tickO(); this.timer = setInterval(tickO, 50);
+        return;
+      }
       const voices = [
         { seq: SX.parseSeq(tr.lead), type: tr.wave, vol: 0.12, i: 0, t: t0 },
         { seq: SX.parseSeq(tr.bass), type: 'triangle', vol: 0.28, i: 0, t: t0 },

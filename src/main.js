@@ -45,7 +45,7 @@
   }
 
   function start() {
-    audio.unlock(); audio.sfx('power'); audio.play('film');
+    audio.unlock(); audio.sfx('power'); audio.play('ouverture');
     SX.resetRun(api);
     st.mode = 'play'; st.t = params.has('scene') ? SX.sceneStart(SX.scenes, params.get('scene')) : 0;
   }

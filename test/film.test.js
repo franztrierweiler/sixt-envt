@@ -76,3 +76,19 @@ test('rentrée 2023 : Janson ouvre le film (10 s), arrivée par le RER Avenue He
   const end = SX.jansonPose(10, true);
   assert.ok(Math.abs(end.x) < 0.1 && end.y === 0 && end.z < 1.5);
 });
+
+test('rentrée 2023 : la caméra de drone reste à 7 m de hauteur au plus', () => {
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} };
+  for (let t = 0; t <= 10; t += 0.25) {
+    const cam = SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true });
+    assert.ok(cam.pos[1] <= 7, `t=${t} : ${cam.pos[1].toFixed(1)} m`);
+  }
+});
+
+test('pluie : des gouttes en traits, calculées à partir du temps seul', () => {
+  const draw = (t) => { const segs = []; const g = { save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo(x, y) { segs.push([x, y]); }, lineTo() {}, set strokeStyle(v) {}, set lineWidth(v) {}, set globalAlpha(v) {} }; SX.rain(g, t, 80); return segs; };
+  assert.strictEqual(draw(1.3).length, 80);
+  assert.deepStrictEqual(draw(1.3), draw(1.3));
+  assert.notDeepStrictEqual(draw(1.3), draw(1.4));
+});

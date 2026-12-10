@@ -10,6 +10,10 @@ if (process.env.PREVIEW_PATCH) require(path.resolve(process.env.PREVIEW_PATCH));
 const K = 2, OW = SX.W * K, OH = SX.H * K;
 
 function parseColor(c) {
+  if (c && c.stops) { // dégradé : couleur moyenne
+    const cs = c.stops.map(parseColor).filter(Boolean);
+    return cs.length ? [0, 1, 2, 3].map((k) => cs.reduce((a, q) => a + q[k], 0) / cs.length) : null;
+  }
   if (typeof c !== 'string') return null;
   if (c[0] === '#') {
     const h = c.slice(1), full = h.length <= 4 ? [...h].map((x) => x + x).join('') : h;
@@ -95,7 +99,7 @@ function makeCtx(buf) {
       }
     },
     createRadialGradient() { return { addColorStop() {} }; },
-    createLinearGradient() { return { addColorStop() {} }; },
+    createLinearGradient() { const stops = []; return { stops, addColorStop(k, c) { stops.push(c); } }; }, // rendu : moyenne des couleurs
   };
   const fontSize = () => { const m = /(\d+(?:\.\d+)?)px/.exec(st.font); return m ? Number(m[1]) : 8; };
   for (const k of Object.keys(st)) Object.defineProperty(ctx, k, { get: () => st[k], set: (v) => { st[k] = v; } });
