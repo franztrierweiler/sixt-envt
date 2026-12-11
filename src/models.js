@@ -312,5 +312,19 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane };
+  // Vache pie noire (avance vers +z) ; turn : rotation de la tête (outrée, elle se tourne vers la caméra).
+  function cow(turn = 0) {
+    const W = '#f4f2ec', K = '#1d1b1e', parts = [ell([0, 0.95, 0], 0.32, 0.3, 0.6, W, 8)];
+    for (const [x, z] of [[-0.2, -0.38], [0.2, -0.38], [-0.2, 0.38], [0.2, 0.38]]) parts.push(P.box([x - 0.06, 0, z - 0.06], [x + 0.06, 0.75, z + 0.06], W), P.box([x - 0.065, 0, z - 0.065], [x + 0.065, 0.08, z + 0.065], K));
+    parts.push(P.box([0.3, 0.95, -0.25], [0.33, 1.15, 0.05], K), P.box([-0.33, 0.85, 0.1], [-0.3, 1.1, 0.35], K), P.box([-0.15, 1.24, -0.3], [0.1, 1.26, -0.05], K)); // taches
+    parts.push(ell([0, 0.6, -0.15], 0.12, 0.08, 0.12, '#f0a8b0', 6)); // pis
+    parts.push(P.transform(P.box([-0.015, 0.4, -0.015], [0.015, 0.95, 0.015], W), { rx: 0.25, t: [0, 0, -0.6] })); // queue
+    const head = P.merge(P.box([-0.14, -0.12, 0], [0.14, 0.14, 0.32], W), P.box([-0.15, -0.16, 0.28], [0.15, -0.02, 0.4], '#f0a8b0'), // tête, mufle
+      P.box([-0.14, 0.04, 0.05], [0.14, 0.14, 0.2], K), P.box([-0.26, 0.12, 0.08], [-0.14, 0.16, 0.12], '#e8dcc0'), P.box([0.14, 0.12, 0.08], [0.26, 0.16, 0.12], '#e8dcc0'), // tache, cornes
+      P.box([-0.11, 0.06, 0.32], [-0.05, 0.08, 0.33], K), P.box([0.05, 0.06, 0.32], [0.11, 0.08, 0.33], K)); // sourcils froncés
+    parts.push(P.transform(head, { ry: turn, t: [0, 1.15, 0.55] }));
+    return P.merge(...parts);
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow };
 })(globalThis.SX);

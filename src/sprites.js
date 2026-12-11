@@ -148,6 +148,32 @@ globalThis.SX = globalThis.SX || {};
     disc(cx - 4 * s, cy - 3 * s, 1.4 * s); disc(cx - 1.4 * s, cy - 5 * s, 1.4 * s); disc(cx + 1.4 * s, cy - 5 * s, 1.4 * s); disc(cx + 4 * s, cy - 3 * s, 1.4 * s);
   };
 
+  // Logo de l'ENVT redessiné à la main en pixels (48 × 18), d'après le logo public de l'école (fichier d'origine
+  // jamais publié) : le mot « envt », le symbole aux rubans rouges et son croissant noir, le filet et les lignes de texte.
+  SX.LOGO_ENVT = {
+    pal: { k: '#1a1a1a', r: '#e6332a', d: '#8c2319', g: '#8a8a8a' },
+    map: [
+'................................................',
+'................................................',
+'.........................................k......',
+'.........................................k......',
+'........................rrrrr............k......',
+'...................kk...rrrrrrr..........k.ggggg',
+'...................kk...dddddrrr.........k......',
+'...................kk...ddddddrrrr.......k......',
+'.kkk..kkkk..kk.kk.kkkk..rrrrddddrr.......k.gggg.',
+'kk.kk.kk.kk.kk.kk..kk...rrrrrrdddrr......k......',
+'kkkkk.kk.kk.kk.kk..kk...ddddrrrddrrr.....k......',
+'kk....kk.kk.kk.kk..kk...dddddrrrddrr.....k.ggggg',
+'kk....kk.kk..kkk...kk...rrrdddrrdddkr....k......',
+'kk.kk.kk.kk..kkk...kk...rrrrdddrrdkkr....k......',
+'.kkk..kk.kk...k.....kk....rrrddrrdkkr....k.ggg..',
+'...........................rrddrrdkkk....k......',
+'...........................rrddrrddkkkk.........',
+'................................................',
+    ],
+  };
+
   // Contour simplifié de la France (longitude, latitude) et projection dans l'écran.
   SX.FRANCE = [
     [2.37, 51.05], [1.85, 50.96], [1.58, 50.87], [1.6, 50.72], [1.56, 50.4], [1.6, 50.2], [1.37, 50.06], [1.08, 49.93],

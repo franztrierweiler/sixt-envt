@@ -91,3 +91,7 @@ test('vélo et avions : légers ; le Beluga a une bosse plus haute que l\'A380',
   const top = (m) => Math.max(...m.verts.map((v) => v[1])), len = (m) => { const z = m.verts.map((v) => v[2]); return Math.max(...z) - Math.min(...z); };
   assert.ok(top(b) / len(b) > top(a) / len(a));
 });
+
+test('vache : légère', () => {
+  assert.ok(M.cow(0).faces.length <= 200);
+});

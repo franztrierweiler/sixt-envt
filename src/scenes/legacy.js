@@ -85,31 +85,7 @@ globalThis.SX = globalThis.SX || {};
       } else SX.drawPerson(g, x, 150, 300 + i, { h: 22, body: '#121014', print: true });
     }
   }
-  const envt = {
-    id: 'envt', duration: 5,
-    draw(g, t, api) {
-      if (t < 1.6) {
-        amphi(g, t);
-        SX.caption(g, SX.copy.rentree, t, { delay: 0.1, y: 4 });
-      } else if (t < 3.3) {
-        const l = t - 1.6;
-        g.fillStyle = '#2f5d4a'; g.fillRect(0, 0, W, H);
-        for (let i = 0; i < 80; i++) { g.fillStyle = '#29523f'; g.fillRect(Math.round(SX.hash(i) * W), Math.round(SX.hash(i + 3) * H), 2, 2); }
-        const drop = (k) => Math.round((1 - ease(k)) * -140);
-        SX.photo(g, api.assets.tp, 34, 24 + drop(l / 0.35), { polaroid: true, label: SX.copy.tp, w: 56 });
-        cue(api, 'moo', t, 1.75);
-        if (l > 0.6) { SX.photo(g, api.assets.nash, 158, 52 + drop((l - 0.6) / 0.35), { polaroid: true, label: SX.copy.nash, w: 72 }); cue(api, 'woof', t, 2.35); }
-        if (l > 1.0) SX.drawNash(g, 262, 172, t, {});
-      } else {
-        const l = t - 3.3;
-        famille(g, t);
-        cue(api, 'famille', t, 3.35, 'win');
-        if (!api.still && Math.floor(l * 8) !== Math.floor((l - 1 / 30) * 8)) api.particles.burst(40 + SX.hash(Math.floor(l * 8)) * 240, 10, 6, { colors: ['#ff6b6b', '#ffd34e', '#4ade80', '#7fd6ff'], speed: 30, gravity: 40, life: 1.4 });
-        SX.caption(g, SX.copy.famille, l, { delay: 0.1 });
-      }
-      SX.fade(g, t, this.duration);
-    },
-  };
+
 
   // ---------- 8. Fin ----------
   const fin = {
@@ -130,5 +106,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  [[travail, 5], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
+  [[travail, 5], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);

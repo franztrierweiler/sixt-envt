@@ -320,3 +320,12 @@ test('Bienvenue à Toulouse (7 s)', () => {
   assert.deepStrictEqual([sc.duration, sc.order], [7, 10]);
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
+
+test('plan ENVT (9 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+  const sc = SX.scenes.find((s) => s.id === 'envt');
+  assert.deepStrictEqual([sc.duration, sc.order], [9, 11]);
+  const L = SX.LOGO_ENVT.map;
+  assert.ok(L.length <= 24 && L[0].length <= 48);
+  assert.ok(L.every((r) => r.length === L[0].length));
+  assert.ok(L.join('').split('').every((c) => c === '.' || c in SX.LOGO_ENVT.pal));
+});
