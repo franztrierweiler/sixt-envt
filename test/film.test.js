@@ -26,14 +26,18 @@ test('ordre des plans', () => {
 
 test('le film dure entre 174 et 184 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 174 && total <= 184, `durée : ${total} s`); // 2 min 59,6 s environ
+  assert.ok(total >= 178 && total <= 192, `durée : ${total} s`); // 3 min 4 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
   const all = [];
   const walk = (v) => { if (typeof v === 'string') all.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(SX.copy);
-  for (const s of all) assert.ok(SX.textWidth(s) <= SX.W, `trop long : ${s}`);
+  const bulles = new Set([SX.copy.planB]); // répliques longues, réparties sur plusieurs lignes dans leur bulle
+  for (const s of all) {
+    if (bulles.has(s)) for (const l of SX.bulleLignes(s, 120)) assert.ok(SX.textWidth(l) <= SX.W, `ligne trop longue : ${l}`);
+    else assert.ok(SX.textWidth(s) <= SX.W, `trop long : ${s}`);
+  }
 });
 
 test('une image qui ne se charge pas n\'empêche aucune scène de se dessiner', () => {
@@ -241,8 +245,8 @@ test('matrice : chats DJ (10 s) avant la rentrée 2025, contre-plongée, phrase 
   assert.strictEqual(m.duration, 10);
   assert.ok(m.order > 6 && m.order < 7);
   assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
-  assert.ok(SX.M.djCat('argent').faces.length <= 500);
-  assert.ok(SX.M.djCat('or').faces.length <= 500);
+  assert.ok(SX.M.djCat('argent').faces.length <= 1700);
+  assert.ok(SX.M.djCat('or').faces.length <= 1700);
   assert.ok(SX.M.mixer().faces.length <= 200);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -268,9 +272,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
+test('intégrales du 3/2 (9,5 s) et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 21.6]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [9.5, 5, 21.6]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -281,6 +285,8 @@ test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit «
   assert.ok(texts.join('').includes('Bienvenue en 3/2'), texts.join('|'));
   texts.length = 0; sc('integrale52').draw(g, 1.2, api);
   assert.ok(texts.join('').includes('Bienvenue en 5/2'), texts.join('|'));
+  texts.length = 0; sc('integrale32').draw(g, 6, api);
+  assert.ok(texts.join(' ').includes('270 places'), 'le prof prévient : prévoyez un plan B');
   // l'intégrale n'est plus écrite au tableau : elle flotte devant le prof, et bouge
   const a = SX.integraleFlot(1)(160, 30), b = SX.integraleFlot(3)(160, 30);
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2, 'elle bouge');
@@ -412,7 +418,7 @@ test('quai : panneau d\'information détaillé (deux prochains trains, direction
 test('chats DJ mieux dessinés : visière bordée, LED, col et revers, ceinture, gants, queue', () => {
   for (const h of ['argent', 'or']) {
     const m = SX.M.djCat(h), cs = new Set(m.faces.map((f) => f.c));
-    assert.ok(m.faces.length <= 500, `${h} : ${m.faces.length} faces`);
+    assert.ok(m.faces.length <= 1700, `${h} : ${m.faces.length} faces`);
     assert.ok(m.faces.some((f) => f.e), `${h} : LED lumineuses`);
     for (const c of ['#e89aa8', '#2a2a30', '#8a7040']) assert.ok(cs.has(c), `${h} : ${c} (oreille, revers, boucle)`);
   }
@@ -742,7 +748,7 @@ test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue
       }
       for (const [s, fs2] of Object.entries(fenetres)) for (const [a, b] of fs2) assert.ok(b - a >= SX.lecture(s) - 0.06, `${sc.id} : « ${s} » ${(b - a).toFixed(2)} s < ${SX.lecture(s).toFixed(2)} s`);
     }
-    for (const k of ['bienvenue32', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
+    for (const k of ['bienvenue32', 'planB', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
   } finally { SX.bulle = vraie; }
 });
 

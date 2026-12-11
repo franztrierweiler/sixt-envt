@@ -4,10 +4,12 @@ SX.copy = {
   titre: 'SIXTINE',
   sousTitre: "De Janson-de-Sailly à l'ENVT",
   lancer: 'Démarrer le film',
+  lancerSon: '🔊 Film en musique : montez le son',
   son: '🔊 Touchez pour le son',
   matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2',
   rejouer: 'REJOUER',
   bienvenue32: 'Bienvenue en 3/2 !',
+  planB: 'Véto est aussi difficile que Normale Sup : 270 places ! Prévoyez un plan B.',
   bienvenue52: 'Bienvenue en 5/2 !',
   integrale: [
     "Les 3/2 intègrent l'X entre la 1re et la 2e année",
