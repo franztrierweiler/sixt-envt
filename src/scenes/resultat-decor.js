@@ -36,12 +36,14 @@
     return T;
   })();
   SX.resultatTetes = () => TETES;
+  // Temps de lecture d'une réplique (s) : la bulle reste au moins ce temps, frappe des lettres comprise.
+  SX.lecture = (s) => Math.max(1.4, 0.4 + s.length / 17);
   SX.RESULTAT_PETIT_CHAT = 23;
   // Répliques des animaux (indice de la tête, début, fin) : Bridget s'impatiente pendant le roulement ; en véto,
   // Bébé-chat puis Nash fêtent l'admission. Les bulles de la vache et du petit chat (Agro) sont dans 06-agro.js.
   const BULLES = {
-    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 5.6, texte: () => SX.copy.poilDeChat },
-      { tete: 10, de: 8.1, a: 9.7, texte: () => SX.copy.agroSuper }, { tete: 10, de: 9.7, a: 11.2, texte: () => SX.copy.dejaBete }],
+    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 7.0, texte: () => SX.copy.poilDeChat },
+      { tete: 10, de: 9.3, a: 12.0, texte: () => SX.copy.agroSuper }, { tete: 10, de: 12.0, a: 14.4, texte: () => SX.copy.dejaBete }],
     veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 5.9, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.0, a: 7.8, texte: () => SX.copy.ouaf }],
   };
   SX.resultatBulles = (id, t) => (BULLES[id] || []).filter((b) => t >= b.de && t < b.a); // le petit chat du bas, à droite, qui répond à la vache
@@ -125,7 +127,8 @@
 
   SX.bulleLignes = (s, maxW) => {
     const out = [];
-    for (const w of s.split(' ')) { const cur = out[out.length - 1]; if (cur !== undefined && SX.textWidth(cur + ' ' + w) <= maxW) out[out.length - 1] = cur + ' ' + w; else out.push(w); }
+    const mots = s.split(' ').reduce((m, w) => (/^[!?:;»]+$/.test(w) && m.length ? (m[m.length - 1] += ' ' + w, m) : (m.push(w), m)), []); // « ! » et « ? » restent avec le mot précédent
+    for (const w of mots) { const cur = out[out.length - 1]; if (cur !== undefined && SX.textWidth(cur + ' ' + w) <= maxW) out[out.length - 1] = cur + ' ' + w; else out.push(w); }
     return out;
   };
   SX.bulle = (g, s, x, y, tx, ty, n = Infinity) => {

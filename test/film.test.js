@@ -26,7 +26,7 @@ test('ordre des plans', () => {
 
 test('le film dure entre 155 et 167 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 160 && total <= 172, `durée : ${total} s`); // 2 min 48 s environ
+  assert.ok(total >= 170 && total <= 180, `durée : ${total} s`); // 2 min 56 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -286,9 +286,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 16]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 21.6]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -308,9 +308,9 @@ test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « B
   assert.ok(prof.faces.length < 450, `${prof.faces.length} faces`);
 });
 
-test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
+test('carte de France (15 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
   const carte = SX.scenes.find((s) => s.id === 'carte');
-  assert.deepStrictEqual([carte.duration, carte.order], [13, 9]);
+  assert.deepStrictEqual([carte.duration, carte.order], [15, 9]);
   const tls = SX.lonlat(1.44, 43.6), paris = SX.lonlat(2.43, 48.8);
   assert.ok(tls[0] < paris[0] && tls[2] > paris[2], 'Toulouse au sud-ouest de Maisons-Alfort');
   assert.ok(SX.FRANCE.length >= 60);
@@ -323,12 +323,12 @@ test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfè
   assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
   const dit = (t) => { const g = spyCtx(); carte.draw(g, t, api); return g.texts.join(' ').replace(/\s+/g, ' '); }; // bulles tapées lettre à lettre, sur plusieurs lignes
   assert.ok(dit(7.5).includes('Maisons-Alfort serait mieux !'), dit(7.5));
-  assert.ok(dit(9.05).includes('Non, vive le cassoulet !'), dit(9.05));
-  assert.ok(dit(10.1).includes('Mon nom est Nash !'), dit(10.1));
+  assert.ok(dit(10.5).includes('Non, vive le cassoulet !'), dit(10.5));
+  assert.ok(dit(12.2).includes('Mon nom est Nash !'), dit(12.2));
   const A = SX.carteActeurs;
   assert.ok(A(7).chats.length === 2 && A(7).chats.every((c) => Math.abs(c.x) < 0.8), 'les deux chattes à l\'écran');
-  assert.ok(!A(7).nash && A(8.6).nash, 'Nash arrive après leur réplique');
-  assert.ok(A(11.2).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
+  assert.ok(!A(8).nash && A(8.8).nash, 'Nash arrive après leur réplique');
+  assert.ok(A(13.4).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
   const n = SX.M.nash({ kungfu: true }), cols = new Set(n.faces.map((f) => f.c));
   assert.ok(cols.has('#f6f6f2') && cols.has('#141414'), 'bandeau blanc et ceinture noire');
 });
@@ -477,12 +477,12 @@ test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la va
   assert.strictEqual(E(1).humeur, 'attente');
   const moods = SX.resultatTetes().map((h, i) => SX.resultatHumeur('agro', 5, i));
   assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
-  assert.ok(E(7).vache && E(7).bulle === SX.copy.agroVache);
-  assert.ok(E(12).bulle === SX.copy.petitChat);
-  assert.ok(!E(14).reparti && E(15).reparti);
+  assert.ok(E(8).vache && E(8).bulle === SX.copy.agroVache);
+  assert.ok(E(15).bulle === SX.copy.petitChat);
+  assert.ok(!E(20).reparti && E(20.5).reparti);
   assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
   assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
-  const sfx = runScene('agro', [0.2, 3.1, 5.8, 11.3, 12.9, 14.8]);
+  const sfx = runScene('agro', [0.2, 3.1, 6.8, 14.5, 17.1, 20.6]);
   for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
 });
 
@@ -712,12 +712,12 @@ test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le ch
   assert.strictEqual(SX.copy.daftCat, 'Il est temps d\'activer le groupe DaftCat !');
   const dit = (t) => B(t).map((b) => b.texte());
   assert.deepStrictEqual(dit(4.5), [SX.copy.poilDeChat]);
-  assert.deepStrictEqual(dit(9), [SX.copy.agroSuper]);
-  assert.deepStrictEqual(dit(10.5), [SX.copy.dejaBete]);
-  assert.strictEqual(B(9)[0].tete, B(10.5)[0].tete, 'le même chat');
-  for (const b of [...B(4.5), ...B(9)]) assert.strictEqual(T[b.tete].kind, 'chat');
-  assert.ok(!E(12.5).rockeur && E(13.5).rockeur && !E(15).rockeur);
-  for (let t = 0; t < 16; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
+  assert.deepStrictEqual(dit(10), [SX.copy.agroSuper]);
+  assert.deepStrictEqual(dit(13), [SX.copy.dejaBete]);
+  assert.strictEqual(B(10)[0].tete, B(13)[0].tete, 'le même chat');
+  for (const b of [...B(4.5), ...B(10)]) assert.strictEqual(T[b.tete].kind, 'chat');
+  assert.ok(!E(16.5).rockeur && E(18).rockeur && !E(20.5).rockeur);
+  for (let t = 0; t < 21.6; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
   assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
 });
 
@@ -740,4 +740,26 @@ test('matrice : gros plans 2D d\'une seconde, Bridget puis Bébé-chat derrière
   const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   SX.scenes.find((x) => x.id === 'matrice').draw(g, 0.5, { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} });
   assert.ok(fills.includes(SX.PELAGES.bridget.c) && fills.includes('#c9ced6'), 'pelage de Bridget sous le casque argent');
+});
+
+test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue', () => {
+  const vraie = SX.bulle, vu = [];
+  SX.bulle = (g, s, ...r) => { vu.push(s); return vraie(g, s, ...r); };
+  try {
+    const g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+    const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+    const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'src', 'scenes');
+    const parlantes = new Set(['agro', 'veto', 'carte', 'integrale32', 'integrale52']);
+    const dits = new Set();
+    for (const sc of SX.scenes.filter((x) => parlantes.has(x.id))) {
+      const fenetres = {}; let avant = new Set();
+      for (let t = 0; t < sc.duration; t += 0.05) {
+        vu.length = 0; sc.draw(g, t, api); const ici = new Set(vu);
+        for (const s of ici) { dits.add(s); if (!avant.has(s)) (fenetres[s] = fenetres[s] || []).push([t, t]); const f = fenetres[s]; f[f.length - 1][1] = t + 0.05; }
+        avant = ici;
+      }
+      for (const [s, fs2] of Object.entries(fenetres)) for (const [a, b] of fs2) assert.ok(b - a >= SX.lecture(s) - 0.06, `${sc.id} : « ${s} » ${(b - a).toFixed(2)} s < ${SX.lecture(s).toFixed(2)} s`);
+    }
+    for (const k of ['bienvenue32', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
+  } finally { SX.bulle = vraie; }
 });

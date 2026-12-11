@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projet
 
-Film d'animation 3D stylisée de 2 min 48 s (cadeau d'un père à sa fille) : le parcours de Sixtine, de la prépa BCPST à Janson-de-Sailly jusqu'à l'ENVT (Toulouse). Moteur et style inspirés de `../cam-anim`, projet du même auteur : on peut y puiser du code. Publié par GitHub Pages depuis la racine de `main`, sur un **dépôt public**.
+Film d'animation 3D stylisée de 2 min 56 s (cadeau d'un père à sa fille) : le parcours de Sixtine, de la prépa BCPST à Janson-de-Sailly jusqu'à l'ENVT (Toulouse). Moteur et style inspirés de `../cam-anim`, projet du même auteur : on peut y puiser du code. Publié par GitHub Pages depuis la racine de `main`, sur un **dépôt public**.
 
 ## Règles
 
