@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 124 et 130 s', () => {
+test('le film dure entre 136 et 142 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 124 && total <= 130, `durée : ${total} s`); // un peu plus de 2 min avec les deux scènes de résultats
+  assert.ok(total >= 136 && total <= 142, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -590,4 +590,17 @@ test('les mots de la prépa n\'apparaissent que lorsque Sixtine est devant la po
     assert.strictEqual(vus.size, n);
     assert.deepStrictEqual(SX.jansonMots(rer, fin - 0.01, n, fin), []);
   }
+});
+
+test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres monte, l\'horloge file, les chattes veillent', () => {
+  for (const [id, annee] of [['chambre', 'spe'], ['chambre52', '52']]) {
+    const sc = SX.scenes.find((x) => x.id === id);
+    assert.strictEqual(sc.duration, 6);
+    assert.ok(SX.chambrePile(5.5, annee) > SX.chambrePile(0.5, annee) + 4, 'la pile monte');
+    assert.ok(SX.chambreHeure(5.5, annee) - SX.chambreHeure(0.5, annee) >= 3, 'les heures défilent');
+  }
+  assert.ok(SX.chambrePile(3, '52') > SX.chambrePile(3, 'spe'), 'plus de livres en 5/2');
+  assert.notStrictEqual(SX.chambreSaison(0.5, '52'), SX.chambreSaison(5.5, '52'), 'les saisons défilent à la fenêtre en 5/2');
+  assert.strictEqual(SX.musicFor('chambre', 1), 'rock');
+  assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
 });

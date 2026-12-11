@@ -47,6 +47,7 @@ SX.copy = {
   agroVache: 'Agro, c\'est super quand même !',
   petitChat: 'Non, elle veut soigner les animaux !',
   reparti: 'Et c\'est reparti !',
+  mois: ['SEPT', 'OCT', 'NOV', 'DÉC', 'JANV', 'FÉV', 'MARS', 'AVRIL', 'MAI', 'JUIN'],
   alorsAlors: 'Alors ? Alors ?',
   elleLaFait: 'Elle l\'a fait !',
   ouaf: 'Ouaf ! Vive les vétos !',
