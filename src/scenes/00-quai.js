@@ -15,6 +15,41 @@
   })();
 
   const NEON_Z = -4; // le tube qui grésille
+
+  // Lumière d'ambiance : station dans la pénombre, un peu éclaircie par les phares qui approchent.
+  SX.quaiLumiere = (t) => 0.16 + 0.08 * SX.quaiAmbiance(t).lueur;
+
+  // Carrelage blanc biseauté du métro parisien (carreaux de 15 × 7,5 cm, posés en quinconce) : joints dessinés en 2D.
+  // rangs : un joint horizontal tous les 15 cm le long de la section (piédroits et voûte), sur toute la longueur ;
+  // verticaux : sur les piédroits, près de la caméra, tous les 30 cm, décalés d'un demi-carreau d'un rang à l'autre.
+  SX.quaiJoints = (camZ) => {
+    const rangs = [], verticaux = [], zMax = Math.min(Z0, camZ - 1.5);
+    let acc = 0;
+    for (let k = 0; k + 1 < SECTION.length; k++) {
+      const [x0, y0] = SECTION[k], [x1, y1] = SECTION[k + 1], L = Math.hypot(x1 - x0, y1 - y0);
+      for (let u = (0.15 - acc % 0.15) % 0.15; u < L; u += 0.15) {
+        const x = x0 + (x1 - x0) * u / L, y = y0 + (y1 - y0) * u / L;
+        if (y > (x < 0 ? PL : 0.3) && y < 3.04 || y > 3.22) rangs.push([x * 0.997, y * 0.997 + 0.01]);
+      }
+      acc += L;
+    }
+    for (const x of [-6.985, 6.985]) {
+      let row = 0;
+      for (let y = x < 0 ? PL : 0.3; y < 3.04; y += 0.15, row++) for (let z = -14 + (row % 2) * 0.15; z < zMax; z += 0.3) verticaux.push([[x, y, z], [x, y + 0.15, z]]);
+    }
+    return { rangs, verticaux, z0: -24, z1: zMax };
+  };
+  function carrelage(g, cam, camZ) {
+    const J = SX.quaiJoints(camZ), seg = (a, b) => { const p = P.project(a, cam), q = P.project(b, cam); if (p && q) { g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); } };
+    g.save(); g.lineWidth = 0.35;
+    g.strokeStyle = 'rgba(30,34,34,0.45)'; g.beginPath();
+    for (const [x, y] of J.rangs) seg([x, y, J.z0], [x, y, J.z1]);
+    for (const [a, b] of J.verticaux) seg(a, b);
+    g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,0.07)'; g.beginPath(); // biseau : reflet juste sous chaque joint
+    for (const [x, y] of J.rangs) seg([x, y - 0.03, J.z0], [x, y - 0.03, J.z1]);
+    g.stroke(); g.restore();
+  }
   let DECOR = null;
   function decor() {
     if (DECOR) return DECOR;
@@ -24,9 +59,6 @@
       const [x0, y0] = SECTION[k], [x1, y1] = SECTION[k + 1];
       parts.push(face([[x0, y0, z], [x1, y1, z], [x1, y1, z + 4], [x0, y0, z + 4]], k % 2 ? '#e7ebe8' : '#dfe4e1'));
     }
-    // carrelage biseauté : joints horizontaux tous les 15 cm (un sur deux marqué) et verticaux tous les 30 cm près du plan
-    for (const x of [-6.98, 6.98]) for (let z = Z1; z < Z0; z += 8) for (let y = PL + 0.3; y < 3.2; y += 0.3) parts.push(face([[x, y, z], [x, y + 0.025, z], [x, y + 0.025, z + 8], [x, y, z + 8]], '#c4cac6'));
-    for (let z = -10; z < Z0; z += 0.6) parts.push(face([[6.98, PL, z], [6.98, 3.2, z], [6.98, 3.2, z + 0.025], [6.98, PL, z + 0.025]], '#c4cac6'));
     // frise de carreaux ocre au bas de la voûte, comme dans les stations anciennes
     for (const x of [-6.97, 6.97]) for (let z = Z1; z < Z0; z += 8) parts.push(face([[x, 3.05, z], [x, 3.2, z], [x, 3.2, z + 8], [x, 3.05, z + 8]], '#b8893e'));
     // rampes de néons (sauf celle qui grésille, dessinée à part)
@@ -95,7 +127,9 @@
       const neon = { verts: [[-3.28, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z + 5], [-3.28, 6.2, NEON_Z + 5]], faces: [{ i: [0, 1, 2, 3], c: amb.neon ? '#fffbe8' : '#4a4a44', e: amb.neon }] };
       const feu = P.box([2.22, 2.3, Z1 + 0.36], [2.48, 2.56, Z1 + 0.4], amb.signal === 'rouge' ? '#ff3b30' : '#35e06a');
       feu.faces.forEach((f) => { f.e = true; });
-      P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: 0.3 + 0.12 * amb.lueur, fog: '#08080b', fogFar: 45 }); // station dans la pénombre, la rame reste invisible
+      P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 34 }); // station dans la pénombre, la rame reste invisible
+      carrelage(g, cam, 9 - 1.2 * ease(t / 6));
+      g.fillStyle = 'rgba(4,4,8,0.22)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
       // la lumière des phares envahit la bouche du tunnel et fait luire les rails
       const mouth = P.project([0, 2.2, Z1], cam);
       if (mouth && g.createRadialGradient) {

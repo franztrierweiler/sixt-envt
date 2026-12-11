@@ -172,7 +172,7 @@ test('quai : ambiance — lueur des phares croissante, néon qui grésille, sign
 
 test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du prochain train', () => {
   const d = SX.quaiDecor();
-  assert.ok(d.faces.filter((f) => f.c === '#c4cac6').length >= 60, 'joints du carrelage');
+  assert.ok(SX.quaiJoints(8).rangs.length >= 60, 'joints du carrelage (dessinés en 2D)');
   assert.ok(d.faces.filter((f) => f.c === '#121316').length >= 20, 'silhouettes en attente');
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
@@ -371,4 +371,14 @@ test('toits en 3D : survol d\'îlots haussmanniens détaillés (zinc, lucarnes, 
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   SX.facesDrawn = 0; toits.draw(g, 1.5, api);
   assert.ok(SX.facesDrawn >= 600, `faces 3D dessinées : ${SX.facesDrawn}`);
+});
+
+test('quai : station plus sombre, carrelage biseauté en quinconce sur la voûte et les piédroits', () => {
+  for (const t of [0, 3, 5.9]) assert.ok(SX.quaiLumiere(t) <= 0.24, `ambiance ${SX.quaiLumiere(t)} à ${t} s`);
+  const J = SX.quaiJoints(8);
+  assert.ok(J.rangs.length >= 80, `joints horizontaux : ${J.rangs.length}`);
+  assert.ok(J.verticaux.length >= 500, `joints verticaux : ${J.verticaux.length}`);
+  const zs = (y) => J.verticaux.filter((s) => Math.abs(s[0][1] - y) < 1e-6 && s[0][0] > 0).map((s) => s[0][2]).sort((a, b) => a - b);
+  const r0 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1]), r1 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1] + 0.15);
+  assert.ok(Math.abs(Math.abs(r0[0] - r1[0]) - 0.15) < 1e-6, 'rangs décalés d\'un demi-carreau');
 });
