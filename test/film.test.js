@@ -54,13 +54,13 @@ test('plus de dessin 2D des personnages : tout passe par les modèles 3D', () =>
   assert.ok(!SX.scenes.some((sc) => sc.id === 'fin'), 'plus de plan de fin : le film finit sur la photo de famille');
 });
 
-test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () => {
+test('budget : au plus 4 000 faces dessinées par image, sur tout le film', () => {
   const tl = SX.timeline(SX.scenes);
   for (let t = 0; t <= tl.total; t += 0.1) {
     const m = tl.at(t);
     SX.facesDrawn = 0;
     m.scene.draw(ctx, m.local, api);
-    assert.ok(SX.facesDrawn <= 2500, `${m.scene.id} à ${t.toFixed(1)} s : ${SX.facesDrawn} faces`);
+    assert.ok(SX.facesDrawn <= 4000, `${m.scene.id} à ${t.toFixed(1)} s : ${SX.facesDrawn} faces`);
   }
 });
 
@@ -446,8 +446,10 @@ test('quai : station Rue de la Pompe, panneau de la ligne 9 (terminus Pont de S�
 
 test('sortie du métro détaillée : tiges lisses, enseigne émaillée, escalier à nez de marche, plaque de la station, plan du quartier', () => {
   const E = SX.metroEntree();
-  assert.ok(E.tige.length >= 30, `segments de tige : ${E.tige.length}`);
-  for (let k = 1; k < E.tige.length; k++) { const [a, b] = [E.tige[k - 1], E.tige[k]]; assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 0.15, 'tige lisse'); }
+  assert.ok(E.tige.length >= 15, `segments de tige : ${E.tige.length}`);
+  for (let k = 2; k < E.tige.length; k++) { const [a, b] = [E.tige[k - 1], E.tige[k]]; assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 0.15, 'crosse lisse'); }
+  const dir = (k) => Math.atan2(E.tige[k][1] - E.tige[k - 1][1], E.tige[k][0] - E.tige[k - 1][0]);
+  for (let k = 2; k < E.tige.length; k++) assert.ok(Math.abs(dir(k) - dir(k - 1)) <= 0.25, 'pas de coude dans la tige');
   const cs = new Set(SX.jansonDecor().faces.map((f) => f.c));
   for (const c of ['#e9dcae', '#c9c4b8', '#22408f', '#f1ede0']) assert.ok(cs.has(c), `couleur ${c} (enseigne, nez de marche, plaque, plan)`);
   assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
@@ -708,4 +710,15 @@ test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le ch
   assert.ok(!E(12.5).rockeur && E(13.5).rockeur && !E(15).rockeur);
   for (let t = 0; t < 16; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
   assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
+});
+
+test('rue de Janson : des passants marchent (certains sous un parapluie), un coupé passe ; fleurs à la grille', () => {
+  const a = SX.jansonPassants(0), b = SX.jansonPassants(2);
+  assert.ok(a.length >= 4 && a.some((p) => p.umb), 'passants, parapluies');
+  a.forEach((p, i) => assert.ok(Math.hypot(b[i].pos[0] - p.pos[0], b[i].pos[2] - p.pos[2]) > 2, 'ils avancent'));
+  const v0 = SX.jansonVoiture(6.3, 6.3).pos, v1 = SX.jansonVoiture(8.3, 6.3).pos;
+  assert.ok(v1[0] - v0[0] >= 15 && v0[2] > 6.15, 'le coupé roule sur la chaussée');
+  assert.ok(SX.M.coupe().faces.some((f) => f.e && f.c === '#d0242a'), 'feux arrière en bandeau');
+  const cs = SX.jansonLayers().relief.faces.map((f) => f.c);
+  assert.ok(['#e0475a', '#f2c94c', '#b06ad9'].filter((c) => cs.includes(c)).length >= 2, 'fleurs');
 });

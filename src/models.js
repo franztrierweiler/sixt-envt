@@ -145,7 +145,14 @@ globalThis.SX = globalThis.SX || {};
     const body = o.body || ['#f4f4f0', '#1d1b20', '#c0392b', '#7d8aa0', '#3a6b4a'][Math.floor(r(5) * 5)];
     const hip = h * 0.5, sh = h * 0.82, hr = h * 0.065, dy = o.sit ? -h * 0.25 : 0, parts = [];
     if (o.sit) parts.push(P.box([-0.15, 0, 0], [0.15, hip + dy, 0.4], low));
-    else parts.push(ecyl(0, 0, 0.13, 0.15, 0, hip, low, 1, 0.7, 6));
+    else if (o.walk !== undefined) for (const sd of [-1, 1]) { // passant : deux jambes qui alternent, genou qui plie
+      const shin = P.transform(ecyl(sd * 0.075, 0, 0.06, 0.065, 0, hip / 2, low, 1, 1, 5), { rx: 0.7 * Math.max(0, -sd * Math.cos(o.walk)), pivot: [0, hip / 2, 0] });
+      parts.push(P.transform(P.merge(ecyl(sd * 0.075, 0, 0.065, 0.075, hip / 2, hip, low, 1, 1, 5), shin), { rx: 0.45 * Math.sin(o.walk) * sd, pivot: [0, hip, 0] }));
+    } else parts.push(ecyl(0, 0, 0.13, 0.15, 0, hip, low, 1, 0.7, 6));
+    if (o.umbrella) { // parapluie ouvert, tenu au-dessus de la tête
+      parts.push(P.box([0.12, sh - 0.25, 0.08], [0.14, h + 0.35, 0.1], '#2a2a2a'));
+      parts.push(P.cyl(0.13, 0.09, 0.55, 0.03, h + 0.2, h + 0.45, o.umbrella, 8));
+    }
     parts.push(ecyl(0, 0, 0.15, 0.18, hip + dy, sh + dy, body, 1, 0.65, 6));
     parts.push(P.sphere([0, sh + hr * 1.3 + dy, 0], hr, skin, 6));
     const long = r(3) > 0.5;
@@ -532,5 +539,30 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { sheep, snake, owl, prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  // Coupé sportif à moteur arrière (silhouette de 911 : capot plongeant, phares ronds sur les ailes, pavillon fuyant
+  // jusqu'au pare-chocs, feux arrière en bandeau, aileron), sans logo ni marque. Avance vers +z ; 4,5 m de long.
+  function coupe(o = {}) {
+    const C = o.color || '#b8262b', K = '#1b1d22', GL = '#26313b', parts = [], rot = o.wheel || 0;
+    const side = (pts, x0, x1, c) => P.transform(P.prism(pts.map(([z, y]) => [-z, y]), x0, x1, c), { ry: Math.PI / 2 });
+    parts.push(side([[2.25, 0.3], [-2.25, 0.3], [-2.32, 0.58], [-2.2, 0.84], [-1.5, 0.92], [1.6, 0.86], [2.2, 0.72], [2.32, 0.5]], -0.88, 0.88, C)); // caisse
+    parts.push(side([[0.75, 0.9], [-1.55, 0.92], [-0.9, 1.22], [-0.2, 1.3], [0.32, 1.26]], -0.68, 0.68, C)); // pavillon fuyant
+    for (const sd of [-1, 1]) {
+      const x = sd * 0.69, q = (pts, c, dx = 0) => ({ verts: pts.map(([z, y]) => [x + sd * dx, y, z]), faces: [{ i: [0, 1, 2, 3], c }] });
+      parts.push(q([[0.68, 0.95], [0.3, 1.22], [-0.3, 1.25], [-1.15, 0.97]], GL, 0.005)); // vitre latérale
+      parts.push(M_ell([sd * 0.62, 0.8, 1.95], 0.17, 0.13, 0.2, C), M_ell([sd * 0.66, 0.8, 2.08], 0.1, 0.1, 0.06, '#fff6d0', true)); // aile et phare rond
+      parts.push(M_ell([sd * 0.74, 0.74, -1.45], 0.2, 0.2, 0.55, C)); // aile arrière élargie
+      for (const z of [1.45, -1.45]) {
+        parts.push(P.transform(P.cyl(0, 0, 0.33, 0.33, -0.12, 0.12, K, 10), { rz: Math.PI / 2, t: [sd * 0.8, 0.33, z] }));
+        parts.push(P.transform(P.cyl(0, 0, 0.2, 0.2, -0.125, 0.125, '#c9ced6', 6), { rz: Math.PI / 2, rx: rot, t: [sd * 0.8, 0.33, z] }));
+      }
+    }
+    parts.push({ verts: [[-0.62, 0.92, 0.74], [0.62, 0.92, 0.74], [0.6, 1.25, 0.33], [-0.6, 1.25, 0.33]], faces: [{ i: [0, 1, 2, 3], c: GL }] }); // pare-brise
+    parts.push({ verts: [[-0.55, 1.2, -0.95], [0.55, 1.2, -0.95], [0.6, 0.97, -1.5], [-0.6, 0.97, -1.5]], faces: [{ i: [0, 1, 2, 3], c: GL }] }); // lunette
+    parts.push(P.box([-0.86, 0.66, -2.34], [0.86, 0.74, -2.3], '#d0242a', { e: true }), P.box([-0.6, 0.93, -2.05], [0.6, 0.98, -1.75], K)); // feux en bandeau, aileron
+    parts.push(P.box([-0.9, 0.28, -2.36], [0.9, 0.42, 2.36], K)); // bas de caisse et pare-chocs
+    return P.merge(...parts);
+  }
+  const M_ell = (c, rx, ry, rz, col, e) => { const m = ell(c, rx, ry, rz, col, 6); if (e) m.faces.forEach((f) => { f.e = true; }); return m; };
+
+  SX.M = { coupe, sheep, snake, owl, prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);
