@@ -112,6 +112,44 @@ globalThis.SX = globalThis.SX || {};
   // Tempo à `elapsed` s du début de la piste : linéaire de bpm à bpmEnd sur `span` s (constant sans bpmEnd).
   SX.bpmAt = (tr, elapsed, span) => (tr.bpmEnd ? tr.bpm + (tr.bpmEnd - tr.bpm) * Math.max(0, Math.min(1, elapsed / span)) : tr.bpm);
 
+  // Riff du chat guitariste (résultats de véto), composition originale façon French house : guitare saturée en ré
+  // dorien, notes étouffées (palm mute, « x ») et ouvertes (« o »), une mesure répétée puis variée, et un accord final
+  // tenu ; basse à contretemps, grosse caisse à chaque temps, claps sur 2 et 4, charleston à contretemps.
+  // 12 temps, au tempo de la piste électro (env. 146 BPM : 5 s).
+  SX.RIFF_DAFT = {
+    beats: 12,
+    guitar: [
+      'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 -:.25 D3:.25 D3:.25 -:.25 C4:.25 -:.25 A3:.25 G3:.25 F3:.25',
+      'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 -:.25 A3:.25 -:.25 C4:.25 -:.25 D4:.25 C4:.25 A3:.25 G3:.25',
+      'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 A3:.25 D4:2',
+    ].join(' '),
+    mute: 'xx.xo.o.xx.o.ooo' + 'xx.xo.o.o.o.oooo' + 'xx.xo.ooo',
+    bass: '-:.5 D2:.5 '.repeat(8) + '-:.5 F2:.5 -:.5 G2:.5 D2:2',
+    drums: 'khchkhch'.repeat(3), // une croche par lettre : k grosse caisse, c grosse caisse et clap, h charleston
+    final: 10, // temps de l'accord final (cymbale)
+  };
+  // Événements du riff à `bpm` : { kind: 'guitar' | 'bass' | 'kick' | 'clap' | 'hat' | 'crash', t, dur, f, mute }, t en s.
+  SX.daftRiffEvents = (bpm) => {
+    const R = SX.RIFF_DAFT, b = 60 / bpm, out = [];
+    let t = 0, i = 0;
+    for (const n of SX.parseSeq(R.guitar)) {
+      const m = R.mute[i++];
+      if (n.f) out.push({ kind: 'guitar', t: t * b, f: n.f, mute: m === 'x', dur: m === 'x' ? 0.09 * b : n.beats * b * (n.beats > 1 ? 1 : 0.8) });
+      t += n.beats;
+    }
+    t = 0;
+    for (const n of SX.parseSeq(R.bass)) { if (n.f) out.push({ kind: 'bass', t: t * b, f: n.f, dur: n.beats * b * 0.8 }); t += n.beats; }
+    [...R.drums].forEach((ch, k) => {
+      const at = k * b / 2;
+      if (ch === 'k' || ch === 'c') out.push({ kind: 'kick', t: at, dur: 0.16 });
+      if (ch === 'c') out.push({ kind: 'clap', t: at, dur: 0.1 });
+      if (ch === 'h') out.push({ kind: 'hat', t: at, dur: 0.05 });
+    });
+    out.push({ kind: 'crash', t: R.final * b, dur: 1.0 });
+    return out.sort((x, y) => x.t - y.t);
+  };
+  SX.daftRiffDuree = (bpm) => SX.RIFF_DAFT.beats * 60 / bpm;
+
   class Audio {
     constructor() { this.ctx = null; this.timer = null; this.last = {}; }
     unlock() {
@@ -198,6 +236,50 @@ globalThis.SX = globalThis.SX || {};
     _arp(notes, t, step, type = 'square', vol = 0.3) {
       notes.forEach((n, i) => this._tone(type, SX.noteFreq(n), SX.noteFreq(n), t + i * step, step * 1.2, vol));
     }
+    // Riff French house du chat guitariste : scies désaccordées en accords de puissance → saturation (waveshaper) →
+    // baffle (passe-bas fixe) → filtre résonant qui s'ouvre à chaque temps (effet « filtre » / talk-box) → gain qui pompe
+    // sur la grosse caisse. La musique du plan baisse pendant le riff, puis revient en fondu.
+    _daftRiff(t, bpm) {
+      const c = this.ctx, b = 60 / bpm, R = SX.RIFF_DAFT, dur = SX.daftRiffDuree(bpm);
+      if (!this.disto) {
+        const n = 2048, curve = new Float32Array(n);
+        for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1; curve[i] = Math.tanh(6 * x) / Math.tanh(6); }
+        this.disto = curve;
+      }
+      const drive = c.createGain(), shaper = c.createWaveShaper(), cab = c.createBiquadFilter(), wah = c.createBiquadFilter(), out = c.createGain();
+      drive.gain.value = 3.5; shaper.curve = this.disto; shaper.oversample = '4x';
+      cab.type = 'lowpass'; cab.frequency.value = 4800; cab.Q.value = 0.7;
+      wah.type = 'lowpass'; wah.Q.value = 9;
+      out.gain.value = 0.16;
+      drive.connect(shaper); shaper.connect(cab); cab.connect(wah); wah.connect(out); out.connect(this.master);
+      const bassLp = c.createBiquadFilter(); bassLp.type = 'lowpass'; bassLp.frequency.value = 480; bassLp.connect(this.master);
+      // filtre : s'ouvre un peu plus à chaque mesure, retombe à chaque temps ; grand balayage sur l'accord final
+      for (let k = 0; k < R.final; k++) {
+        const hi = 900 + 3200 * Math.min(1, k / 8), at = t + k * b;
+        wah.frequency.setValueAtTime(hi, at); wah.frequency.exponentialRampToValueAtTime(hi * 0.3, at + b * 0.9);
+      }
+      wah.frequency.setValueAtTime(500, t + R.final * b); wah.frequency.exponentialRampToValueAtTime(7000, t + (R.final + 1.2) * b);
+      for (const e of SX.daftRiffEvents(bpm)) {
+        const at = t + e.t;
+        if (e.kind === 'guitar') {
+          const v = e.mute ? 0.05 : 0.08;
+          for (const m of e.mute ? [1, 1.5] : [1, 1.5, 2]) { // accord de puissance : fondamentale, quinte, octave
+            this._tone('sawtooth', e.f * m, e.f * m, at, e.dur, v, drive);
+            this._tone('sawtooth', e.f * m * 1.006, e.f * m * 1.006, at, e.dur, v * 0.7, drive);
+          }
+        } else if (e.kind === 'bass') { this._tone('sawtooth', e.f, e.f, at, e.dur, 0.16, bassLp); this._tone('sine', e.f / 2, e.f / 2, at, e.dur, 0.2, bassLp); }
+        else if (e.kind === 'kick') {
+          this._tone('sine', 160, 42, at, e.dur, 0.6); this._noise(at, 0.015, 0.2, 2500);
+          out.gain.setValueAtTime(0.07, at); out.gain.linearRampToValueAtTime(0.16, at + b * 0.75); // pompe
+        } else if (e.kind === 'clap') { this._noise(at, 0.09, 0.22, 2600); this._noise(at + 0.012, 0.07, 0.15, 3000); }
+        else if (e.kind === 'hat') this._noise(at, 0.05, 0.07, 9500);
+        else this._noise(at, e.dur, 0.18, 8000);
+      }
+      // la piste du plan s'efface sous le riff et revient en fondu, sans coupure
+      const mg = this.musicBus.gain, end = t + dur;
+      mg.cancelScheduledValues(t); mg.setValueAtTime(mg.value, t); mg.linearRampToValueAtTime(0.1, t + 0.12);
+      mg.setValueAtTime(0.1, end - 0.2); mg.linearRampToValueAtTime(1, end + 0.7);
+    }
     sfx(name, k = 0) {
       if (!this.ctx) return;
       const t = this.ctx.currentTime + 0.005, key = name + k;
@@ -238,6 +320,7 @@ globalThis.SX = globalThis.SX || {};
           for (const [n, d, l] of seq) { const f = SX.noteFreq(n); for (const m of [1, 1.5, 2]) { this._tone('sawtooth', f * m, f * m, t + d, l, 0.07); this._tone('square', f * m * 1.005, f * m, t + d, l, 0.04); } }
           break;
         }
+        case 'daftriff': this._daftRiff(t, k || 140); break; // k : tempo (BPM)
         case 'roulement': { // roulement de caisse claire de 3 s qui accélère et enfle (mêmes coups que les baguettes), puis cymbale
           const coups = SX.roulementCoups ? SX.roulementCoups() : [], crash = SX.ROULEMENT_CRASH || 2.95;
           for (const c of coups) { const v = 0.06 + 0.16 * c / crash; this._noise(t + c, 0.06, v, 3200); this._tone('triangle', 210, 160, t + c, 0.04, v * 0.8); }
@@ -256,6 +339,11 @@ globalThis.SX = globalThis.SX || {};
         case 'bell': this._tone('triangle', 2093, 2093, t, 0.35, 0.18); this._tone('triangle', 2637, 2637, t + 0.12, 0.35, 0.15); break;
         case 'pin': this._tone('triangle', 1568, 1568, t, 0.12, 0.25); this._arp(['G5', 'C6', 'E6'], t + 0.1, 0.06, 'triangle', 0.2); break;
         case 'clic': this._tone('square', 1200, 1200, t, 0.03, 0.12); break;
+        case 'bravos': { // applaudissements (claquements de bruit filtré, denses puis clairsemés) et « ouais ! » de la foule
+          for (let i = 0; i < 70; i++) { const d = 2.2 * Math.pow(SX.hash(i * 1.7 + 0.3), 1.6), v = 0.05 + 0.1 * (1 - d / 2.2); this._noise(t + d, 0.04, v, 2200 + 2600 * SX.hash(i * 3.1)); }
+          for (let i = 0; i < 5; i++) { const f = 260 + 90 * i + 40 * SX.hash(i * 5.3), d = 0.05 * i; this._tone('sawtooth', f, f * 1.5, t + d, 0.28, 0.025); this._tone('triangle', f * 1.5, f * 1.15, t + d + 0.28, 0.45, 0.03); }
+          break;
+        }
       }
     }
     play(id) {

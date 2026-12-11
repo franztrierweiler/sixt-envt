@@ -4,10 +4,12 @@ SX.copy = {
   titre: 'SIXTINE',
   sousTitre: "De Janson-de-Sailly à l'ENVT",
   lancer: 'Démarrer le film',
+  lancerSon: '🔊 Film en musique : montez le son',
   son: '🔊 Touchez pour le son',
   matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2',
   rejouer: 'REJOUER',
   bienvenue32: 'Bienvenue en 3/2 !',
+  planB: 'Véto est aussi difficile que Normale Sup : 270 places ! Prévoyez un plan B.',
   bienvenue52: 'Bienvenue en 5/2 !',
   integrale: [
     "Les 3/2 intègrent l'X entre la 1re et la 2e année",
@@ -27,6 +29,8 @@ SX.copy = {
   quaiLigne: 'Ligne 9 - Prochains trains',
   quaiDirection: 'Direction Mairie de Montreuil',
   quaiTerminus: 'Mairie de Montreuil',
+  quaiTerminusAutre: 'Pont de Sèvres', // girouette de la rame de l'autre sens
+  quaiLigneNumero: '9', // indice de ligne sur les girouettes (sans logo)
   quaiAQuai: 'à quai',
   rentrees: { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' },
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
@@ -53,6 +57,7 @@ SX.copy = {
   agroSuper: 'C\'est super bien d\'avoir eu Agro en 3/2',
   dejaBete: 'C\'est déjà une bête à concours !',
   daftCat: 'Il est temps d\'activer le groupe DaftCat !',
+  daftcatNoms: ['Daftcat 1', 'Daftcat 2'], // afficheur à points des gros plans de la matrice
   reparti: 'Et c\'est reparti !',
   mois: ['SEPT', 'OCT', 'NOV', 'DÉC', 'JANV', 'FÉV', 'MARS', 'AVRIL', 'MAI', 'JUIN'],
   alorsAlors: 'Alors ? Alors ?',
@@ -83,6 +88,9 @@ SX.copy = {
   tp: 'TP en élevage',
   nash: "Nash, chien de l'école",
   famille: "Intégration : la famille de l'ENVT",
+  amisReves: 'Toujours croire en son potentiel et à ses rêves, ne jamais baisser les bras !',
+  amisOui: 'Oui !',
+  amisTravail: 'Le travail paie toujours !',
   bravo: 'Bravo Sixtine !',
   docteure: 'Future docteure vétérinaire',
   signature: 'Papa ♥',

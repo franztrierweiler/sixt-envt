@@ -222,6 +222,247 @@
     if (u > 0.25) SX.bulle(g, texte, 92, 40, x - r * 0.9, y - r * 0.6, Math.floor((u - 0.25) * 30));
   };
 
+  // --- Gros plan du riff (véto) : le chat rockeur joue le riff French house (SX.RIFF_DAFT), 5 s. Tout se calcule à
+  // partir de u (s depuis le début du riff) et du tempo : battement, coup de tête, médiator, doigts, cordes. ---
+  const fract = (x) => x - Math.floor(x), hash = (k) => fract(Math.sin(k * 12.9898 + 78.233) * 43758.5453);
+  const fillPts = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, n) => (n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
+  const disc = (g, x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, Math.max(0.3, r), 0, Math.PI * 2); g.fill(); };
+  const trait = (g, pts, c, w) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach((p, n) => (n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+  const membre = (g, a, b, w0, w1, c) => { // segment épais (l'aperçu ignore lineCap) : quadrilatère et articulations rondes
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+    fillPts(g, [[a[0] + nx * w0, a[1] + ny * w0], [b[0] + nx * w1, b[1] + ny * w1], [b[0] - nx * w1, b[1] - ny * w1], [a[0] - nx * w0, a[1] - ny * w0]], c);
+    disc(g, a[0], a[1], w0, c); disc(g, b[0], b[1], w1, c);
+  };
+  const lerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+  const BEAMS = ['#ff5ad1', '#7fd6ff', '#ffd34e', '#9b6bff'];
+  const rgba = (c, a) => `rgba(${parseInt(c.slice(1, 3), 16)},${parseInt(c.slice(3, 5), 16)},${parseInt(c.slice(5, 7), 16)},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+  // Battement : b en temps depuis le début du riff, ph la phase dans le temps, kick 1 sur la grosse caisse puis
+  // décroît, bang la position du coup de tête (1 : tête en bas, sur le temps).
+  const bangAt = (b) => { const c = 0.5 + 0.5 * Math.cos(2 * Math.PI * fract(b)); return c * c; };
+  SX.riffTemps = (u, bpm) => {
+    const b = Math.max(0, u) * bpm / 60, n = Math.floor(b), ph = b - n;
+    return { b, n, ph, kick: Math.exp(-ph * 6), bang: bangAt(b), final: b >= SX.RIFF_DAFT.final };
+  };
+  const EVTS = {};
+  const riffNotes = (bpm) => EVTS[bpm] || (EVTS[bpm] = SX.daftRiffEvents(bpm).filter((e) => e.kind === 'guitar'));
+  // Note jouée à l'instant u (la dernière attaquée), et la précédente.
+  SX.riffNote = (u, bpm) => { const N = riffNotes(bpm); let i = -1; while (i + 1 < N.length && N[i + 1].t <= u) i++; return { e: N[i] || null, prev: N[i - 1] || null, i }; };
+  // Case et corde de la note (accord de puissance, fondamentale sur les deux cordes graves).
+  const D3 = 146.83;
+  const doigte = (f) => { const s = Math.round(12 * Math.log2(f / D3)); return s < 7 ? { fret: 5 + s, corde: 0 } : { fret: s - 2, corde: 1 }; };
+
+  // Danseurs autour du chat rockeur (devant les baffles).
+  const DANSEURS = [
+    { kind: 'chien', who: 'golden', x: 22, y: 148, r: 13, ph: 0.5 }, { kind: 'chat', who: 'bridget', x: 56, y: 134, r: 12, ph: 0 },
+    { kind: 'chat', who: 0, x: 244, y: 150, r: 11, ph: 0.25 }, { kind: 'chat', who: 'bebe', x: 272, y: 134, r: 12, ph: 0.75 },
+    { kind: 'chien', who: 'nash', x: 302, y: 150, r: 13, ph: 0 },
+  ];
+  SX.riffDanseurs = () => DANSEURS;
+  function danseur(g, d, b) {
+    const p = d.kind === 'chien' ? CHIENS[d.who] : PELAGES[d.who] || GENERIQUES[d.who % GENERIQUES.length];
+    const jump = -5 * Math.abs(Math.sin(Math.PI * (b + d.ph))), x = d.x, y = d.y + jump, r = d.r;
+    fillPts(g, [...Array(14).keys()].map((k) => [x + r * 0.95 * Math.cos(k * Math.PI / 7), y + r * 1.9 + r * 1.25 * Math.sin(k * Math.PI / 7)]), p.c); // corps
+    fillPts(g, [...Array(10).keys()].map((k) => [x + r * 0.5 * Math.cos(k * Math.PI / 5), y + r * 2.0 + r * 0.8 * Math.sin(k * Math.PI / 5)]), p.m); // poitrail
+    for (const s of [-1, 1]) { // pattes en l'air, qui s'agitent en alternance
+      const w = Math.sin(Math.PI * 2 * (b / 2 + d.ph) + (s > 0 ? Math.PI : 0)), sh = [x + s * r * 0.7, y + r * 1.1], paw = [x + s * r * (1.25 + 0.3 * w), y - r * (1.1 + 0.35 * w)];
+      membre(g, sh, paw, r * 0.24, r * 0.2, p.c); disc(g, paw[0], paw[1], r * 0.26, p.m);
+    }
+    SX.teteAnimal(g, { kind: d.kind, who: d.who, x, y, r, a: 0.15 * Math.sin(Math.PI * (b + d.ph)) }, 'danse', (b + d.ph) * Math.PI / 9);
+  }
+
+  function baffle(g, x0, kick) { // pile d'ampli : tête (boutons, voyant), deux caissons à quatre haut-parleurs qui pompent
+    const W = 46;
+    fillPts(g, [[x0, 90], [x0 + W, 90], [x0 + W, 104], [x0, 104]], '#18181c');
+    g.fillStyle = '#c9a54a'; g.fillRect(x0 + 4, 93, W - 8, 1);
+    for (let k = 0; k < 6; k++) disc(g, x0 + 8 + k * 6, 99, 1.4, '#d8d8de');
+    disc(g, x0 + W - 5, 99, 1.2, kick > 0.5 ? '#ff4040' : '#6a1414');
+    for (const y0 of [105, 143]) {
+      fillPts(g, [[x0 - 1, y0], [x0 + W + 1, y0], [x0 + W + 1, y0 + 37], [x0 - 1, y0 + 37]], '#101014');
+      fillPts(g, [[x0 + 3, y0 + 3], [x0 + W - 3, y0 + 3], [x0 + W - 3, y0 + 34], [x0 + 3, y0 + 34]], '#2a2531');
+      for (const [cx, cy] of [[12, 11], [34, 11], [12, 26], [34, 26]]) {
+        const R = 8 * (1 + 0.1 * kick);
+        disc(g, x0 + cx, y0 + cy, R, '#3c3846'); disc(g, x0 + cx, y0 + cy, R * 0.82, '#0d0c11');
+        disc(g, x0 + cx, y0 + cy, R * 0.3, '#4a4656'); disc(g, x0 + cx - R * 0.1, y0 + cy - R * 0.12, R * 0.1, '#8a8698');
+      }
+    }
+  }
+
+  function etincelles(g, ox, oy, u, n, seed, vx0, spread, life) { // gerbe : traînées blanches, or puis orange
+    for (let k = 0; k < n; k++) {
+      const age = fract(u / life + hash(seed + k)) * life, vx = vx0 + (hash(seed + k * 3.1) - 0.5) * spread, vy = -95 - hash(seed + k * 7.7) * 70;
+      const x = ox + vx * age, y = oy + vy * age + 160 * age * age, ux = vx, uy = vy + 320 * age, a = 1 - age / life;
+      const c = age < life * 0.25 ? '#fffbe8' : age < life * 0.6 ? '#ffd34e' : '#ff8a2a';
+      g.strokeStyle = rgba(c, a); g.lineWidth = 0.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x - ux * 0.025, y - uy * 0.025); g.stroke();
+    }
+  }
+
+  function fumee(g, u, y0, n, alpha, col) { // nappes de fumée qui dérivent, teintées par les projecteurs
+    for (let k = 0; k < n; k++) {
+      const x = ((k * 53 + u * (8 + 5 * hash(k)) * (k % 2 ? 1 : -1)) % 380 + 380) % 380 - 30, y = y0 + 10 * Math.sin(k * 1.7 + u * 0.8), r = 20 + 8 * Math.sin(u * 0.9 + k);
+      disc(g, x, y, r, rgba(k % 3 ? '#b8a8e0' : col, alpha)); disc(g, x + r * 0.5, y - r * 0.3, r * 0.6, rgba('#e8e0ff', alpha * 0.7));
+    }
+  }
+
+  function noteVolante(g, x, y, s, rot, c, double) { // croche (ou double croche liée) dessinée en vecteurs
+    const ca = Math.cos(rot), sa = Math.sin(rot), T = (a, b) => [x + (a * ca - b * sa) * s, y + (a * sa + b * ca) * s];
+    const tete = (cx) => [...Array(10).keys()].map((k) => { const a = k * Math.PI / 5, e = -0.4; const u = 1.25 * Math.cos(a), v = 0.85 * Math.sin(a); return T(cx + u * Math.cos(e) - v * Math.sin(e), u * Math.sin(e) + v * Math.cos(e)); });
+    disc(g, ...T(double ? 1.8 : 0.4, -2.5), 4 * s, rgba(c, 0.18)); // halo
+    fillPts(g, tete(0), c);
+    trait(g, [T(1.1, -0.3), T(1.1, -5.2)], c, 0.7 * s);
+    if (double) { fillPts(g, tete(3.8), c); trait(g, [T(4.9, -0.3), T(4.9, -5.6)], c, 0.7 * s); fillPts(g, [T(1.1, -5.2), T(4.9, -5.6), T(4.9, -4.3), T(1.1, -3.9)], c); }
+    else { g.strokeStyle = c; g.lineWidth = 0.8 * s; g.beginPath(); const a = T(1.1, -5.2), q = T(3, -3.6), b = T(2.4, -1.6); g.moveTo(a[0], a[1]); g.quadraticCurveTo(q[0], q[1], b[0], b[1]); g.stroke(); }
+  }
+
+  // Le gros plan : u en s depuis le début du riff, bpm le tempo ; bulles : [{ who, texte, n }] dites par les danseurs.
+  SX.rockeurRiff = (g, u, bpm, bulles = []) => {
+    const R = SX.riffTemps(u, bpm), b = R.b, bar = Math.floor(b / 4), FIN = SX.RIFF_DAFT.final;
+    const fin = b >= FIN ? ease((b - FIN) / 0.5) : 0; // accord final : bras levé, tête renversée
+    const col = BEAMS[bar % 4];
+    // fond : mur sombre, mur de LED en égaliseur
+    const bg = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, SX.H) : null;
+    if (bg) { bg.addColorStop(0, '#07051a'); bg.addColorStop(1, '#1f1238'); g.fillStyle = bg; } else g.fillStyle = '#120c28';
+    g.fillRect(0, 0, SX.W, SX.H);
+    for (let cI = 0; cI < 30; cI++) {
+      const hgt = Math.floor(2 + 7 * R.kick * (0.4 + 0.6 * hash(cI + R.n * 31)) + 2 * Math.sin(cI * 0.5 + b * 1.5));
+      for (let rI = 0; rI < hgt; rI++) { g.fillStyle = rgba(rI > 6 ? '#ff5ad1' : rI > 3 ? '#9b6bff' : '#7fd6ff', 0.22); g.fillRect(52 + cI * 7.2, 84 - rI * 7, 5.6, 5.6); }
+    }
+    // portique, projecteurs et faisceaux qui balaient sur 4 temps
+    g.fillStyle = '#4a4a58'; g.fillRect(0, 6, SX.W, 1.5); g.fillRect(0, 13, SX.W, 1.5);
+    g.strokeStyle = '#4a4a58'; g.lineWidth = 0.7; g.beginPath(); for (let x = 0; x <= SX.W; x += 8) { g.moveTo(x, 7); g.lineTo(x + 4, 13); g.lineTo(x + 8, 7); } g.stroke();
+    [24, 78, 130, 190, 242, 296].forEach((cx, k) => {
+      const c = BEAMS[(k + bar) % 4], a = (k % 2 ? 1 : -1) * (0.25 + 0.3 * Math.sin(b * Math.PI / 2 + k)), ex = cx + Math.tan(a) * 175;
+      fillPts(g, [[cx - 2.5, 18], [cx + 2.5, 18], [ex + 26, SX.H], [ex - 26, SX.H]], rgba(c, 0.09 + 0.09 * R.kick));
+      fillPts(g, [[cx - 4, 14], [cx + 4, 14], [cx + 4, 19], [cx - 4, 19]], '#1a1a20'); disc(g, cx, 19, 2.6, c); disc(g, cx, 19, 1.2, '#ffffff');
+    });
+    fumee(g, u, 150, 6, 0.1, col);
+    baffle(g, 2, R.kick); baffle(g, SX.W - 48, R.kick);
+    etincelles(g, 34, 178, u, 26, 11, 14, 50, 0.9); etincelles(g, SX.W - 34, 178, u, 26, 37, -14, 50, 0.9);
+    DANSEURS.forEach((d) => danseur(g, d, b));
+
+    // le chat rockeur : blouson, tête qui headbangue
+    const pal = GENERIQUES[5], fur = '#3a3a3e', paw = '#f4f1ea', dy = 3 * R.bang * (1 - fin), x = 160 + 3 * Math.sin(Math.PI * b) * (1 - fin);
+    fillPts(g, [[x - 66, SX.H], [x - 52, 116 + dy], [x - 30, 97 + dy], [x + 30, 97 + dy], [x + 52, 116 + dy], [x + 66, SX.H]], '#1b1b21'); // blouson
+    fillPts(g, [[x - 50, 120 + dy], [x - 30, 100 + dy], [x - 24, 104 + dy], [x - 44, 126 + dy]], '#33333d'); // reflet du cuir
+    fillPts(g, [[x - 13, 97 + dy], [x + 13, 97 + dy], [x + 4, 150], [x - 4, 150]], pal.m); // plastron blanc
+    for (const s of [-1, 1]) { // revers cloutés
+      fillPts(g, [[x + s * 13, 97 + dy], [x + s * 26, 99 + dy], [x + s * 18, 126 + dy], [x + s * 6, 150]], '#2b2b33');
+      for (let k = 0; k < 4; k++) disc(g, x + s * (19 - k * 2.5), 104 + dy + k * 7, 0.9, '#e4e8ee');
+      for (let k = 0; k < 5; k++) { const sx = x + s * (32 + k * 4.2), sy = 99 + dy + k * 4; fillPts(g, [[sx - 1.6, sy + 1.2], [sx + 1.6, sy + 1.2], [sx, sy - 1.8]], '#d8dce4'); disc(g, sx - 0.4, sy - 0.2, 0.4, '#ffffff'); } // épaulettes à pointes
+    }
+    trait(g, [[x + 8, 112 + dy], [x + 22, SX.H]], '#9aa0aa', 0.8); // fermeture éclair en biais
+    fillPts(g, [[x - 9, 82 + dy], [x + 9, 82 + dy], [x + 11, 100 + dy], [x - 11, 100 + dy]], fur); // cou
+
+    // tête (rotation calculée à la main) : coup de tête sur chaque temps, renversée sur l'accord final
+    const hx = x + 2 * Math.sin(Math.PI * b) * (1 - fin), hy = 58 + 9 * R.bang * (1 - fin) - 4 * fin, r = 27;
+    const h = { x: hx, y: hy, r, kind: 'chat', who: 5, a: 0.13 * Math.sin(Math.PI * b) * (1 - fin) - 0.12 * fin };
+    head(g, h, 0, 'danse', 0);
+    const ca = Math.cos(h.a), sa = Math.sin(h.a), TH = (a, c) => [hx + (a * ca - c * sa) * r, hy + (a * sa + c * ca) * r];
+    const polyH = (pts, c) => fillPts(g, pts.map((p) => TH(p[0], p[1])), c);
+    const lag = bangAt(b) - bangAt(b - 0.12); // la crête suit le mouvement avec retard
+    for (let k = 0; k < 7; k++) {
+      const a0 = -0.42 + k * 0.14, hgt = 1.22 + 0.12 * Math.sin(k * 1.9) + 0.18 * (1 - Math.abs(k - 3) / 3), bend = -0.3 * lag + 0.12 * Math.cos(Math.PI * b) * (1 - fin);
+      polyH([[a0 - 0.1, -0.74], [a0 + 0.1, -0.76], [a0 + 0.04 + bend * 0.5, -hgt + 0.35 * Math.max(0, -lag)]], '#b81c28');
+      polyH([[a0 - 0.06, -0.76], [a0 + 0.06, -0.77], [a0 + 0.02 + bend * 0.5, -hgt + 0.08 + 0.35 * Math.max(0, -lag)]], '#ff4a4a');
+    }
+    for (const s of [-1, 1]) polyH([[s * 0.1, -0.36], [s * 0.72, -0.38], [s * 0.7, 0.06], [s * 0.5, 0.2], [s * 0.2, 0.18], [s * 0.1, 0.04]], '#0a0a0e'); // lunettes noires
+    polyH([[-0.12, -0.3], [0.12, -0.3], [0.12, -0.24], [-0.12, -0.24]], '#0a0a0e');
+    for (const s of [-1, 1]) { // reflets des projecteurs dans les verres
+      polyH([[s * 0.22, -0.32], [s * 0.34, -0.32], [s * 0.24, 0.12], [s * 0.16, 0.12]], rgba(col, 0.55));
+      polyH([[s * 0.42, -0.32], [s * 0.47, -0.32], [s * 0.37, 0.1], [s * 0.33, 0.1]], 'rgba(255,255,255,0.35)');
+    }
+    if (R.kick > 0.6) { const q = TH(-0.5, -0.28), L = 3 + 3 * R.kick; trait(g, [[q[0] - L, q[1]], [q[0] + L, q[1]]], '#ffffff', 0.7); trait(g, [[q[0], q[1] - L], [q[0], q[1] + L]], '#ffffff', 0.7); } // éclat sur le temps
+    const open = 0.1 + 0.12 * R.bang * (1 - fin) + 0.22 * fin; // gueule ouverte sur le temps, grande sur l'accord final
+    polyH([[-0.24, 0.42], [0.24, 0.42], [0.18, 0.46 + open], [0, 0.5 + open * 1.2], [-0.18, 0.46 + open]], '#5a1424');
+    polyH([[-0.1, 0.44 + open], [0.1, 0.44 + open], [0, 0.5 + open * 1.1]], '#e47c8a'); // langue
+    for (const s of [-1, 1]) polyH([[s * 0.2, 0.42], [s * 0.12, 0.42], [s * 0.16, 0.42 + 0.1 + open * 0.3]], '#ffffff'); // crocs
+    { const e = TH(0.9, -0.3); g.strokeStyle = '#ffd34e'; g.lineWidth = 0.9; g.beginPath(); g.arc(e[0], e[1] + 3, 2.2, 0, Math.PI * 2); g.stroke(); }
+
+    // guitare électrique, repère (s le long du manche, w en travers) ; elle suit le corps
+    const O = [118, 150 + dy], th = -0.42, ct = Math.cos(th), st = Math.sin(th);
+    const G = (s, w) => [O[0] + ct * s - st * w, O[1] + st * s + ct * w], GP = (pts) => pts.map((p) => G(p[0], p[1]));
+    const CORPS = [[28, -14], [22, -18], [14, -17], [8, -15], [2, -17], [-8, -21], [-18, -22], [-27, -19], [-33, -12], [-35, -4], [-35, 4], [-33, 12], [-27, 19], [-18, 22], [-8, 21], [2, 17], [8, 15], [14, 17], [22, 18], [28, 14], [24, 10], [18, 9], [16, 4], [16, -4], [18, -9], [24, -10]];
+    fillPts(g, GP(CORPS), '#6e0d18');
+    fillPts(g, GP(CORPS.map(([s, w]) => [-3 + (s + 3) * 0.9, w * 0.86])), '#c41e2c');
+    fillPts(g, GP(CORPS.map(([s, w]) => [-6 + (s + 6) * 0.62, -4 + (w + 4) * 0.55])), '#e2404a'); // flamme claire au centre
+    g.strokeStyle = '#f2e6cc'; g.lineWidth = 0.5; g.beginPath(); GP(CORPS).forEach((p, n) => (n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.stroke(); // filet
+    fillPts(g, GP([[15, -8], [10, -11], [-2, -12], [-12, -11], [-17, -6], [-16, 8], [-8, 12], [6, 11], [14, 7]]), '#ece6da'); // plaque nacrée
+    for (const [sP, ws] of [[8, 6.8], [-6, 6.8]]) { // micros, plots
+      fillPts(g, GP([[sP - 3, -ws], [sP + 3, -ws], [sP + 3, ws], [sP - 3, ws]]), '#121216');
+      for (let i = 0; i < 6; i++) disc(g, ...G(sP, -4.5 + i * 1.8), 0.45, '#b8bcc6');
+    }
+    fillPts(g, GP([[-17, -7.5], [-13, -7.5], [-13, 7.5], [-17, 7.5]]), '#c8ccd4'); // chevalet
+    for (let i = 0; i < 6; i++) disc(g, ...G(-14.6, -4.5 + i * 1.8), 0.5, '#f2f4f8');
+    for (const [sK, wK] of [[-22, 11], [-15, 14], [-27, 5], [-21, 17]]) { disc(g, ...G(sK, wK), 1.7, '#d4b04a'); disc(g, ...G(sK, wK), 0.6, '#5a4a1a'); } // boutons
+    { const a = G(21, -13), q = G(24, -15.5); trait(g, [a, q], '#e4e4ea', 0.7); disc(g, q[0], q[1], 0.7, '#f4f4f8'); } // sélecteur
+    // manche, frettes, repères, tête
+    const NUT = 118, sF = (k) => NUT - 170 * (1 - Math.pow(2, -k / 12));
+    fillPts(g, GP([[16, -4.4], [NUT, -3.6], [NUT, 3.6], [16, 4.4]]), '#d9b27a');
+    fillPts(g, GP([[16, -3.8], [NUT, -3.1], [NUT, 3.1], [16, 3.8]]), '#3a2418');
+    for (let k = 1; k <= 15; k++) { const s = sF(k), w = 3.1 + (NUT - s) * 0.007; trait(g, [G(s, -w), G(s, w)], '#c0c4cc', 0.5); }
+    for (const k of [3, 5, 7, 9, 15]) disc(g, ...G((sF(k) + sF(k - 1)) / 2, 0), 0.8, '#ece6da');
+    for (const w of [-1.6, 1.6]) disc(g, ...G((sF(12) + sF(11)) / 2, w), 0.8, '#ece6da');
+    fillPts(g, GP([[NUT, -3.6], [124, -5.4], [139, -6.2], [141, -2], [138, 4.8], [124, 4.6], [NUT, 3.6]]), '#141418'); // tête du manche
+    trait(g, [G(NUT, -3.4), G(NUT, 3.4)], '#f2ead6', 0.9); // sillet
+    for (const sM of [124.5, 129.5, 134.5]) for (const s of [-1, 1]) { const a = G(sM, s * 5.2), q = G(sM, s * 8.2); trait(g, [a, q], '#c8ccd4', 0.9); disc(g, q[0], q[1], 1.3, '#e8eaf0'); }
+    // cordes qui vibrent : enveloppe floue et corde à l'instant
+    const cur = SX.riffNote(u, bpm), e = cur.e, dt = e ? u - e.t : 9;
+    const amp = !e ? 0 : e.mute ? 0.9 * Math.exp(-dt * 30) : 2.4 * Math.exp(-dt * (e.dur > 0.5 ? 2.2 : 8));
+    for (let i = 0; i < 6; i++) {
+      const A = G(-14.6, -4.5 + i * 1.8), B = G(NUT, -2.6 + i * 1.04), M = lerp(A, B, 0.5), nx = -st, ny = ct, ai = amp * (i <= 2 ? 1 : 0.4);
+      if (ai > 0.25) { g.fillStyle = 'rgba(255,248,220,0.25)'; g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(M[0] + nx * 2 * ai, M[1] + ny * 2 * ai, B[0], B[1]); g.quadraticCurveTo(M[0] - nx * 2 * ai, M[1] - ny * 2 * ai, A[0], A[1]); g.fill(); }
+      const d = ai * Math.sin(u * 157 + i * 1.7);
+      g.strokeStyle = i <= 2 ? '#c9b48c' : '#e4e6ec'; g.lineWidth = 0.7 - i * 0.07; g.beginPath(); g.moveTo(A[0], A[1]); g.quadraticCurveTo(M[0] + nx * 2 * d, M[1] + ny * 2 * d, B[0], B[1]); g.stroke();
+    }
+
+    // main gauche sur le manche : se déplace de case en case, doigts en accord de puissance
+    const d1 = e ? doigte(e.f) : { fret: 5, corde: 0 }, d0 = cur.prev ? doigte(cur.prev.f) : d1, mv = ease(dt / 0.06);
+    const sH = ((sF(d0.fret) + sF(d0.fret - 1)) / 2) * (1 - mv) + ((sF(d1.fret) + sF(d1.fret - 1)) / 2) * mv;
+    const wC = (c, s) => (-4.5 + c * 1.8) + ((-2.6 + c * 1.04) - (-4.5 + c * 1.8)) * (s + 14.6) / (NUT + 14.6); // corde c à l'abscisse s
+    const shR = [x + 28, 102 + dy], palm = G(sH + 3, 8.5), elbowR = [x + 56, 134 + dy];
+    membre(g, shR, elbowR, 6.5, 5.5, '#1b1b21'); membre(g, elbowR, lerp(elbowR, palm, 0.78), 5.5, 4.6, '#1b1b21');
+    disc(g, ...lerp(elbowR, palm, 0.78), 4.8, '#2b2b33'); // poignet clouté
+    for (let k = 0; k < 3; k++) disc(g, ...lerp(lerp(elbowR, palm, 0.78), elbowR, 0.04 + k * 0.05), 0.7, '#e4e8ee');
+    fillPts(g, [...Array(12).keys()].map((k) => { const a = k * Math.PI / 6; return G(sH + 3 + 4.6 * Math.cos(a), 8.5 + 3.6 * Math.sin(a)); }), paw);
+    { const tb = G(sH + 5, -5.2); membre(g, G(sH + 5, -2), tb, 1.1, 1, paw); } // pouce au-dessus du manche
+    const pressed = e && !e.mute ? 0 : 0.8; // relâché pendant les notes étouffées
+    const caseS = (k) => (sF(k) + sF(k - 1)) / 2, FING = [[0, 0, 0], [1, 1, 1], [2, 1, 2], [3, 2, 2]]; // doigt, corde, case (relatives)
+    FING.forEach(([j, dc, df]) => {
+      const lift = j === 1 ? 2.0 + 1.2 * Math.sin(u * 23) : 0, c = Math.min(5, d1.corde + dc);
+      const sp = caseS(d0.fret + df) * (1 - mv) + caseS(d1.fret + df) * mv, tip = G(sp, wC(c, sp) - lift - pressed), base = G(sH + 6 - j * 3.2, 6);
+      const mid = G((sp + sH + 6 - j * 3.2) / 2, 3.4 - lift * 0.5);
+      membre(g, base, mid, 1.25, 1.15, paw); membre(g, mid, tip, 1.15, 1, paw); disc(g, tip[0], tip[1], 1, '#e8a0a8');
+    });
+
+    // main droite : médiator en va-et-vient sur les doubles croches, puis moulinet sur l'accord final
+    const wS = 8 * Math.sin(Math.PI * 4 * b), hit = G(3, wS), shL = [x - 28, 102 + dy], up = [x - 64, 30];
+    const pawR = fin > 0 ? (() => { const m = [hit[0] - 30, hit[1] - 50]; const k = fin, a = lerp(hit, m, k), c = lerp(m, up, k); return lerp(a, c, k); })() : hit;
+    const elbowL = [x - 56 - 6 * fin, 122 + dy - 30 * fin];
+    membre(g, shL, elbowL, 6.5, 5.6, '#1b1b21'); membre(g, elbowL, lerp(elbowL, pawR, 0.8), 5.6, 4.8, '#1b1b21');
+    disc(g, ...lerp(elbowL, pawR, 0.8), 5, '#2b2b33');
+    for (let k = 0; k < 3; k++) disc(g, ...lerp(lerp(elbowL, pawR, 0.8), elbowL, 0.04 + k * 0.05), 0.7, '#e4e8ee');
+    disc(g, pawR[0], pawR[1], 5, paw); disc(g, pawR[0] + 1.5, pawR[1] + 1.8, 1.6, '#e8a0a8'); // coussinets
+    for (const k of [-1, 0, 1]) disc(g, pawR[0] - 3.4 + k * 2.4, pawR[1] - 3.6 + Math.abs(k) * 0.6, 1.3, paw);
+    fillPts(g, [[pawR[0] + 2, pawR[1] - 1], [pawR[0] + 7, pawR[1] + 1], [pawR[0] + 3, pawR[1] + 4]], '#ffd34e'); // médiator
+
+    // notes qui jaillissent de la guitare à chaque note ouverte
+    riffNotes(bpm).forEach((ev, i) => {
+      const age = u - ev.t;
+      if (ev.mute || age < 0 || age > 1.3) return;
+      const s0 = G(6, -18), vx = -30 + 70 * hash(i + 3), vy = -60 - 30 * hash(i + 9);
+      const nx = s0[0] + vx * age + 6 * Math.sin(age * 7 + i), ny = s0[1] + vy * age + 10 * age * age;
+      g.save(); g.globalAlpha = 1 - Math.max(0, (age - 0.9) / 0.4);
+      noteVolante(g, nx, ny, Math.min(1, age / 0.12) * (1.4 + 0.6 * hash(i + 5)), 0.4 * Math.sin(age * 5 + i), BEAMS[i % 4], hash(i + 1) > 0.55);
+      g.restore();
+    });
+    if (fin > 0) etincelles(g, ...G(0, -10), u - FIN * 60 / bpm, 40, 91, 0, 160, 0.7); // gerbe de l'accord final
+    fumee(g, u + 7, 178, 5, 0.07, col);
+    for (const bu of bulles) { const d = DANSEURS.find((q) => q.who === bu.who); if (d) SX.bulle(g, bu.texte, Math.min(d.x, 262), 70, d.x, d.y - d.r - 6, bu.n); }
+    // stroboscope sur chaque temps (à la croche sur l'avant-dernière mesure), éclair blanc à la coupe
+    const strobe = b >= 8 && b < FIN ? Math.exp(-fract(b * 2) * 9) : R.kick ** 1.5;
+    g.fillStyle = `rgba(255,255,255,${(0.2 * strobe + (u < 0.1 ? 0.6 * (1 - u / 0.1) : 0)).toFixed(3)})`; g.fillRect(0, 0, SX.W, SX.H);
+  };
+
   const CAM = P.camera([0, 1.05, 4.4], [0, 0.95, 0], 50);
   SX.RESULTAT_CAM = CAM;
   let SIX = null;
@@ -260,7 +501,7 @@
     }
     if (o.extra) o.extra(g, t, CAM);
     TETES.forEach((h, i) => head(g, h, i, o.humeur(i), t));
-    for (const b of SX.resultatBulles(o.id, t)) { // un animal parle : bulle au-dessus de sa tête, côté Sixtine
+    if (o.bulles !== false) for (const b of SX.resultatBulles(o.id, t)) { // un animal parle (o.bulles === false : le plan les dessine lui-même) : bulle au-dessus de sa tête, côté Sixtine
       const h = TETES[b.tete], bx = h.x + Math.sign(SX.W / 2 - h.x) * 40, by = Math.min(h.y - 30, SX.H - 40);
       SX.bulle(g, b.texte(), bx, by, h.x + Math.sign(SX.W / 2 - h.x) * 4, h.y - h.r - 2, Math.floor((t - b.de) * 30));
     }
