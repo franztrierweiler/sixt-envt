@@ -763,3 +763,11 @@ test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue
     for (const k of ['bienvenue32', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
   } finally { SX.bulle = vraie; }
 });
+
+test('cours de maths : le tableau est rempli de matrices et de calculs d\'endomorphismes', () => {
+  const texts = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  SX.coursAuTableau(g, (u, v) => [u, v, 1]);
+  const all = texts.join(' | ');
+  for (const s of ['P⁻¹ A P = D =', 'Ker u ⊕ Im u', 'χA(X)', 'Sp(A)']) assert.ok(all.includes(s), s);
+  assert.ok(texts.length >= 40, `${texts.length} écritures`);
+});
