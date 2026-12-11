@@ -100,3 +100,10 @@ test('arbre 3D : tronc, charpentières, houppier en touffes de trois verts, lég
   assert.ok(cols.size >= 4, [...cols].join(' '));
   assert.ok(a.faces.length >= 60 && a.faces.length <= 130, `faces : ${a.faces.length}`);
 });
+
+test('marche de Sixtine : le genou se plie quand la jambe revient vers l\'avant', () => {
+  const minY = (walk) => { const m = M.sixtine({ walk }); return m; };
+  const straight = M.sixtine({}), bent = minY(Math.PI); // cos(π) = −1 : la jambe droite oscille vers l'avant
+  const shoe = (m) => m.faces.filter((f) => f.c === '#ffffff').flatMap((f) => f.i.map((k) => m.verts[k][1]));
+  assert.ok(Math.max(...shoe(bent)) > Math.max(...shoe(straight)) + 0.08, 'un pied se lève, genou plié');
+});

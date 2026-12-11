@@ -31,14 +31,19 @@ globalThis.SX = globalThis.SX || {};
     const C = OUTFITS[o.outfit || 'chemise'], parts = [];
     const conf = o.conf === undefined ? 1 : o.conf, bow = 0.35 * (1 - conf); // prise de confiance : tête basse et petits pas quand conf → 0
     const sw = o.walk !== undefined ? Math.sin(o.walk) * 0.5 * (0.5 + 0.5 * conf) : 0, dy = o.sit ? -0.42 : 0;
-    const up = (m) => P.transform(m, { t: [0, dy, 0] });
+    let bob = 0; const up = (m) => P.transform(m, { t: [0, dy + bob, 0] });
+    // Marche : la cuisse pivote à la hanche ; le genou se plie quand la jambe revient vers l'avant (phase d'oscillation)
+    // et un peu à l'appui ; le corps monte et descend légèrement à chaque pas.
+    const walking = o.walk !== undefined && !o.sit && o.pedal === undefined, amp = 0.5 + 0.5 * conf;
+    const flex = (side) => (walking ? amp * (1.0 * Math.max(0, -side * Math.cos(o.walk)) + 0.12) : 0);
+    bob = walking ? -0.025 * amp * Math.abs(Math.cos(o.walk)) : 0;
     for (const side of [-1, 1]) { // jambes : jean large, baskets
       const lx = side * 0.085;
-      const leg = P.merge(
-        ecyl(lx, 0, 0.075, 0.085, 0.42, 0.86, C.pant), ecyl(lx, 0, 0.085, 0.075, 0.06, 0.43, C.pant),
-        P.box([lx - 0.05, 0, -0.06], [lx + 0.05, 0.07, 0.12], C.shoe));
+      const thigh = ecyl(lx, 0, 0.075, 0.085, 0.42, 0.86, C.pant);
+      const shin = P.merge(ecyl(lx, 0, 0.085, 0.075, 0.06, 0.43, C.pant), P.box([lx - 0.05, 0, -0.06], [lx + 0.05, 0.07, 0.12], C.shoe));
+      const leg = P.merge(thigh, walking ? P.transform(shin, { rx: flex(side), pivot: [0, 0.43, 0] }) : shin);
       const rx = o.sit ? -1.5 : o.pedal !== undefined ? -1.1 + Math.sin(o.pedal + (side > 0 ? 0 : Math.PI)) * 0.4 : sw * side;
-      parts.push(P.transform(leg, { rx, pivot: [0, 0.86, 0], t: [0, dy, 0] }));
+      parts.push(P.transform(leg, { rx, pivot: [0, 0.86, 0], t: [0, dy + bob, 0] }));
     }
     parts.push(up(ecyl(0, 0, 0.16, 0.15, 0.84, 0.98, C.pant, 1.05, 0.7))); // bassin
     parts.push(up(ecyl(0, 0, 0.14, 0.18, 0.98, 1.32, C.top, 1.05, 0.62))); // buste
@@ -46,9 +51,9 @@ globalThis.SX = globalThis.SX || {};
     const bete = o.beast === true ? 0.4 : o.beast || 0; // bête à concours, de plus en plus : bandeau, rubans, poignets dorés
     for (const side of [-1, 1]) { // bras et mains
       const ax = side * 0.2, glove = side > 0 && C.glove;
-      const arm = P.merge(
-        ecyl(ax, 0, 0.045, 0.05, 1.1, 1.38, C.top), ecyl(ax, 0, 0.038, 0.045, 0.86, 1.1, C.top),
-        ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6), ...(bete >= 0.9 ? [ecyl(ax, 0, 0.05, 0.05, 0.88, 0.95, '#ffd34e')] : []));
+      const avant = P.merge(ecyl(ax, 0, 0.038, 0.045, 0.86, 1.1, C.top), ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6), ...(bete >= 0.9 ? [ecyl(ax, 0, 0.05, 0.05, 0.88, 0.95, '#ffd34e')] : []));
+      const coude = walking ? -0.25 - 0.25 * Math.max(0, side * Math.sin(o.walk)) : 0; // le coude se plie, surtout quand le bras va vers l'avant
+      const arm = P.merge(ecyl(ax, 0, 0.045, 0.05, 1.1, 1.38, C.top), coude ? P.transform(avant, { rx: coude, pivot: [0, 1.1, 0] }) : avant);
       const rx = o.holdShirt ? -1.0 : o.pedal !== undefined ? -1.1 : o.sit ? -0.9 : -sw * side * 1.2;
       parts.push(up(P.transform(arm, { rx, pivot: [side * 0.19, 1.36, 0] })));
     }
