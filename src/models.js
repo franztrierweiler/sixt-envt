@@ -333,5 +333,44 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow };
+  // Immeuble parisien vu d'en haut, pour le survol des toits (façade sur la rue en z = d, murs mitoyens) :
+  // 4 ou 5 étages, corniche, balcons filants (2e et 5e), et un comble de forme variée — mansarde en zinc à lucarnes
+  // (le plus fréquent), pavillon en pyramide, attique en retrait, ou mansarde coiffée d'un dôme d'angle à lanternon —,
+  // souches de cheminée en brique à mitrons. Les fenêtres de façade sont dessinées en 2D par la scène (repère rendu).
+  function toitParisien(w, d, o = {}) {
+    const seed = o.seed || 0, lit = o.lit || 0, r = (k) => SX.hash(seed * 9.13 + k * 1.7);
+    const STONE = '#e4d9c3', ZINC = '#7f8b98', ZINC_T = '#6d7885', BRICK = '#b07a5e', MITRON = '#c8673d', DARK = '#3d4650', LIT = '#ffcf7a';
+    const u = r(1), kind = u < 0.55 ? 'mansarde' : u < 0.75 ? 'pavillon' : u < 0.9 ? 'attique' : 'dome';
+    const floors = r(2) < 0.7 ? 5 : 4, H = 4.2 + floors * 3.1, bays = Math.max(2, Math.min(6, Math.floor(w / 2.2)));
+    const q = (pts, c, e) => ({ verts: pts, faces: [{ i: pts.map((_, k) => k), c, e }] });
+    const parts = [P.box([0, 0, 0], [w, H, d], STONE), P.box([-0.2, H - 0.35, -0.1], [w + 0.2, H, d + 0.35], '#d6caaf')];
+    for (const fl of [2, floors]) { const y = 4.2 + (fl - 1) * 3.1; parts.push(q([[0, y, d], [w, y, d], [w, y, d + 0.45], [0, y, d + 0.45]], '#cfc3ab'), q([[0, y, d + 0.42], [w, y, d + 0.42], [w, y + 0.9, d + 0.42], [0, y + 0.9, d + 0.42]], '#24262a')); }
+    const frustum = (ins, Y, cBase, cTop) => ({ verts: [[0, H, 0], [w, H, 0], [w, H, d], [0, H, d], [ins, Y, ins], [w - ins, Y, ins], [w - ins, Y, d - ins], [ins, Y, d - ins], [w / 2, H + 0.5, d / 2]],
+      faces: [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7]].map((i) => ({ i, c: cBase, ci: 8 })).concat([{ i: [4, 5, 6, 7], c: cTop, ci: 8 }]) });
+    let roofY = H + 3.2, slopeZ = (y) => d - (y - H) * 0.32; // profondeur de la pente avant à la hauteur y
+    if (kind === 'pavillon') { const ins = Math.min(w, d) / 2 - 0.6; parts.push(frustum(ins, H + 5, ZINC, ZINC_T)); roofY = H + 5; slopeZ = (y) => d - (y - H) * ins / 5; }
+    else if (kind === 'attique') { parts.push(P.box([0.9, H, 0.9], [w - 0.9, H + 2.9, d - 0.9], STONE), P.box([0.7, H + 2.9, 0.7], [w - 0.7, H + 3.1, d - 0.7], ZINC_T)); roofY = H + 3.1; }
+    else parts.push(frustum(1.1, H + 3.2, ZINC, ZINC_T));
+    // lucarnes à fronton (ou fenêtres de l'attique)
+    const nl = Math.max(1, Math.min(kind === 'dome' ? 2 : 3, Math.floor(w / 3.4)));
+    for (let k = 0; k < nl; k++) {
+      const c = (k + 0.5) * w / nl, on = r(10 + k) < lit, win = on ? LIT : DARK;
+      if (kind === 'attique') { parts.push(q([[c - 0.4, H + 0.6, d - 0.88], [c + 0.4, H + 0.6, d - 0.88], [c + 0.4, H + 2.2, d - 0.88], [c - 0.4, H + 2.2, d - 0.88]], win, on)); continue; }
+      const z = slopeZ(H + 1.0);
+      parts.push(P.prism([[c - 0.5, H + 0.2], [c + 0.5, H + 0.2], [c + 0.5, H + 1.8], [c + 0.62, H + 1.8], [c, H + 2.4], [c - 0.62, H + 1.8], [c - 0.5, H + 1.8]], z - 0.6, z + 0.25, STONE)); // lucarne à fronton
+      parts.push(q([[c - 0.32, H + 0.4, z + 0.27], [c + 0.32, H + 0.4, z + 0.27], [c + 0.32, H + 1.55, z + 0.27], [c - 0.32, H + 1.55, z + 0.27]], win, on));
+    }
+    // dôme d'angle à lanternon
+    if (kind === 'dome') { const cx = w - 2.2, cz = d - 2.2; parts.push(P.cyl(cx, cz, 1.9, 1.9, H, H + 1.2, STONE, 6), ell([cx, H + 1.2, cz], 1.9, 2.4, 1.9, '#5a6470', 6), P.cyl(cx, cz, 0.35, 0.3, H + 3.5, H + 4.3, '#d6caaf', 4)); }
+    // souches de cheminée en brique, mitrons en terre cuite
+    const ns = kind === 'dome' || r(3) < 0.35 ? 0 : r(3) < 0.85 || nl > 2 ? 1 : 2;
+    for (let k = 0; k < ns; k++) {
+      const x = w * (0.2 + 0.6 * r(20 + k)), z = d * 0.5, n = 2 + Math.floor(r(30 + k) * 2), half = n * 0.22;
+      parts.push(P.box([x - half, roofY - 0.4, z - 0.32], [x + half, roofY + 1.22, z + 0.32], BRICK));
+      for (let m = 0; m < n; m++) parts.push(P.cyl(x - half + 0.22 + m * 0.44, z, 0.11, 0.09, roofY + 1.22, roofY + 1.6, MITRON, 4));
+    }
+    return { kind, mesh: P.merge(...parts), H, floors, bays, lit };
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);

@@ -360,3 +360,15 @@ test('JANSON DE SAILLY est écrit au-dessus de la porte du lycée', () => {
   SX.scenes.find((s) => s.id === 'janson').draw(g, 16.5, api);
   assert.ok(texts.includes('JANSON DE SAILLY'), texts.join('|'));
 });
+
+test('toits en 3D : survol d\'îlots haussmanniens détaillés (zinc, lucarnes, mitrons, fenêtres allumées)', () => {
+  const kinds = new Set(), colors = new Set();
+  for (let s = 0; s < 40; s++) { const b = SX.M.toitParisien(10 + (s % 5) * 2, 12, { seed: s, lit: 0.3 }); kinds.add(b.kind); b.mesh.faces.forEach((f) => colors.add(f.c)); assert.ok(b.mesh.faces.length <= 90, `${b.kind} : ${b.mesh.faces.length} faces`); }
+  for (const k of ['mansarde', 'pavillon', 'attique', 'dome']) assert.ok(kinds.has(k), k);
+  for (const c of ['#7f8b98', '#c8673d', '#ffcf7a']) assert.ok(colors.has(c), `couleur ${c} (zinc, mitron, fenêtre allumée)`);
+  const toits = SX.scenes.find((sc) => sc.id === 'toits');
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+  SX.facesDrawn = 0; toits.draw(g, 1.5, api);
+  assert.ok(SX.facesDrawn >= 600, `faces 3D dessinées : ${SX.facesDrawn}`);
+});

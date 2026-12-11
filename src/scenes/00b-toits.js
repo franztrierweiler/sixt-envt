@@ -162,6 +162,50 @@
     if (Math.floor(t * 2) % 2 === 0) { g.fillStyle = '#ffd27a'; g.fillRect(x - 0.6, Y(1) - 1, 1.2, 1.2); } // feu du sommet
   }
 
+  // --- Survol en 3D : îlots haussmanniens au premier plan, à 15 m au-dessus des toits ; au loin, les plans 2D dans la brume.
+  const P = SX.P3, M = SX.M, ROW = 26, DEPTH = 12; // un îlot tous les 26 m (12 m d'immeubles, 14 m de rue)
+  const rows = new Map();
+  function row(k) { // immeubles de l'îlot k, façades sur la rue en z = -k * ROW (mis en cache)
+    if (rows.has(k)) return rows.get(k);
+    const list = [], z0 = -k * ROW - DEPTH;
+    let x = -95 + SX.hash(k * 7.7) * 10, i = 0;
+    while (x < 95) {
+      const w = 8 + Math.floor(SX.hash(k * 31.3 + i * 2.9) * 5) * 2, seed = k * 100 + i;
+      const b = M.toitParisien(w, DEPTH, { seed, lit: 0.18 });
+      list.push({ x, w, b, mesh: P.transform(b.mesh, { t: [x, 0, z0] }), seed });
+      x += w; i++;
+      if (SX.hash(k * 13.1 + i * 5.3) < 0.14) x += 12; // rue transversale
+    }
+    const street = P.box([-95, -0.1, -k * ROW], [95, 0, -k * ROW + ROW - DEPTH], '#2b2f36');
+    rows.set(k, { list, street }); return rows.get(k);
+  }
+  // Fenêtres de façade, dessinées en 2D par projection des coins (rangées, travées ; certaines encore allumées).
+  function windows(g, it, z, cam, fogK) {
+    const b = it.b, corner = (u, v) => P.project([it.x + u, v, z + 0.02], cam);
+    for (let fl = 0; fl < b.floors; fl++) for (let j = 0; j < b.bays; j++) {
+      const u0 = (j + 0.28) * it.w / b.bays, u1 = (j + 0.72) * it.w / b.bays, v0 = 4.6 + fl * 3.1, v1 = v0 + 1.9;
+      const pts = [corner(u0, v0), corner(u1, v0), corner(u1, v1), corner(u0, v1)];
+      if (pts.some((q) => !q)) return;
+      const on = SX.hash(it.seed * 3.7 + fl * 11 + j) < 0.16;
+      g.fillStyle = on ? mix('#ffcf7a', BRUME, fogK * 0.6) : mix('#3a4048', BRUME, fogK);
+      g.beginPath(); pts.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+    }
+  }
+  const FOG = 150, LIGHT = { light: [-0.5, 0.75, 0.45], ambient: 0.5, fog: BRUME, fogFar: FOG };
+  function ville(g, t) {
+    const dive = ease((t - 3) / 1), cz = 40 - t * 9, cy = 38 - 10 * dive;
+    const cam = P.camera([0, cy, cz], [0, cy - 7.6 - 60 * dive, cz - 100], 50); // horizon vers y = 64, plongée à la fin
+    const k0 = Math.max(0, Math.ceil((cz - 30) / ROW) - 1), k1 = Math.floor((cz - 0) / ROW) + 6;
+    for (let k = k0 + 5; k >= k0; k--) { // du plus lointain au plus proche
+      if (-k * ROW > cz - 8) continue;
+      const R = row(k), zf = -k * ROW, dist = cz - zf, fogK = Math.min(1, dist / FOG);
+      P.render(g, [R.street], cam, LIGHT);
+      const items = R.list.filter((it) => Math.abs(it.x + it.w / 2) < dist * 0.62 + 20).sort((a, b) => Math.abs(b.x + b.w / 2) - Math.abs(a.x + a.w / 2));
+      for (const it of items) { P.render(g, [it.mesh], cam, LIGHT); windows(g, it, zf, cam, fogK); }
+    }
+    return k1;
+  }
+
   SX.defineScene({
     id: 'toits', order: 0.5, duration: 4,
     draw(g, t, api) {
@@ -169,11 +213,12 @@
       if (sky) { sky.addColorStop(0, '#3b4350'); sky.addColorStop(1, BRUME); g.fillStyle = sky; } else g.fillStyle = '#5b626c';
       g.fillRect(0, 0, SX.W, SX.H);
       const dive = ease((t - 3) / 1); // plongée vers la rue à la fin
-      SX.toitsCouches().forEach((c, k) => {
+      SX.toitsCouches().slice(0, 4).forEach((c, k) => { // au loin : les plans 2D, de plus en plus noyés dans la brume
         couche(g, c, t * 9 * c.s + 40 * c.s, -10 * (1 - c.near) * dive - 40 * dive);
         if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 4, 74, mix('#2a303b', BRUME, 0.42), t); // la brume voile la tour
         g.fillStyle = 'rgba(138,144,153,0.10)'; g.fillRect(0, 0, SX.W, SX.H); // voile de brume entre les plans
       });
+      ville(g, t); // au premier plan : la ville en 3D
       SX.rain(g, t, 110);
       g.fillStyle = 'rgba(20,28,40,0.2)'; g.fillRect(0, 0, SX.W, SX.H);
       SX.fade(g, t, this.duration);
