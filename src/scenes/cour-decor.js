@@ -19,6 +19,12 @@
     return [x, top + (bot - top) * v];
   };
   const ROWS = [[0.12, 0.34], [0.42, 0.63], [0.7, 1]]; // 2e étage, 1er étage, rez-de-chaussée (portes-fenêtres)
+  // Perspective des ailes : u est linéaire à l'écran, pas en profondeur. Une position d (0 au fond, 1 devant, en
+  // fraction de la longueur réelle de l'aile) donne u = U(d) : les fenêtres, également espacées sur le mur, s'écartent
+  // et s'élargissent en approchant (le devant de l'aile est deux fois plus proche que le fond).
+  const RAPPORT = 2.0, U = (d) => (1 / (1 - d * (1 - 1 / RAPPORT)) - 1) / (RAPPORT - 1);
+  const TRAVEES = [0.12, 0.33, 0.54, 0.75, 0.93].slice(0, 4), DEMI = 0.06; // centres et demi-largeur des fenêtres, en d
+  SX.courU = U;
 
   // Toutes les fenêtres, chacune un rectangle [x, y, w, h, arcade].
   const WINDOWS = (() => {
@@ -29,10 +35,10 @@
     }
     // ailes : chaque fenêtre est un quadrilatère pris dans le plan de l'aile (q : haut-fond, haut-avant, bas-avant,
     // bas-fond), ses bords haut et bas fuient vers le point de fuite ; [x, y, w, h] en donne l'encombrement.
-    for (const sd of [-1, 1]) for (const u of [0.14, 0.37, 0.6, 0.83]) for (const [r, [v0, v1]] of ROWS.entries()) {
-      const du = 0.032 + 0.045 * u, q = [wing(sd, u - du, v0), wing(sd, u + du, v0), wing(sd, u + du, v1), wing(sd, u - du, v1)];
+    for (const sd of [-1, 1]) for (const d of TRAVEES) for (const [r, [v0, v1]] of ROWS.entries()) {
+      const ua = U(d - DEMI), ub = U(d + DEMI), q = [wing(sd, ua, v0), wing(sd, ub, v0), wing(sd, ub, v1), wing(sd, ua, v1)];
       const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), win = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), r === 2];
-      win.q = q; win.wing = { sd, u, du, v0, v1 }; out.push(win);
+      win.q = q; win.wing = { sd, ua, ub, u: U(d), v0, v1 }; out.push(win);
     }
     return out;
   })();
@@ -58,28 +64,35 @@
   // Fenêtre d'une aile, tout entière dans le plan de l'aile : encadrement, verre (ou lumière), imposte cintrée au
   // rez-de-chaussée, dormants, meneau et petits bois, appui, jardinière ; chaque point passe par wing().
   function wingWindow(g, win, lit, c) {
-    const { sd, u, du, v0, v1 } = win.wing, arc = win[4];
+    const { sd, ua, ub, u, v0, v1 } = win.wing, arc = win[4];
     const P = (uu, vv) => wing(sd, uu, vv), H = (uu) => GROUND - TOP + 92 * uu; // hauteur de l'aile en pixels à uu
-    const quad = (ua, ub, va, vb, col) => poly(g, [P(ua, va), P(ub, va), P(ub, vb), P(ua, vb)], col);
-    const line = (ua, va, ub, vb, col, lw) => { const a = P(ua, va), b = P(ub, vb); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
-    const e = 1.2 / H(u), eu = 0.012; // marge de l'encadrement
-    const arcPts = (r) => { const dv = 78 * r / H(u); return [...Array(9).keys()].map((k) => P(u - r * Math.cos(k * Math.PI / 8), v0 - dv * Math.sin(k * Math.PI / 8))); };
-    quad(u - du - eu, u + du + eu, v0 - e, v1 + e * 0.5, c.stoneL);
-    if (arc) poly(g, arcPts(du + eu), c.stoneL);
+    const quad = (u0, u1, va, vb, col) => poly(g, [P(u0, va), P(u1, va), P(u1, vb), P(u0, vb)], col);
+    const line = (u0, va, u1, vb, col, lw) => { const a = P(u0, va), b = P(u1, vb); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+    const e = 1.2 / H(u), eu = (ub - ua) * 0.14, um = (ua + ub) / 2; // marge de l'encadrement
+    const at = (k, x0 = ua, x1 = ub) => x0 + (x1 - x0) * k; // fraction de la largeur, dans le plan de l'aile
+    const arcPts = (x0, x1) => { const dv = 78 * (x1 - x0) / 2 / H(u); return [...Array(9).keys()].map((k) => P(at(0.5 - 0.5 * Math.cos(k * Math.PI / 8), x0, x1), v0 - dv * Math.sin(k * Math.PI / 8))); };
+    quad(ua - eu, ub + eu, v0 - e, v1 + e * 0.5, c.stoneL);
+    if (arc) poly(g, arcPts(ua - eu, ub + eu), c.stoneL);
+    else if (v0 > 0.38) { // 1er étage : fronton, triangulaire ou cintré en alternance
+      const top = v0 - 4.5 / H(u), mid = v0 - 1.6 / H(u);
+      poly(g, (win.wing.u * 10 | 0) % 2 ? [P(ua - eu * 1.5, mid), P(ub + eu * 1.5, mid), P(um, top)] : [P(ua - eu * 1.5, mid), P(at(0.2, ua - eu, ub + eu), top + 0.6 / H(u)), P(at(0.5, ua - eu, ub + eu), top), P(at(0.8, ua - eu, ub + eu), top + 0.6 / H(u)), P(ub + eu * 1.5, mid)], c.stoneL);
+      quad(ua - eu * 1.5, ub + eu * 1.5, mid, v0 - e, c.stoneD);
+    } else poly(g, [P(um - (ub - ua) * 0.12, v0 - e), P(um + (ub - ua) * 0.12, v0 - e), P(um + (ub - ua) * 0.08, v0 - 2.2 / H(u)), P(um - (ub - ua) * 0.08, v0 - 2.2 / H(u))], c.stoneD); // clé
     poly(g, win.q, lit ? LIT : c.glass);
     const lw = 0.25 + 0.35 * u;
     if (arc) {
-      poly(g, arcPts(du), lit ? mix(LIT, '#ffffff', 0.15) : c.glass);
-      for (let k = 1; k < 4; k++) { const a = k * Math.PI / 4, dv = 78 * du / H(u); line(u, v0, u - du * Math.cos(a), v0 - dv * Math.sin(a), c.frame, lw); }
-      line(u - du, v0, u + du, v0, c.frame, lw);
+      poly(g, arcPts(ua, ub), lit ? mix(LIT, '#ffffff', 0.15) : c.glass);
+      for (let k = 1; k < 4; k++) { const a = k * Math.PI / 4, dv = 78 * (ub - ua) / 2 / H(u); line(um, v0, at(0.5 - 0.5 * Math.cos(a)), v0 - dv * Math.sin(a), c.frame, lw); }
+      line(ua, v0, ub, v0, c.frame, lw);
     }
-    line(u - du, v0, u - du, v1, c.frame, lw); line(u + du, v0, u + du, v1, c.frame, lw); line(u, v0, u, v1, c.frame, lw * 1.4); // dormants, meneau
+    line(ua, v0, ua, v1, c.frame, lw); line(ub, v0, ub, v1, c.frame, lw); line(um, v0, um, v1, c.frame, lw * 1.4); // dormants, meneau
     const n = arc ? 4 : 3;
-    for (let k = 1; k < n; k++) { const v = v0 + (v1 - v0) * k / n; line(u - du, v, u + du, v, c.frame, lw); } // petits bois
-    quad(u - du - eu, u + du + eu, v1, v1 + 1.1 / H(u), c.stoneL); // appui
-    if (!arc && v0 > 0.38 && c.s > 1.7) { // jardinière de géraniums au 1er étage
-      quad(u - du, u + du, v1 - 2 / H(u), v1, '#3e6a34');
-      for (let k = 0; k < 4; k++) { const p = P(u - du + 2 * du * (k + 0.5) / 4, v1 - 2.4 / H(u)); circ(g, p[0], p[1], 0.6 + u * 0.7, '#d2342e'); }
+    for (let k = 1; k < n; k++) { const v = v0 + (v1 - v0) * k / n; line(ua, v, ub, v, c.frame, lw); } // petits bois
+    quad(ua - eu, ub + eu, v1, v1 + 1.1 / H(u), c.stoneL); // appui
+    if (!arc && v0 > 0.38) { // 1er étage : balconnet en fer forgé, jardinière de géraniums à la belle saison
+      for (let k = 0; k <= 6; k++) line(at(k / 6), v1 - 3 / H(u), at(k / 6), v1, c.iron, lw * 0.8);
+      line(ua, v1 - 3 / H(u), ub, v1 - 3 / H(u), c.iron, lw * 1.2);
+      if (c.s > 1.7) { quad(ua, ub, v1 - 2 / H(u), v1, '#3e6a34'); for (let k = 0; k < 4; k++) { const p = P(at((k + 0.5) / 4), v1 - 2.4 / H(u)); circ(g, p[0], p[1], 0.6 + u * 0.7, '#d2342e'); } }
     }
   }
 
@@ -115,6 +128,20 @@
     if (flowers) on.forEach(([tx, ty], i) => { for (let k = 0; k < 2; k++) circ(g, tx + (R(i * 13 + k) - 0.5) * r * 1.4, ty + (R(i * 17 + k) - 0.5) * r, 0.7, dk(flowers)); });
   };
 
+  // Feuilles d'automne à l'instant t (fall : 0 → 1, part de l'automne) : chacune part du houppier d'un arbre, tombe en
+  // oscillant et en tournant (a), puis reste au sol ; leur nombre suit fall.
+  const FEUILLES = ['#c0662a', '#d9a03a', '#a8452e', '#e0b64a', '#8a5a2a'];
+  SX.courFeuilles = (t, fall) => {
+    const out = [], n = Math.round(110 * fall), sources = [[BX0 - 6, 70], [BX1 + 8, 66], [64, 104], [256, 104]];
+    for (let k = 0; k < n; k++) {
+      const r = (j) => SX.hash(k * 7.13 + j * 1.91), [sx, sy] = sources[k % 4], dur = 3 + 2 * r(1), u = ((t + r(2) * dur) % dur) / dur;
+      const sol = 118 + r(3) * 58, x = sx + (r(4) - 0.5) * 50 + Math.sin(t * 2.2 + k) * 7 + u * 18 * (r(5) - 0.3), y = sy + (r(6) - 0.5) * 16 + (sol - sy) * u;
+      out.push({ x, y, a: t * (3 + 4 * r(7)) + k, s: 0.8 + 0.6 * r(8) + 0.5 * (y - 60) / 120, c: FEUILLES[k % FEUILLES.length] });
+      if (k % 3 === 0) out.push({ x: sx + (r(9) - 0.5) * 90, y: 120 + r(10) * 56, a: r(11) * 6, s: 1 + r(12), c: FEUILLES[(k + 2) % FEUILLES.length] }); // au sol
+    }
+    return out;
+  };
+
   SX.cour = function (g, t, o = {}) {
     const s = ((o.season || 0) % 4 + 4) % 4, night = o.night || 0, lit = o.litWindows || 0;
     const winter = Math.max(0, 1 - Math.abs(s - 1.4) * 1.6); // neige surtout en hiver
@@ -132,8 +159,8 @@
     for (const sd of [-1, 1]) {
       const a = wing(sd, 0, 0), b = wing(sd, 1, 0);
       poly(g, [a, [a[0], a[1] - 16], [b[0], b[1] - 30], b], mix(slate, '#000000', 0.12));
-      for (const u of [0.14, 0.37, 0.6, 0.83]) { // lucarnes des ailes
-        const [x, y] = wing(sd, u, 0), w = 4 + 6 * u, h = 7 + 9 * u;
+      for (const d of TRAVEES) { // lucarnes des ailes, au droit des fenêtres
+        const u = U(d), [x, y] = wing(sd, u, 0), w = 4 + 6 * u, h = 7 + 9 * u;
         rect(g, x - w / 2, y - h, w, h, stoneL); poly(g, [[x - w / 2 - 1, y - h], [x + w / 2 + 1, y - h], [x, y - h - w * 0.45]], stone);
         rect(g, x - w / 4, y - h * 0.8, w / 2, h * 0.6, glass); rect(g, x - 0.25, y - h * 0.8, 0.5, h * 0.6, frame);
       }
@@ -162,12 +189,20 @@
       rect(g, sd < 0 ? x : x - w, y, w, (y2 - y) * 0.9, Math.round(v / 0.07) % 2 ? brick : stoneL);
     }
     for (const x of [BX0 + 36, BX1 - 38]) rect(g, x, TOP + 2, 1, GROUND - TOP - 4, N('#8a8270')); // descentes d'eau
+    // pilastres entre les travées (chapiteau, base), fronton central à horloge au-dessus de la corniche
+    for (let b = 0; b <= 8; b++) {
+      const x = BX0 + 1.5 + b * 18.6 - (b === 8 ? 3 : 0);
+      if (b > 0 && b < 8) { rect(g, x, TOP + 3, 2.2, GROUND - TOP - 6, stoneL); rect(g, x - 0.5, TOP + 2.2, 3.2, 1.4, stoneL); rect(g, x - 0.4, GROUND - 4, 3, 1.2, stoneD); rect(g, x + 1.6, TOP + 3, 0.6, GROUND - TOP - 7, joint); }
+    }
+    const cx = (BX0 + BX1) / 2;
+    poly(g, [[cx - 24, TOP - 1], [cx + 24, TOP - 1], [cx, TOP - 14]], stoneL); poly(g, [[cx - 20, TOP - 2], [cx + 20, TOP - 2], [cx, TOP - 12]], stoneD);
+    circ(g, cx, TOP - 6, 3.6, stoneL); circ(g, cx, TOP - 6, 2.8, N('#f4efe2')); g.strokeStyle = '#2a2a2a'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(cx, TOP - 6); g.lineTo(cx, TOP - 8.2); g.moveTo(cx, TOP - 6); g.lineTo(cx + 1.6, TOP - 5.4); g.stroke();
     // --- fenêtres : encadrement, verre (ou lumière), menuiseries blanches ---
     const nLit = Math.round(WINDOWS.length * lit), on = new Set(ORDER.slice(0, nLit));
     if (o.sixtine !== undefined) on.add(o.sixtine);
     WINDOWS.forEach((win, i) => {
       const [x, y, w, h, arc] = win;
-      if (win.q) return wingWindow(g, win, on.has(i), { stoneL, glass, frame, s });
+      if (win.q) return wingWindow(g, win, on.has(i), { stoneL, stoneD, glass, frame, s, iron: N('#23262b', 0.4) });
       rect(g, x - 1, y - 1, w + 2, h + 1.5, stoneL); // encadrement de pierre
       if (arc) { poly(g, [...Array(9).keys()].map((k) => [x + w / 2 - (w / 2 + 1) * Math.cos(k * Math.PI / 8), y - (w / 2 + 1) * Math.sin(k * Math.PI / 8)]), stoneL); }
       rect(g, x, y, w, h, on.has(i) ? LIT : glass);
@@ -180,7 +215,14 @@
       rect(g, x, y, 0.4, h, frame); rect(g, x + w - 0.4, y, 0.4, h, frame); rect(g, x + w / 2 - 0.3, y, 0.6, h, frame); // dormants, meneau
       for (let k = 1; k < (arc ? 4 : 3); k++) rect(g, x, y + h * k / (arc ? 4 : 3), w, 0.35, frame); // petits bois
       rect(g, x - 1, y + h, w + 2, 0.9, stoneL); // appui
-      if (!arc && WINDOWS[i][1] > TOP + (GROUND - TOP) * 0.38 && s > 1.7) { // jardinières de géraniums au 1er étage, belle saison
+      const premier = !arc && y > TOP + (GROUND - TOP) * 0.38;
+      if (premier) { // 1er étage : fronton (triangulaire ou cintré, en alternance), balconnet en fer forgé
+        rect(g, x - 1.6, y - 2.2, w + 3.2, 1.2, stoneD);
+        if (Math.round((x - BX0) / 18.6) % 2) poly(g, [[x - 1.8, y - 2.2], [x + w + 1.8, y - 2.2], [x + w / 2, y - 5]], stoneL);
+        else poly(g, [...Array(9).keys()].map((k) => [x + w / 2 - (w / 2 + 1.8) * Math.cos(k * Math.PI / 8), y - 2.2 - 2.4 * Math.sin(k * Math.PI / 8)]), stoneL);
+        rect(g, x - 0.6, y + h - 3, w + 1.2, 0.5, N('#23262b', 0.4)); for (let k = 0; k <= 6; k++) rect(g, x - 0.4 + (w + 0.8) * k / 6, y + h - 3, 0.3, 3, N('#23262b', 0.4));
+      } else if (!arc) poly(g, [[x + w / 2 - 1.1, y - 1], [x + w / 2 + 1.1, y - 1], [x + w / 2 + 0.8, y - 3], [x + w / 2 - 0.8, y - 3]], stoneD); // clé
+      if (premier && s > 1.7) { // jardinières de géraniums au 1er étage, belle saison
         rect(g, x - 0.5, y + h - 1.6, w + 1, 1.8, N('#3e6a34'));
         for (let k = 0; k < 4; k++) circ(g, x + w * (k + 0.5) / 4, y + h - 2, 0.75 + 0.15 * w / 8, N('#d2342e'));
       }
@@ -211,12 +253,25 @@
       poly(g, [solPt(a, c), solPt(b, c), solPt(b, d), solPt(a, d)], lawn);
       for (let k = 1; k < 6; k++) { const p = solPt(a, c + (d - c) * k / 6), q = solPt(b, c + (d - c) * k / 6); g.strokeStyle = mix(lawn, '#ffffff', 0.06); g.lineWidth = 0.6; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); } // passages de tondeuse
     }
-    const water = mix('#6fa8c8', '#1a2a40', night * 0.7), A = solPt(0.42, 0.34), B = solPt(0.58, 0.34), C = solPt(0.6, 0.56), D = solPt(0.4, 0.56);
-    poly(g, [[A[0] - 2, A[1] - 1], [B[0] + 2, B[1] - 1], [C[0] + 2.5, C[1] + 1.5], [D[0] - 2.5, D[1] + 1.5]], stoneL); // margelle
-    poly(g, [A, B, C, D], winter > 0.7 ? mix('#cfe2ee', '#1a2a40', night * 0.7) : water);
-    for (let k = 0; k < 5; k++) { const y = A[1] + (D[1] - A[1]) * (k + 0.5) / 5, x0 = A[0] + (D[0] - A[0]) * (k + 0.5) / 5; rect(g, x0 + 3 + ((t * 6 + k * 7) % 20), y, 4, 0.4, 'rgba(255,255,255,0.35)'); } // reflets
-    const jx = (A[0] + B[0]) / 2, jy = (A[1] + D[1]) / 2;
-    if (winter < 0.6) for (let k = 0; k < 26; k++) { const u = (t * 1.4 + k / 26) % 1, side = (k % 3) - 1; g.fillStyle = `rgba(225,242,255,${0.85 - u * 0.65})`; g.fillRect(jx + side * u * 5, jy - 22 * Math.sin(Math.min(1, u * 1.2) * Math.PI * 0.95), 0.8, 1.6); }
+    // bassin rectangulaire vu en perspective : margelle épaisse (dessus clair, chant), paroi intérieure du fond visible,
+    // eau plus sombre au bord, reflet du ciel, rides concentriques autour du jet, gerbe et retombées en pluie
+    const water = mix('#5b93b4', '#1a2a40', night * 0.7), A = solPt(0.42, 0.34), B = solPt(0.58, 0.34), C = solPt(0.6, 0.56), D = solPt(0.4, 0.56);
+    const off = (p, dx, dy) => [p[0] + dx, p[1] + dy], gel = winter > 0.7;
+    poly(g, [off(A, -2.5, -1.5), off(B, 2.5, -1.5), off(C, 3.2, 1.6), off(D, -3.2, 1.6)], stoneL); // dessus de la margelle
+    poly(g, [off(D, -3.2, 1.6), off(C, 3.2, 1.6), off(C, 3.2, 3.6), off(D, -3.2, 3.6)], stoneD); // chant de la margelle, côté cour
+    poly(g, [A, B, C, D], gel ? mix('#cfe2ee', '#1a2a40', night * 0.7) : water);
+    poly(g, [A, B, off(B, 0, 2.5), off(A, 0, 2.5)], mix(stoneD, '#000000', 0.2)); // paroi intérieure du fond, dans l'ombre
+    if (!gel) {
+      poly(g, [off(A, 2, 3), off(B, -2, 3), off(C, -3, -1), off(D, 3, -1)], mix(water, season(s, ['#cdb99a', '#c3ccd6', '#a9cdea', '#86c3ee']), 0.35)); // reflet du ciel
+      for (let k = 0; k < 5; k++) { const y = A[1] + 3 + (D[1] - A[1] - 4) * (k + 0.5) / 5, x0 = A[0] + (D[0] - A[0]) * (k + 0.5) / 5; rect(g, x0 + 3 + ((t * 6 + k * 7) % 18), y, 3 + k * 0.6, 0.4, 'rgba(255,255,255,0.35)'); } // reflets qui glissent
+    }
+    const jx = (A[0] + B[0]) / 2, jy = (A[1] + D[1]) / 2 + 1;
+    if (!gel) {
+      g.strokeStyle = 'rgba(230,245,255,0.45)'; g.lineWidth = 0.4;
+      for (let k = 0; k < 3; k++) { const r = ((t * 4 + k * 3) % 9) + 1; g.beginPath(); if (g.ellipse) g.ellipse(jx, jy, r * 1.6, r * 0.45, 0, 0, Math.PI * 2); else g.arc(jx, jy, r, 0, Math.PI * 2); g.stroke(); } // rides
+      circ(g, jx, jy, 2.2, 'rgba(240,250,255,0.6)'); // écume au pied du jet
+    }
+    if (winter < 0.6) for (let k = 0; k < 40; k++) { const u = (t * 1.4 + k / 40) % 1, side = (k % 5) - 2; g.fillStyle = `rgba(225,242,255,${0.9 - u * 0.7})`; g.fillRect(jx + side * u * 2.6, jy - 24 * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.95), 0.7, 1.4); }
     // pots de terre cuite aux angles du bassin et devant la terrasse
     for (const [u, v] of [[0.38, 0.32], [0.62, 0.32], [0.38, 0.58], [0.62, 0.58], [0.3, 0.02], [0.7, 0.02]]) {
       const p = solPt(u, v), sc = 1 + v * 1.4;
@@ -248,11 +303,15 @@
     for (const x of [84, 236]) { rect(g, x, 141, 4, 6, N('#2f6b3a', 0.6)); rect(g, x - 0.4, 140.5, 4.8, 1, N('#24502c', 0.6)); }
     // feuilles mortes (automne) ou neige (hiver) qui tombent
     const fall = s < 0.9 ? 1 - s / 0.9 : 0;
-    for (let k = 0; k < 40; k++) {
-      const u = (t * (0.15 + 0.1 * SX.hash(k)) + SX.hash(k * 2.7)) % 1, x = SX.hash(k * 5.9) * SX.W + Math.sin(t * 2 + k) * 6, y = u * SX.H;
-      if (SX.hash(k * 1.3) < winter) { g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x, y, 1.2, 1.2); }
-      else if (SX.hash(k * 1.7) < fall) { g.fillStyle = k % 2 ? '#c0662a' : '#d9a03a'; g.fillRect(x, y, 2, 1.2); }
+    for (let k = 0; k < 40; k++) if (SX.hash(k * 1.3) < winter) {
+      const u = (t * (0.15 + 0.1 * SX.hash(k)) + SX.hash(k * 2.7)) % 1, x = SX.hash(k * 5.9) * SX.W + Math.sin(t * 2 + k) * 6;
+      g.fillStyle = 'rgba(255,255,255,0.85)'; g.fillRect(x, u * SX.H, 1.2, 1.2);
     }
+    SX.courFeuilles(t, fall).forEach((f) => { // feuilles d'automne : elles tombent en tourbillonnant, puis jonchent le sol
+      const w = 2.6 * f.s, h = 1.5 * f.s * Math.abs(Math.cos(f.a)) + 0.4;
+      g.fillStyle = f.c; g.beginPath();
+      g.moveTo(f.x - w * Math.cos(f.a * 0.5), f.y - w * Math.sin(f.a * 0.5)); g.lineTo(f.x, f.y - h); g.lineTo(f.x + w * Math.cos(f.a * 0.5), f.y + w * Math.sin(f.a * 0.5)); g.lineTo(f.x, f.y + h); g.closePath(); g.fill();
+    });
     return WINDOWS[o.sixtine !== undefined ? o.sixtine : 0];
   };
 })(globalThis.SX);
