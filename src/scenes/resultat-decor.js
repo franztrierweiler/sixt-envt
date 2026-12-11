@@ -36,8 +36,16 @@
     return T;
   })();
   SX.resultatTetes = () => TETES;
-  SX.RESULTAT_PETIT_CHAT = 23; // le petit chat du bas, à droite, qui répond à la vache
+  SX.RESULTAT_PETIT_CHAT = 23;
+  // Répliques des animaux (indice de la tête, début, fin) : Bridget s'impatiente pendant le roulement ; en véto,
+  // Bébé-chat puis Nash fêtent l'admission. Les bulles de la vache et du petit chat (Agro) sont dans 06-agro.js.
+  const BULLES = {
+    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }],
+    veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 5.9, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.0, a: 7.8, texte: () => SX.copy.ouaf }],
+  };
+  SX.resultatBulles = (id, t) => (BULLES[id] || []).filter((b) => t >= b.de && t < b.a); // le petit chat du bas, à droite, qui répond à la vache
 
+  const mixC = (a, b, k) => { const p = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), x = p(a), y = p(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
   // --- dessin 2D des têtes (rotation calculée à la main : l'aperçu ignore rotate) ---
   function head(g, h, i, mood, t) {
     const dance = mood === 'danse', bob = dance ? Math.sin(t * 9 + i * 1.3) * 3 : Math.sin(t * 2 + i) * 0.8;
@@ -56,8 +64,13 @@
         const e = sad ? [[s * 0.45, -0.55], [s * 1.25, -0.45], [s * 0.85, -0.2]] : [[s * 0.3, -0.7], [s * 0.85, -1.35], [s * 0.95, -0.35]];
         poly(e, p.c); poly([[e[0][0] * 0.8 + e[1][0] * 0.2, e[0][1] * 0.8 + e[1][1] * 0.2 + 0.1], [e[1][0] * 0.85 + e[2][0] * 0.15, e[1][1] * 0.85 + e[2][1] * 0.15 + 0.15], [e[2][0] * 0.8 + e[0][0] * 0.2, e[2][1] * 0.8 + e[0][1] * 0.2]], h.who === 'bridget' ? p.k : '#e89aa8');
       }
+      for (const s of [-1, 1]) poly([[s * 0.8, -0.2], [s * 1.12, 0.12], [s * 0.92, 0.2], [s * 1.08, 0.42], [s * 0.78, 0.5]], p.c); // bajoues en touffes
       oval(0, 0, 1, 0.88, p.c); // tête
-      if (p.rayures) for (const u of [-0.25, 0, 0.25]) poly([[u - 0.07, -0.86], [u + 0.07, -0.86], [u, -0.5]], p.k);
+      oval(-0.25, -0.45, 0.45, 0.3, mixC(p.c, '#ffffff', 0.12), 10); // reflet du pelage sur le front
+      if (p.rayures) { // « M » du tigré sur le front, rayures des joues
+        line([[-0.32, -0.42], [-0.16, -0.7], [0, -0.48], [0.16, -0.7], [0.32, -0.42]], p.k, 0.9 * r / 10);
+        for (const s of [-1, 1]) for (const v of [0.02, 0.18]) line([[s * 0.98, v], [s * 0.72, v + 0.04]], p.k, 0.8 * r / 10);
+      }
       if (h.who === 'bridget') oval(0, 0.25, 0.62, 0.55, '#9a96a0', 12); // masque gris du lynx point
       oval(0, 0.42, 0.5, 0.36, p.m, 12); // museau
       // yeux selon l'humeur
@@ -66,9 +79,11 @@
         if (happy) line([[ex - 0.2, ey + 0.06], [ex, ey - 0.12], [ex + 0.2, ey + 0.06]], '#1a1418', 1.1); // yeux plissés de joie
         else if (mood === 'pleure') { line([[ex - 0.2, ey - 0.04], [ex, ey + 0.08], [ex + 0.2, ey - 0.04]], '#1a1418', 1); }
         else if (mood === 'decu') { oval(ex, ey + 0.04, 0.17, 0.12, p.e, 8); poly([[ex - 0.22, ey - 0.12], [ex + 0.22, ey - 0.12], [ex + 0.22, ey + 0.02], [ex - 0.22, ey + 0.02]], p.c); line([[ex - s * 0.2, ey - 0.22], [ex + s * 0.18, ey - 0.12]], '#1a1418', 0.7); }
-        else { oval(ex, ey, 0.2, 0.22, p.e, 10); oval(ex, ey + 0.02, 0.08, 0.18, '#141014', 8); oval(ex - 0.06, ey - 0.08, 0.05, 0.05, '#ffffff', 6); } // grands yeux qui attendent
+        else { oval(ex, ey, 0.23, 0.25, '#1a1418', 10); oval(ex, ey, 0.2, 0.22, p.e, 10); oval(ex, ey + 0.02, 0.08, 0.18, '#141014', 8); oval(ex - 0.07, ey - 0.09, 0.06, 0.06, '#ffffff', 6); oval(ex + 0.06, ey + 0.08, 0.03, 0.03, '#ffffff', 4); } // grands yeux cernés, deux reflets
       }
-      poly([[-0.1, 0.24], [0.1, 0.24], [0, 0.34]], '#e47c8a'); // nez
+      poly([[-0.11, 0.23], [0.11, 0.23], [0, 0.35]], '#e47c8a'); oval(-0.03, 0.255, 0.035, 0.02, '#ffc2cc', 5); // nez, reflet
+      line([[0, 0.35], [0, 0.43]], '#3a2a2a', 0.5);
+      for (const s of [-1, 1]) for (const [u, v] of [[0.2, 0.4], [0.28, 0.46], [0.2, 0.5]]) oval(s * u, v, 0.025, 0.025, mixC(p.m, '#000000', 0.35), 4); // points des moustaches
       if (happy) oval(0, 0.5, 0.16, 0.14, '#7a2a3a', 10);
       else if (sad) line([[-0.18, 0.56], [0, 0.46], [0.18, 0.56]], '#3a2a2a', 0.7);
       else line([[-0.16, 0.44], [-0.08, 0.5], [0, 0.42], [0.08, 0.5], [0.16, 0.44]], '#3a2a2a', 0.6);
@@ -83,24 +98,47 @@
       oval(-0.55, 1.0, 0.3, 0.2, p.c, 8); oval(0.55, 1.0, 0.3, 0.2, p.c, 8); // pattes
       for (const s of [-1, 1]) poly(sad ? [[s * 0.6, -0.6], [s * 1.15, -0.1], [s * 1.0, 0.6], [s * 0.75, 0.1]] : [[s * 0.55, -0.75], [s * 1.2, -0.45], [s * 1.15, 0.35], [s * 0.8, 0.05]], p.k); // oreilles tombantes
       oval(0, 0, 0.92, 0.95, p.c);
+      oval(-0.22, -0.45, 0.42, 0.3, mixC(p.c, '#ffffff', 0.12), 10); // reflet du poil
       if (h.who === 'colley') poly([[-0.12, -0.95], [0.12, -0.95], [0.2, 0.3], [-0.2, 0.3]], '#f4f1ea'); // liseré blanc
       oval(0, 0.45, 0.5, 0.4, p.m, 12); // museau
       for (const s of [-1, 1]) {
         if (happy) line([[s * 0.35 - 0.18, -0.12], [s * 0.35, -0.28], [s * 0.35 + 0.18, -0.12]], '#1a1418', 1.1);
-        else { oval(s * 0.35, -0.18, 0.15, sad ? 0.09 : 0.16, '#f4efe6', 8); oval(s * 0.35, -0.16, 0.09, sad ? 0.06 : 0.1, p.e, 8); }
+        else { oval(s * 0.35, -0.18, 0.15, sad ? 0.09 : 0.16, '#f4efe6', 8); oval(s * 0.35, -0.16, 0.09, sad ? 0.06 : 0.1, p.e, 8); oval(s * 0.35 - 0.03, -0.2, 0.035, 0.035, '#ffffff', 5); }
+        line(sad ? [[s * 0.2, -0.34], [s * 0.5, -0.4]] : [[s * 0.22, -0.38], [s * 0.48, -0.36]], mixC(p.c, '#000000', 0.45), 0.9 * r / 14); // sourcils
       }
-      oval(0, 0.3, 0.2, 0.14, '#141014', 8); // truffe
+      oval(0, 0.3, 0.2, 0.14, '#141014', 8); oval(-0.06, 0.26, 0.06, 0.035, '#6a6670', 5); // truffe, reflet
+      line([[0, 0.42], [0, 0.55], [-0.15, 0.62]], '#2a1a1a', 0.6); line([[0, 0.55], [0.15, 0.62]], '#2a1a1a', 0.6);
       if (!sad) oval(0, 0.78, 0.15, happy ? 0.28 : 0.18, '#e47c8a', 8); // langue (halète)
       poly([[-0.6, 0.78], [0.6, 0.78], [0.55, 0.9], [-0.55, 0.9]], p.collier);
     }
   }
 
-  // Bulle de dialogue : texte centré en (x, y), pointe vers (tx, ty).
+  // Bulle de dialogue de bande dessinée : texte réparti sur des lignes d'au plus maxW, centré en (x, y) ; coins arrondis,
+  // contour sombre, pointe vers (tx, ty) partant du bord le plus proche. n : nombre de lettres déjà « dites ». Le
+  // cadre est calculé sur le texte entier, il ne bouge pas pendant la frappe. Retourne [x0, y0, w, h].
+  SX.bulleLignes = (s, maxW) => {
+    const out = [];
+    for (const w of s.split(' ')) { const cur = out[out.length - 1]; if (cur !== undefined && SX.textWidth(cur + ' ' + w) <= maxW) out[out.length - 1] = cur + ' ' + w; else out.push(w); }
+    return out;
+  };
   SX.bulle = (g, s, x, y, tx, ty, n = Infinity) => {
-    const w = SX.textWidth(s) + 10, x0 = Math.max(2, Math.min(SX.W - w - 2, x - w / 2));
-    g.fillStyle = '#ffffff'; g.fillRect(x0, y - 7, w, 15);
-    g.beginPath(); g.moveTo(Math.max(x0 + 4, Math.min(x0 + w - 10, tx - 4)), y + 8); g.lineTo(Math.max(x0 + 10, Math.min(x0 + w - 4, tx + 4)), y + 8); g.lineTo(tx, ty); g.closePath(); g.fill();
-    SX.text(g, s.slice(0, n), x0 + 5, y - 3, { color: '#1a1423' });
+    const L = SX.bulleLignes(s, 120), LH = 9, w = Math.max(...L.map((l) => SX.textWidth(l))) + 18, h = L.length * LH + 8;
+    const x0 = Math.max(2, Math.min(SX.W - w - 2, x - w / 2)), y0 = Math.max(2, Math.min(SX.H - h - 2, y - h / 2)), R = 5;
+    const down = ty > y0 + h / 2, bx = Math.max(x0 + R + 6, Math.min(x0 + w - R - 6, tx)), ey = down ? y0 + h : y0;
+    const pts = [];
+    const corner = (cx, cy, a0) => { for (let k = 0; k <= 6; k++) { const a = a0 + k * Math.PI / 12; pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); } };
+    corner(x0 + w - R, y0 + R, -Math.PI / 2); // haut droit
+    corner(x0 + w - R, y0 + h - R, 0); // bas droit
+    if (down) pts.push([bx + 4, ey], [tx, ty], [bx - 3, ey]);
+    corner(x0 + R, y0 + h - R, Math.PI / 2); // bas gauche
+    corner(x0 + R, y0 + R, Math.PI); // haut gauche
+    if (!down) pts.push([bx - 4, ey], [tx, ty], [bx + 3, ey]);
+    g.beginPath(); pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath();
+    g.fillStyle = '#ffffff'; g.fill();
+    g.strokeStyle = '#1a1423'; g.lineWidth = 1; g.stroke();
+    let left = n;
+    L.forEach((l, k) => { if (left <= 0) return; SX.text(g, l.slice(0, left), x0 + w / 2, y0 + 5 + k * LH, { align: 'center', color: '#1a1423' }); left -= l.length + 1; });
+    return [x0, y0, w, h];
   };
 
   // Roulement de tambour : coups alternés (main gauche, main droite) qui accélèrent jusqu'à 2,85 s, puis cymbale à
@@ -185,6 +223,10 @@
     }
     if (o.extra) o.extra(g, t, CAM);
     TETES.forEach((h, i) => head(g, h, i, o.humeur(i), t));
+    for (const b of SX.resultatBulles(o.id, t)) { // un animal parle : bulle au-dessus de sa tête, côté Sixtine
+      const h = TETES[b.tete], bx = h.x + Math.sign(SX.W / 2 - h.x) * 40, by = Math.min(h.y - 30, SX.H - 40);
+      SX.bulle(g, b.texte(), bx, by, h.x + Math.sign(SX.W / 2 - h.x) * 4, h.y - h.r - 2, Math.floor((t - b.de) * 30));
+    }
     if (o.after) o.after(g, t);
   };
 })(globalThis.SX);

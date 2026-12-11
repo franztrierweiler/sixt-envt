@@ -353,16 +353,44 @@ globalThis.SX = globalThis.SX || {};
   }
 
   // Vache pie noire (avance vers +z) ; turn : rotation de la tête (outrée, elle se tourne vers la caméra).
+  // Vache Prim'Holstein (corps le long de z, tête vers +z) : corps, poitrail, hanches et garrot arrondis, taches noires
+  // en relief, pattes à genoux et sabots, pis rose à quatre trayons, queue à touffe, collier et cloche ; tête (turn : sa
+  // rotation) avec mufle rose et naseaux, yeux à reflet, tache autour d'un œil, oreilles roses dedans, cornes courbes, toupet.
   function cow(turn = 0) {
-    const W = '#f4f2ec', K = '#1d1b1e', parts = [ell([0, 0.95, 0], 0.32, 0.3, 0.6, W, 8)];
-    for (const [x, z] of [[-0.2, -0.38], [0.2, -0.38], [-0.2, 0.38], [0.2, 0.38]]) parts.push(P.box([x - 0.06, 0, z - 0.06], [x + 0.06, 0.75, z + 0.06], W), P.box([x - 0.065, 0, z - 0.065], [x + 0.065, 0.08, z + 0.065], K));
-    parts.push(P.box([0.3, 0.95, -0.25], [0.33, 1.15, 0.05], K), P.box([-0.33, 0.85, 0.1], [-0.3, 1.1, 0.35], K), P.box([-0.15, 1.24, -0.3], [0.1, 1.26, -0.05], K)); // taches
-    parts.push(ell([0, 0.6, -0.15], 0.12, 0.08, 0.12, '#f0a8b0', 6)); // pis
-    parts.push(P.transform(P.box([-0.015, 0.4, -0.015], [0.015, 0.95, 0.015], W), { rx: 0.25, t: [0, 0, -0.6] })); // queue
-    const head = P.merge(P.box([-0.14, -0.12, 0], [0.14, 0.14, 0.32], W), P.box([-0.15, -0.16, 0.28], [0.15, -0.02, 0.4], '#f0a8b0'), // tête, mufle
-      P.box([-0.14, 0.04, 0.05], [0.14, 0.14, 0.2], K), P.box([-0.26, 0.12, 0.08], [-0.14, 0.16, 0.12], '#e8dcc0'), P.box([0.14, 0.12, 0.08], [0.26, 0.16, 0.12], '#e8dcc0'), // tache, cornes
-      P.box([-0.11, 0.06, 0.32], [-0.05, 0.08, 0.33], K), P.box([0.05, 0.06, 0.32], [0.11, 0.08, 0.33], K)); // sourcils froncés
-    parts.push(P.transform(head, { ry: turn, t: [0, 1.15, 0.55] }));
+    const W = '#f4f2ec', K = '#1d1b1e', PINK = '#f2b8b8', HORN = '#e8dcc0', GOLD = '#d9b44a', HOOF = '#3a2e26';
+    const parts = [
+      ell([0, 0.95, -0.02], 0.3, 0.3, 0.6, W, 8), ell([0, 0.92, 0.4], 0.27, 0.3, 0.25, W, 7), // corps, poitrail
+      ell([0, 1.02, -0.45], 0.28, 0.26, 0.22, W, 7), ell([0, 1.13, 0.28], 0.17, 0.1, 0.2, W, 6), // hanches, garrot
+      ell([0, 1.06, 0.62], 0.14, 0.18, 0.17, W, 6), // encolure
+    ];
+    // taches noires, posées sur la surface (centre un peu en retrait, elles dépassent de quelques centimètres)
+    const surf = (sd, y, z) => sd * 0.3 * Math.sqrt(Math.max(0.05, 1 - ((y - 0.95) / 0.3) ** 2 - ((z + 0.02) / 0.6) ** 2));
+    for (const [sd, y, z, ry, rz] of [[1, 1.0, -0.2, 0.16, 0.22], [1, 0.86, 0.28, 0.11, 0.13], [-1, 1.04, 0.05, 0.15, 0.25], [-1, 0.84, -0.38, 0.1, 0.14], [1, 1.08, -0.5, 0.1, 0.1]])
+      parts.push(ell([surf(sd, y, z) - sd * 0.06, y, z], 0.085, ry, rz, K, 4));
+    parts.push(ell([0.04, 1.2, -0.28], 0.14, 0.07, 0.17, K, 5)); // tache sur le dos
+    for (const [x, z] of [[-0.17, -0.42], [0.17, -0.42], [-0.17, 0.4], [0.17, 0.4]]) parts.push(
+      P.cyl(x, z, 0.08, 0.055, 0.42, 0.85, W, 5), ell([x, 0.42, z], 0.06, 0.05, 0.06, W, 4), // cuisse, genou
+      P.cyl(x, z, 0.048, 0.044, 0.08, 0.42, W, 5), P.cyl(x, z, 0.058, 0.052, 0, 0.09, HOOF, 5)); // canon, sabot
+    parts.push(ell([0, 0.6, -0.3], 0.13, 0.09, 0.13, PINK, 6)); // pis
+    for (const [x, z] of [[-0.05, -0.35], [0.05, -0.35], [-0.05, -0.25], [0.05, -0.25]]) parts.push(P.cyl(x, z, 0.016, 0.012, 0.49, 0.55, PINK, 4));
+    parts.push(P.transform(P.cyl(0, 0, 0.022, 0.014, -0.5, 0, W, 5), { rx: 0.15, t: [0, 1.12, -0.64] }), ell([0, 0.58, -0.72], 0.045, 0.1, 0.045, K, 6)); // queue, touffe
+    parts.push(P.transform(P.cyl(0, 0, 0.165, 0.165, -0.025, 0.025, '#8a3a22', 10), { rx: 1.0, t: [0, 0.98, 0.66] }), // collier
+      P.cyl(0, 0.79, 0.028, 0.06, 0.74, 0.86, GOLD, 6), ell([0, 0.73, 0.79], 0.018, 0.018, 0.018, HOOF, 4)); // cloche, battant
+    const head = [
+      ell([0, 0.05, 0.12], 0.13, 0.14, 0.17, W, 7), ell([0.085, 0.09, 0.17], 0.065, 0.075, 0.09, K, 6), // crâne, tache à l'œil
+      ell([0, -0.06, 0.3], 0.12, 0.09, 0.095, PINK, 6), // mufle
+      ell([-0.045, -0.04, 0.388], 0.02, 0.026, 0.012, K, 4), ell([0.045, -0.04, 0.388], 0.02, 0.026, 0.012, K, 4), // naseaux
+      P.box([-0.05, -0.125, 0.33], [0.05, -0.115, 0.37], '#b07a7a'), // bouche (sourire)
+      ell([0, 0.19, 0.14], 0.06, 0.04, 0.06, W, 5), // toupet
+    ];
+    for (const s of [-1, 1]) {
+      head.push(ell([s * 0.105, 0.1, 0.225], 0.036, 0.036, 0.03, '#ffffff', 5), ell([s * 0.118, 0.1, 0.248], 0.02, 0.023, 0.014, K, 5)); // œil, pupille
+      head.push(P.box([s * 0.122 - 0.005, 0.11, 0.26], [s * 0.122 + 0.005, 0.12, 0.264], '#ffffff')); // reflet
+      head.push(ell([s * 0.2, 0.12, 0.06], 0.09, 0.038, 0.05, W, 6), ell([s * 0.215, 0.12, 0.086], 0.06, 0.024, 0.018, PINK, 4)); // oreille
+      head.push(P.transform(P.cyl(0, 0, 0.028, 0.018, 0, 0.12, HORN, 5), { rz: -s * 1.0, t: [s * 0.08, 0.17, 0.08] }), // corne
+        P.transform(P.cyl(0, 0, 0.018, 0.006, 0, 0.07, HORN, 4), { rz: -s * 0.15, t: [s * 0.18, 0.235, 0.08] }));
+    }
+    parts.push(P.transform(P.merge(...head), { ry: turn, t: [0, 1.15, 0.72] }));
     return P.merge(...parts);
   }
 

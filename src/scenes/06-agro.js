@@ -39,7 +39,7 @@
         meshes: (u) => E.vache ? [P.transform(M.cow(0), { ry: -Math.PI / 2, s: 0.95, t: [1.55 + 2.2 * (1 - ease((u - 5) / 0.7)), 0, -0.4] })] : [],
         after: (g2) => {
           const T = SX.resultatTetes()[SX.RESULTAT_PETIT_CHAT];
-          if (E.bulle === SX.copy.agroVache) { const q = P.project([1.1, 1.35, -0.4], SX.RESULTAT_CAM); if (q) SX.bulle(g2, E.bulle, q[0] - 20, 60, q[0], q[1] - 4, Math.floor((t - 5.8) * 30)); }
+          if (E.bulle === SX.copy.agroVache) { const q = P.project([0.66, 1.08, -0.4], SX.RESULTAT_CAM); if (q) SX.bulle(g2, E.bulle, q[0] - 34, 63, q[0] - 2, q[1] - 6, Math.floor((t - 5.8) * 30)); } // bulle de la vache, pointée sur son mufle
           if (E.bulle === SX.copy.petitChat) SX.bulle(g2, E.bulle, T.x - 40, T.y - 32, T.x, T.y - 12, Math.floor((t - 8) * 30));
           if (E.reparti) {
             const k = ease((t - 10.6) / 0.4);

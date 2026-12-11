@@ -531,3 +531,36 @@ test('résultats : roulement de tambour de 3 s qui accélère, frappé à baguet
   // le chat dépasse la batterie : tête et poitrail au-dessus de la cymbale ? au-dessus de la caisse claire
   assert.ok(SX.BATTEUR.tete > 0.95, `tête à ${SX.BATTEUR.tete}`);
 });
+
+test('bulles de dialogue : bulle arrondie cernée, texte réparti sur plusieurs lignes, taille fixée dès la première lettre', () => {
+  const lignes = SX.bulleLignes('Non, elle veut soigner les animaux !', 120);
+  assert.ok(lignes.length >= 2, JSON.stringify(lignes));
+  assert.strictEqual(lignes.join(' '), 'Non, elle veut soigner les animaux !');
+  for (const l of lignes) assert.ok(SX.textWidth(l) <= 120, l);
+  const rec = (n) => { const ops = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : (...a) => ops.push([k, o.strokeStyle, ...a])), set: (o, k, v) => { o[k] = v; return true; } }); const r = SX.bulle(g, 'Agro, c\'est super quand même !', 160, 60, 200, 100, n); return { ops, r }; };
+  const a = rec(3), b = rec(Infinity);
+  assert.deepStrictEqual(a.r, b.r, 'même cadre pendant la frappe');
+  assert.ok(b.ops.some(([k]) => k === 'stroke'), 'contour');
+  assert.ok(b.ops.filter(([k]) => k === 'lineTo').length >= 24, 'coins arrondis');
+});
+
+test('la vache est détaillée : yeux, naseaux, oreilles, cornes, taches, pis, sabots, queue à touffe, cloche', () => {
+  const cow = SX.M.cow(0), cols = new Set(cow.faces.map((f) => f.c));
+  for (const c of ['#ffffff', '#1d1b1e', '#f2b8b8', '#e8dcc0', '#d9b44a', '#3a2e26']) assert.ok(cols.has(c), c);
+  assert.ok(cow.faces.length >= 300 && cow.faces.length <= 700, `faces : ${cow.faces.length}`);
+});
+
+test('les animaux parlent dans des bulles : Bridget s\'impatiente pendant le roulement, Bébé-chat et Nash fêtent la véto', () => {
+  const T = SX.resultatTetes(), who = (id, t) => SX.resultatBulles(id, t).map((b) => T[b.tete].who);
+  assert.ok(who('agro', 2).includes('bridget'));
+  assert.ok(who('veto', 2).includes('bridget'));
+  assert.ok(who('veto', 5).includes('bebe'));
+  assert.ok(who('veto', 7).includes('nash'));
+  for (const id of ['agro', 'veto']) for (const t of [0.5, 4, 9]) assert.ok(SX.resultatBulles(id, t).length <= 1, 'une bulle à la fois');
+});
+
+test('une bulle d\'une seule ligne est aussi large que son texte', () => {
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => {}), set: (o, k, v) => { o[k] = v; return true; } });
+  const [, , w] = SX.bulle(g, 'Alors ? Alors ?', 160, 90, 160, 120);
+  assert.ok(w >= SX.textWidth('Alors ? Alors ?') + 10, `largeur ${w}`);
+});
