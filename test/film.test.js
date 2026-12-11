@@ -382,7 +382,7 @@ test('toits en 3D : survol d\'îlots haussmanniens détaillés (zinc, lucarnes, 
 });
 
 test('quai : station plus sombre, carrelage biseauté en quinconce sur la voûte et les piédroits', () => {
-  for (const t of [0, 3, 5.9]) assert.ok(SX.quaiLumiere(t) <= 0.24, `ambiance ${SX.quaiLumiere(t)} à ${t} s`);
+  for (const t of [0, 3, 5.9]) assert.ok(SX.quaiLumiere(t) >= 0.22 && SX.quaiLumiere(t) <= 0.34, `ambiance ${SX.quaiLumiere(t)} à ${t} s`); // pénombre, mais lisible
   const J = SX.quaiJoints(8);
   assert.ok(J.rangs.length >= 80, `joints horizontaux : ${J.rangs.length}`);
   assert.ok(J.verticaux.length >= 500, `joints verticaux : ${J.verticaux.length}`);

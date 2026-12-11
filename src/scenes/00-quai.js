@@ -75,7 +75,7 @@
   }
 
   // Lumière d'ambiance : station dans la pénombre, un peu éclaircie par les phares qui approchent.
-  SX.quaiLumiere = (t) => 0.16 + 0.08 * SX.quaiAmbiance(t).lueur;
+  SX.quaiLumiere = (t) => 0.24 + 0.08 * SX.quaiAmbiance(t).lueur;
 
   // Carrelage blanc biseauté du métro parisien (carreaux de 15 × 7,5 cm, posés en quinconce) : joints dessinés en 2D.
   // rangs : un joint horizontal tous les 15 cm le long de la section (piédroits et voûte), sur toute la longueur ;
@@ -183,10 +183,10 @@
       const neon = { verts: [[-3.28, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z], [-3.12, 6.2, NEON_Z + 5], [-3.28, 6.2, NEON_Z + 5]], faces: [{ i: [0, 1, 2, 3], c: amb.neon ? '#fffbe8' : '#4a4a44', e: amb.neon }] };
       const feu = P.box([2.22, 2.3, Z1 + 0.36], [2.48, 2.56, Z1 + 0.4], amb.signal === 'rouge' ? '#ff3b30' : '#35e06a');
       feu.faces.forEach((f) => { f.e = true; });
-      P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 34 }); // station dans la pénombre, la rame reste invisible
+      P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 40 }); // station dans la pénombre, la rame reste invisible
       carrelage(g, cam, 9 - 1.2 * ease(t / 6));
       voyageurs(g, cam, t);
-      g.fillStyle = 'rgba(4,4,8,0.22)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
+      g.fillStyle = 'rgba(4,4,8,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
       // la lumière des phares envahit la bouche du tunnel et fait luire les rails
       const mouth = P.project([0, 2.2, Z1], cam);
       if (mouth && g.createRadialGradient) {
