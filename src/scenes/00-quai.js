@@ -28,6 +28,42 @@
     ['casquette', -3.6, -28, -1, { corps: '#7a5222', jambes: '#2e2e2e', peau: '#5a3a2a', extra: '#9a2a22' }],
   ].map(([type, x, z, dir, c], seed) => ({ type, x, z, dir, seed: seed + 20, colors: SX.voyageurCouleurs(c, 0.45) }));
   SX.quaiVoyageurs = () => QUAI_PAX;
+
+  // Panneau d'information suspendu : bandeau (heure, « Prochains trains »), direction, temps d'attente des deux
+  // prochains trains en lettres orangées sur matrice de points ; « à quai » clignote quand la rame arrive (4,6 s).
+  SX.quaiInfo = (t) => {
+    const m = t < 4.6 ? Math.max(1, Math.ceil((4.6 - t) / 4)) : 0;
+    return { direction: SX.copy.quaiDirection, heure: '07:4' + (t < 3 ? '8' : '9'), trains: [{ min: m }, { min: m + 6 }] };
+  };
+  function panneau(g, cam, t) {
+    const z = -1.39, pr = (x, y) => P.project([x, y, z], cam);
+    const quad = (x0, y0, x1, y1, c) => { const q = [pr(x0, y0), pr(x1, y0), pr(x1, y1), pr(x0, y1)]; if (q.some((v) => !v)) return; g.fillStyle = c; g.beginPath(); q.forEach((v, n) => (n ? g.lineTo(v[0], v[1]) : g.moveTo(v[0], v[1]))); g.closePath(); g.fill(); };
+    const a = pr(-5.65, 4.35), b = pr(-2.15, 4.35);
+    if (!a || !b) return;
+    const W = Math.hypot(b[0] - a[0], b[1] - a[1]) / 3.5; // pixels par mètre
+    const txt = (s, x, y, h, color, align = 'left') => { const p = pr(x, y); if (p) SX.text(g, s, p[0], p[1] - h * W / 2, { scale: h * W / 7, align, color }); };
+    const I = SX.quaiInfo(t), OR = '#ffa53a', ORd = '#a8641c';
+    quad(-5.62, 3.28, -2.18, 4.32, '#3d4148'); // cadre métallique
+    quad(-5.58, 4.04, -2.22, 4.28, '#1b1d21'); // bandeau du haut
+    txt(SX.copy.quaiProchains, -5.5, 4.16, 0.13, '#d9dde2');
+    txt(I.heure, -2.3, 4.16, 0.13, '#d9dde2', 'right');
+    quad(-5.58, 3.32, -2.22, 4.0, '#0a0a0c'); // écran
+    txt(I.direction, -5.5, 3.84, 0.14, ORd);
+    I.trains.forEach((tr, k) => {
+      const y = 3.62 - k * 0.2, label = tr.min === 0 ? SX.copy.quaiAQuai : tr.min + ' min';
+      txt((k + 1) + '', -5.5, y, 0.13, OR);
+      txt(SX.copy.quaiTerminus, -5.3, y, 0.13, OR);
+      if (!(tr.min === 0 && Math.floor(t * 3) % 2)) txt(label, -2.3, y, 0.13, OR, 'right');
+    });
+    const p0 = pr(-5.58, 4.0), p1 = pr(-2.22, 3.32); // matrice de points : fines lignes sombres
+    if (p0 && p1 && W > 18) {
+      g.fillStyle = 'rgba(10,10,12,0.45)';
+      for (let x = p0[0]; x < p1[0]; x += 0.8) g.fillRect(x, p0[1], 0.25, p1[1] - p0[1]);
+      for (let y = p0[1]; y < p1[1]; y += 0.8) g.fillRect(p0[0], y, p1[0] - p0[0], 0.25);
+    }
+    const h = pr(-3.9, 3.3); // reflet du néon sur la vitre
+    if (h) { g.fillStyle = 'rgba(255,255,255,0.05)'; g.fillRect(a[0] + 2, a[1] + 1, (b[0] - a[0]) * 0.4, 1.2); }
+  }
   function voyageurs(g, cam, t) {
     for (const p of QUAI_PAX.slice().sort((a, b) => a.z - b.z)) { // du fond vers l'avant
       const foot = P.project([p.x, PL, p.z], cam), head = P.project([p.x, PL + (p.type === 'enfant' ? 1.1 : 1.72), p.z], cam);
@@ -88,7 +124,8 @@
     // bande d'éveil de vigilance (podotactile) le long du bord du quai
     for (let z = Z1; z < Z0; z += 4) parts.push(P.box([-2.95, PL - 0.01, z], [-2.45, PL + 0.012, z + 4], '#a6a39a'));
     // panneau d'information suspendu, feu de signal à l'entrée du tunnel
-    parts.push(P.box([-3.92, 4.2, -1.55], [-3.88, 5.6, -1.45], '#333'), P.box([-5.4, 3.6, -1.6], [-2.4, 4.2, -1.4], '#16181c'));
+    for (const x of [-5.0, -2.8]) parts.push(P.box([x - 0.025, 4.35, -1.52], [x + 0.025, 6.0, -1.48], '#3a3d42')); // tiges de suspension
+    parts.push(P.box([-5.65, 3.25, -1.62], [-2.15, 4.35, -1.4], '#2b2e33')); // boîtier
     parts.push(P.box([2.1, 1.6, Z1 + 0.05], [2.6, 2.9, Z1 + 0.35], '#141414'));
     // quai, bordure blanche, voies et rails, bouche du tunnel
     for (let z = Z1; z < Z0; z += 4) { // par tronçons : une face qui passe derrière la caméra n'est pas dessinée
@@ -169,9 +206,7 @@
         const c = amb.signal === 'rouge' ? '255,59,48' : '53,224,106', h = g.createRadialGradient(fq[0], fq[1], 0, fq[0], fq[1], 5);
         h.addColorStop(0, `rgba(${c},0.8)`); h.addColorStop(1, `rgba(${c},0)`); g.fillStyle = h; g.beginPath(); g.arc(fq[0], fq[1], 5, 0, Math.PI * 2); g.fill();
       }
-      // panneau du prochain train (lettres orangées)
-      const pa = P.project([-5.3, 3.9, -1.39], cam), pb = P.project([-2.5, 3.9, -1.39], cam);
-      if (pa && pb) { const sc = Math.hypot(pb[0] - pa[0], pb[1] - pa[1]) / (SX.copy.quaiPanneau.length * 6 + 4); SX.text(g, SX.copy.quaiPanneau, (pa[0] + pb[0]) / 2, pa[1] - 3.5 * sc, { scale: sc, align: 'center', color: '#ffa53a' }); }
+      panneau(g, cam, t);
       // le souffle de la rame soulève un papier sur le quai
       if (t > 3) {
         const u = (t - 3) / 3, pp = P.project([-3.5 - 1.5 * u, PL + 0.1 + 0.9 * Math.sin(u * Math.PI), 2 - 6 * u], cam);

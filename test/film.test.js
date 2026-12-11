@@ -411,3 +411,11 @@ test('toits : façades détaillées de près (encadrements, croisées, garde-cor
   for (const k of ['encadrement', 'croisee', 'garde-corps', 'bandeau', 'devanture', 'volets']) assert.ok(near.includes(k), k);
   assert.ok(far.length < near.length);
 });
+
+test('quai : panneau d\'information détaillé (deux prochains trains, direction, heure, matrice de points)', () => {
+  const p = SX.quaiInfo(1.5);
+  assert.strictEqual(p.trains.length, 2);
+  assert.ok(p.trains[0].min < p.trains[1].min);
+  assert.ok(p.direction.length > 5 && /^\d\d:\d\d$/.test(p.heure), JSON.stringify(p));
+  assert.strictEqual(SX.quaiInfo(5.5).trains[0].min, 0, 'le train arrive : 0 min, à quai');
+});
