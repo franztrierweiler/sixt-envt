@@ -14,6 +14,7 @@ globalThis.SX = globalThis.SX || {};
   };
 
   // Instant de début du plan `id` (paramètre ?scene= : essai d'un plan seul) ; 0 si inconnu.
+  CAM.autoStart = true; // le film démarre sans écran titre ; le son attend le premier geste
   CAM.sceneStart = (scenes, id) => {
     const i = scenes.findIndex((s) => s.id === id);
     return i < 0 ? 0 : scenes.slice(0, i).reduce((a, s) => a + s.duration, 0);

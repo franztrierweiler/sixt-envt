@@ -4,7 +4,8 @@ SX.copy = {
   titre: 'SIXTINE',
   sousTitre: "De Janson-de-Sailly à l'ENVT",
   lancer: 'LANCER',
-  son: 'Avec le son, c\'est mieux',
+  son: '🔊 Touchez pour le son',
+  matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2',
   rejouer: 'REJOUER',
   integrale: [
     "Les 3/2 intègrent l'X entre la 1re et la 2e année",

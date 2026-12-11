@@ -30,6 +30,44 @@ globalThis.SX = globalThis.SX || {};
         { inst: 'celesta', vol: 0.12, seq: '-:16 F#5:3 E5:1 D5:2 A4:2 B4:3 C#5:1 D5:2 F#5:2 G5:3 F#5:1 E5:2 D5:2 E5:6 -:2' },
       ],
     },
+    // Sup : piano doux et cordes, fa majeur, I–vi–IV–V.
+    doux: {
+      bpm: 84,
+      voices: [
+        { inst: 'piano', vol: 0.15, seq: 'F4:.5 A4:.5 C5:.5 A4:.5 F4:.5 A4:.5 C5:.5 A4:.5 D4:.5 F4:.5 A4:.5 F4:.5 D4:.5 F4:.5 A4:.5 F4:.5 '
+          + 'Bb3:.5 D4:.5 F4:.5 D4:.5 Bb3:.5 D4:.5 F4:.5 D4:.5 C4:.5 E4:.5 G4:.5 E4:.5 C4:.5 E4:.5 G4:.5 E4:.5' },
+        { inst: 'strings', vol: 0.06, seq: 'A4:4 A4:4 F4:4 G4:4' },
+        { inst: 'bass', vol: 0.25, seq: 'F2:4 D2:4 Bb1:4 C2:4' },
+        { inst: 'celesta', vol: 0.1, seq: 'C6:2 A5:1 F5:1 D6:2 C6:2 Bb5:2 A5:1 G5:1 G5:3 -:1' },
+      ],
+    },
+    // Spé : rock, batterie pleine, mi mineur.
+    rock: {
+      bpm: 128, wave: 'sawtooth',
+      lead: 'E5:.5 E5:.5 G5 A5:.5 B5:1.5 A5:.5 G5:.5 E5 D5:.5 E5:1.5 -:1 G5:.5 G5:.5 A5 B5:.5 D6:1.5 B5:.5 A5:.5 G5 A5:.5 B5:1.5 -:1',
+      bass: 'E2:.5 E2:.5 E3:.5 E2:.5 E2:.5 E2:.5 D3:.5 E2:.5 C2:.5 C2:.5 C3:.5 C2:.5 D2:.5 D2:.5 D3:.5 D2:.5',
+      drums: 'k-h-s-hkk-hks-h-',
+    },
+    // 5/2 : électro qui accélère de 110 à 140 BPM, basse en octaves, charleston à chaque croche ; la mineur.
+    electro: {
+      bpm: 110, bpmEnd: 140, span: 21, wave: 'square',
+      lead: 'A4:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 C5:.5 E5:.5 F4:.5 A4:.5 C5:.5 F5:.5 E5:.5 C5:.5 A4:.5 C5:.5 '
+        + 'G4:.5 B4:.5 D5:.5 G5:.5 F5:.5 D5:.5 B4:.5 D5:.5 E4:.5 G#4:.5 B4:.5 E5:.5 D5:.5 B4:.5 G#4:.5 B4:.5',
+      bass: 'A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 A2:.5 F1:.5 F2:.5 F1:.5 F2:.5 F1:.5 F2:.5 F1:.5 F2:.5 '
+        + 'G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 E1:.5 E2:.5 E1:.5 E2:.5 E1:.5 E2:.5 E1:.5 E2:.5',
+      drums: 'khshkhsh',
+    },
+    // Toulouse, l'ENVT et la fin : lumineux, sol majeur, cordes et célesta.
+    lumiere: {
+      bpm: 92,
+      voices: [
+        { inst: 'piano', vol: 0.14, seq: 'G4:.5 B4:.5 D5:.5 G5:.5 D5:.5 B4:.5 E4:.5 G4:.5 B4:.5 E5:.5 B4:.5 G4:.5 C4:.5 E4:.5 G4:.5 C5:.5 G4:.5 E4:.5 D4:.5 F#4:.5 A4:.5 D5:.5 A4:.5 F#4:.5' },
+        { inst: 'strings', vol: 0.07, seq: 'B4:3 B4:3 G4:3 A4:3' },
+        { inst: 'strings', vol: 0.06, seq: 'D4:3 E4:3 E4:3 F#4:3' },
+        { inst: 'bass', vol: 0.28, seq: 'G2:3 E2:3 C2:3 D2:3' },
+        { inst: 'celesta', vol: 0.12, seq: 'D6:1.5 B5:1.5 G5:1.5 E6:1.5 D6:3 C6:1.5 B5:1.5 A5:3' },
+      ],
+    },
     titre: { bpm: 96, wave: 'triangle', lead: 'E5 G5 C6:2 B5 G5 A5:2 F5 A5 G5 E5 D5:4 E5 G5 C6:2 D6 C6 B5:2 G5 A5 B5 D6 C6:4', bass: 'C3:4 A2:4 F2:4 G2:4', drums: 'k---h---' },
     film: {
       bpm: 132, wave: 'square',
@@ -39,6 +77,14 @@ globalThis.SX = globalThis.SX || {};
       drums: 'k-h-s-hkk-h-s-h-',
     },
   };
+
+  // Piste de chaque plan (null : silence).
+  const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
+    rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: null,
+    rentree25: 'electro', integrale52: 'electro', carte: 'electro' };
+  SX.musicFor = (id) => (id in MUSIC ? MUSIC[id] : 'lumiere');
+  // Tempo à `elapsed` s du début de la piste : linéaire de bpm à bpmEnd sur `span` s (constant sans bpmEnd).
+  SX.bpmAt = (tr, elapsed, span) => (tr.bpmEnd ? tr.bpm + (tr.bpmEnd - tr.bpm) * Math.max(0, Math.min(1, elapsed / span)) : tr.bpm);
 
   class Audio {
     constructor() { this.ctx = null; this.timer = null; this.last = {}; }
@@ -135,6 +181,8 @@ globalThis.SX = globalThis.SX || {};
           this._noise(t, 3.2, 0.05, 300); this._noise(t + 1.2, 2.2, 0.09, 500); this._tone('sawtooth', 45, 60, t + 0.8, 2.6, 0.05); break;
         case 'portes': // échappement d'air, puis les vantaux qui coulissent
           this._noise(t, 0.35, 0.16, 5000); this._noise(t + 0.3, 0.9, 0.06, 700); this._tone('square', 110, 90, t + 0.3, 0.8, 0.02); break;
+        case 'boom': // coup sourd et grave, comme une porte qui se ferme sur la matrice
+          this._tone('sine', 90, 30, t, 1.2, 0.6); this._noise(t, 0.3, 0.2, 400); this._tone('square', 55, 55, t + 0.05, 0.6, 0.05); break;
         case 'freins': // crissement aigu des freins, puis l'air comprimé
           for (const [f, d] of [[2900, 0], [3350, 0.12], [2600, 0.3]]) this._tone('sine', f, f * 0.93, t + d, 1.3, 0.05);
           this._noise(t, 1.4, 0.12, 900); this._noise(t + 1.5, 0.6, 0.18, 6000); break;
@@ -170,8 +218,9 @@ globalThis.SX = globalThis.SX || {};
         for (const v of voices) {
           while (v.t < until) {
             const n = v.seq[v.i % v.seq.length];
-            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * beat * 0.85, v.vol, mb);
-            v.t += n.beats * beat; v.i++;
+            const b = 60 / SX.bpmAt(tr, v.t - t0, tr.span || 20); // tempo qui accélère (électro)
+            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * b * 0.85, v.vol, mb);
+            v.t += n.beats * b; v.i++;
           }
         }
         while (drums.t < until) {
@@ -179,7 +228,7 @@ globalThis.SX = globalThis.SX || {};
           if (ch === 'k') this._tone('sine', 150, 40, drums.t, 0.12, 0.45, mb);
           if (ch === 's') this._noise(drums.t, 0.1, 0.16, 3500, mb);
           if (ch === 'h') this._noise(drums.t, 0.03, 0.05, 9000, mb);
-          drums.t += beat / 2; drums.i++;
+          drums.t += 30 / SX.bpmAt(tr, drums.t - t0, tr.span || 20); drums.i++;
         }
       };
       tick();

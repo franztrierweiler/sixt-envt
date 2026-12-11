@@ -173,5 +173,42 @@ globalThis.SX = globalThis.SX || {};
     return { base: P.merge(...base), decals: P.merge(...decals), top: P.merge(...top) };
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann };
+  // Chat DJ debout (1,1 m), bras croisés, fier et immobile : blouson noir, casque intégral inspiré du duo électro
+  // (sans inscription ni logo), oreilles de chat sur le casque, queue. helmet : 'argent' (visière en bandeau)
+  // ou 'or' (visière noire pleine).
+  function djCat(helmet) {
+    const FUR = helmet === 'or' ? '#2b2b2e' : '#c98b4a', JACKET = '#141416', SHINE = helmet === 'or' ? '#d9b44a' : '#c9ced6';
+    const parts = [
+      ecyl(-0.09, 0, 0.06, 0.05, 0.05, 0.5, '#1c1c20', 1, 1, 6), ecyl(0.09, 0, 0.06, 0.05, 0.05, 0.5, '#1c1c20', 1, 1, 6), // jambes
+      P.box([-0.15, 0, -0.04], [-0.03, 0.06, 0.12], '#0c0c0e'), P.box([0.03, 0, -0.04], [0.15, 0.06, 0.12], '#0c0c0e'), // bottines
+      ecyl(0, 0, 0.17, 0.2, 0.48, 0.88, JACKET, 1, 0.7), // blouson
+      P.box([-0.012, 0.5, 0.135], [0.012, 0.86, 0.145], '#3a3a40'), // fermeture
+      ecyl(0, 0, 0.2, 0.08, 0.88, 0.94, JACKET, 1, 0.7), // épaules
+      ecyl(0, 0, 0.05, 0.05, 0.93, 0.98, FUR, 1, 1, 6), // cou
+      // bras croisés : haut des bras le long du corps, avant-bras croisés devant la poitrine, pattes
+      P.box([-0.25, 0.66, -0.06], [-0.17, 0.92, 0.06], JACKET), P.box([0.17, 0.66, -0.06], [0.25, 0.92, 0.06], JACKET),
+      P.transform(P.box([-0.24, 0.64, 0.1], [0.16, 0.72, 0.18], JACKET), { rz: 0.12, pivot: [0, 0.68, 0] }),
+      P.transform(P.box([-0.16, 0.7, 0.16], [0.24, 0.78, 0.24], JACKET), { rz: -0.12, pivot: [0, 0.74, 0] }),
+      ell([0.2, 0.73, 0.15], 0.045, 0.04, 0.045, FUR, 6), ell([-0.2, 0.75, 0.21], 0.045, 0.04, 0.045, FUR, 6),
+      // casque intégral, visière, oreilles de chat
+      ell([0, 1.12, 0.01], 0.15, 0.16, 0.15, SHINE, 10),
+      helmet === 'or' ? ell([0, 1.1, 0.06], 0.135, 0.11, 0.11, '#050506', 8) : P.box([-0.13, 1.1, 0.1], [0.13, 1.15, 0.16], '#050506'),
+      tri(-0.14, -0.04, 1.22, -0.11, 1.36, -0.02, 0.02, SHINE), tri(0.04, 0.14, 1.22, 0.11, 1.36, -0.02, 0.02, SHINE),
+      tri(-0.12, -0.06, 1.24, -0.105, 1.32, 0.021, 0.025, '#e89aa8'), tri(0.06, 0.12, 1.24, 0.105, 1.32, 0.021, 0.025, '#e89aa8'),
+      P.transform(P.cyl(0, 0, 0.03, 0.02, 0, 0.5, FUR, 6), { rx: -0.5, rz: 0.4, t: [0.08, 0.5, -0.12] }), // queue
+    ];
+    return P.merge(...parts);
+  }
+
+  // Table de mixage : plateau, deux platines, potentiomètres et curseurs lumineux, pieds.
+  function mixer() {
+    const parts = [P.box([-0.9, 0.85, -0.3], [0.9, 0.95, 0.3], '#18181c'), P.box([-0.88, 0, -0.25], [-0.82, 0.85, -0.19], '#222'), P.box([0.82, 0, -0.25], [0.88, 0.85, -0.19], '#222')];
+    parts.push(P.box([-0.92, 0.3, 0.26], [0.92, 0.85, 0.3], '#101013')); // façade
+    for (const x of [-0.55, 0.55]) parts.push(P.cyl(x, 0, 0.22, 0.22, 0.95, 0.98, '#2a2a30', 10), P.cyl(x, 0, 0.07, 0.07, 0.98, 0.99, '#c0392b', 6));
+    const LED = ['#3ecf5a', '#7fd6ff', '#ff5ad1', '#ffd34e'];
+    for (let k = 0; k < 8; k++) { const m = P.box([-0.2 + (k % 4) * 0.11, 0.95, -0.15 + Math.floor(k / 4) * 0.14], [-0.16 + (k % 4) * 0.11, 0.99, -0.11 + Math.floor(k / 4) * 0.14], LED[k % 4]); m.faces.forEach((f) => { f.e = true; }); parts.push(m); }
+    return P.merge(...parts);
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer };
 })(globalThis.SX);

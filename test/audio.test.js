@@ -14,7 +14,24 @@ test('ouverture : musique de film, instruments orchestraux, tempo lent, notes va
   assert.ok(!('wave' in tr));
 });
 
-test('le film démarre sur l\'ouverture', () => {
+test('musique par plan : ouverture, doux, rock, electro qui accélère, lumière', () => {
+  assert.strictEqual(SX.musicFor('quai'), 'ouverture');
+  assert.strictEqual(SX.musicFor('janson'), 'ouverture');
+  assert.strictEqual(SX.musicFor('courSup'), 'doux');
+  assert.strictEqual(SX.musicFor('rentree24'), 'rock');
+  assert.strictEqual(SX.musicFor('agro'), 'rock');
+  assert.strictEqual(SX.musicFor('matrice'), null);
+  assert.strictEqual(SX.musicFor('rentree25'), 'electro');
+  assert.strictEqual(SX.musicFor('carte'), 'electro');
+  assert.strictEqual(SX.musicFor('envt'), 'lumiere');
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 0, 20), 110);
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 20, 20), 140);
+  assert.strictEqual(SX.bpmAt(SX.tracks.rock, 10, 20), SX.tracks.rock.bpm);
+  for (const id of ['doux', 'rock', 'electro', 'lumiere']) {
+    const tr = SX.tracks[id];
+    for (const k of ['lead', 'bass']) if (tr[k]) SX.parseSeq(tr[k]);
+    for (const v of tr.voices || []) SX.parseSeq(v.seq);
+  }
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
-  assert.ok(/audio\.play\('ouverture'\)/.test(src));
+  assert.ok(src.includes('SX.musicFor'), 'main.js change de piste selon le plan');
 });

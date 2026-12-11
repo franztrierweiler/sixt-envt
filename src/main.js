@@ -1,4 +1,4 @@
-// Boucle principale : écran titre (rien ne démarre sans un toucher), film, écran de fin.
+// Boucle principale : le film démarre seul, comme au cinéma ; le son attend le premier geste (bandeau) ; écran de fin.
 (function (SX) {
   const W = SX.W, H = SX.H;
   const cv = document.getElementById('c');
@@ -32,30 +32,33 @@
   }
   const inBtn = (x, y) => x >= BTN.x && x <= BTN.x + BTN.w && y >= BTN.y && y <= BTN.y + BTN.h;
 
-  function drawTitle(t) {
-    g.fillStyle = '#14122a'; g.fillRect(0, 0, W, H);
-    for (let i = 0; i < 60; i++) { g.fillStyle = (Math.floor(t * 3 + i) % 7) ? '#3a3560' : '#ffffff'; g.fillRect(Math.round(SX.hash(i) * W), Math.round(SX.hash(i + 60) * H), 1, 1); }
-    SX.text(g, SX.copy.titre, W / 2, 26, { scale: 4, align: 'center', color: '#ffd34e', shadow: '#7a3b9a' });
-    SX.text(g, SX.copy.sousTitre, W / 2, 68, { align: 'center', color: '#ffffff' });
-    SX.drawPaw(g, W / 2, 92, 1, '#7fd6ff');
-    SX.drawCat(g, 'bridget', 40, 150, t, { scale: 2 });
-    SX.drawCat(g, 'bebe', 258, 150, t, { flip: true, scale: 2 });
-    drawButton(SX.copy.lancer, t);
-    SX.text(g, SX.copy.son, W / 2, 158, { align: 'center', color: '#8c86a8' });
+  // Bandeau qui invite à toucher l'écran pour avoir le son (les navigateurs l'exigent).
+  function drawSoundBanner(t) {
+    const a = 0.75 + 0.25 * Math.sin(t * 4);
+    g.fillStyle = `rgba(0,0,0,${0.55 * a})`; g.fillRect(W / 2 - 62, H - 22, 124, 14);
+    SX.text(g, SX.copy.son, W / 2, H - 20, { align: 'center', color: `rgba(255,255,255,${a})` });
   }
 
+  let sound = false, track = null;
+  function enableSound() { // premier geste : le son démarre sur la piste du plan en cours
+    if (sound) return;
+    sound = true; audio.unlock(); track = null;
+  }
+  function music() { // change de piste quand le plan en change
+    if (!sound || st.mode !== 'play') return;
+    const m = tl.at(Math.min(st.t, tl.total)), id = SX.musicFor ? SX.musicFor(m.scene.id) : 'ouverture';
+    if (id !== track) { track = id; if (id) audio.play(id); else audio.stop(); }
+  }
   function start() {
-    audio.unlock(); audio.sfx('power'); audio.play('ouverture');
-    SX.resetRun(api);
+    SX.resetRun(api); track = null;
     st.mode = 'play'; st.t = params.has('scene') ? SX.sceneStart(SX.scenes, params.get('scene')) : 0;
   }
 
   function step(dt) {
     dt = SX.clampDt(dt);
     particles.update(dt);
-    if (st.mode === 'title') { st.titleT += dt; return; }
     if (st.mode !== 'play') return;
-    st.t += dt;
+    st.t += dt; music();
     if (st.t >= tl.total) { st.mode = 'end'; audio.stop(); audio.play('titre'); }
   }
 
@@ -64,13 +67,13 @@
     g.setTransform(SC, 0, 0, SC, 0, 0);
     g.imageSmoothingEnabled = true;
     if (st.mode === 'loading') { g.fillStyle = '#14122a'; g.fillRect(0, 0, W, H); return; }
-    if (st.mode === 'title') { drawTitle(st.titleT); particles.draw(g); return; }
     const m = tl.at(Math.min(st.t, tl.total));
     m.scene.draw(g, m.local, api);
     if (!vignette) { vignette = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,0,0,0.35)'); }
     g.fillStyle = vignette; g.fillRect(0, 0, W, H);
     particles.draw(g);
     if (st.mode === 'end') drawButton(SX.copy.rejouer, performance.now() / 1000);
+    if (!sound && st.mode === 'play' && !api.still) drawSoundBanner(st.t);
   }
 
   function toLogical(e) {
@@ -78,12 +81,12 @@
     return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
   }
   function tap(x, y) {
-    if (st.mode === 'title') { start(); return; } // tout l'écran titre lance le film
+    if (!sound) { enableSound(); music(); return; } // premier geste : le son
     if (st.mode === 'end' && inBtn(x, y)) { audio.stop(); start(); return; }
     particles.burst(x, y, 10, { colors: ['#ffd34e', '#ff9fb8', '#7fd6ff'] }); audio.sfx('meow');
   }
   cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = toLogical(e); tap(x, y); });
-  document.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && (st.mode === 'title' || st.mode === 'end')) { e.preventDefault(); start(); } });
+  document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { audio.resume(); last = performance.now(); } });
 
@@ -103,10 +106,10 @@
   function ready() {
     if (still !== null) { // image figée, sans son
       api.still = true;
-      if (still <= 0) { st.mode = 'title'; st.titleT = 1; } else { st.mode = 'play'; st.t = Math.min(still, tl.total); }
+      st.mode = 'play'; st.t = Math.min(Math.max(0, still), tl.total);
       draw(); document.title = 'ready'; return;
     }
-    st.mode = 'title';
+    if (SX.autoStart) start(); // comme au cinéma : le film commence tout de suite
     requestAnimationFrame(loop);
   }
 })(globalThis.SX);

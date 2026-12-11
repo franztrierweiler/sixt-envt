@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'integrale', 'travail', 'agro', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'integrale', 'travail', 'agro', 'matrice', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -245,4 +245,27 @@ test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tour
   assert.ok(p(0.84) < 0.02, '3e étage');
   for (let u = 0; u < 0.98; u += 0.02) assert.ok(p(u + 0.02) <= p(u) + 1e-9, `profil décroissant à u=${u.toFixed(2)}`);
   assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
+});
+
+test('démarrage direct : pas d\'écran titre, bandeau pour le son', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  assert.strictEqual(SX.autoStart, true);
+  assert.ok(!src.includes('drawTitle'), 'plus d\'écran titre');
+  assert.ok(src.includes('SX.copy.son'));
+  assert.strictEqual(SX.copy.son, '🔊 Touchez pour le son');
+});
+
+test('matrice : chats DJ (4 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
+  const m = SX.scenes.find((s) => s.id === 'matrice');
+  assert.strictEqual(m.duration, 4);
+  assert.ok(m.order > 6 && m.order < 7);
+  assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
+  assert.ok(SX.M.djCat('argent').faces.length <= 250);
+  assert.ok(SX.M.djCat('or').faces.length <= 250);
+  assert.ok(SX.M.mixer().faces.length <= 200);
+  const texts = [];
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  m.draw(g, 3, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
+  const t = texts.find(([s]) => s === SX.copy.matrice);
+  assert.ok(t && t[1] < SX.H / 3, 'phrase en haut');
 });
