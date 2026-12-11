@@ -16,6 +16,7 @@ SX.copy = {
   jansonFronton: 'LYCÉE JANSON',
   jansonDevise: 'LIBERTÉ · ÉGALITÉ · FRATERNITÉ',
   jansonNumero: '106',
+  jansonPorte: 'JANSON DE SAILLY',
   metroEnseigne: 'METROPOLITAIN',
   rerNom: 'Avenue Henri-Martin',
   filmTitre: 'De Janson à Toulouse...',

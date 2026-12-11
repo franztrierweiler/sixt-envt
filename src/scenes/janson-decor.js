@@ -141,8 +141,9 @@
       DA[1].push(arch(x, 2.5, 0.3, 3.4, AZ + 0.01, STONE_D));
       DA[2].push(quad(x - 1.02, 0.3, x + 1.02, 3.4, AZ + 0.02, WOOD), arcTop(x, 2.04, 3.4, AZ + 0.02, '#3c464e'));
       for (const u of [-0.5, 0, 0.5]) DA[3].push(quad(x + u - 0.03, 3.4, x + u + 0.03, 3.4 + Math.sqrt(1.02 * 1.02 - u * u) - 0.05, AZ + 0.03, WOOD));
-      DA[3].push(quad(x - 1.02, 3.38, x + 1.02, 3.48, AZ + 0.03, WOOD_D), quad(x - 0.02, 0.3, x + 0.02, 3.38, AZ + 0.03, WOOD_D));
-      for (const u of [-1, 1]) DA[3].push(quad(x + u * 0.5 - 0.35, 0.6, x + u * 0.5 + 0.35, 1.6, AZ + 0.03, WOOD_D), quad(x + u * 0.5 - 0.35, 1.9, x + u * 0.5 + 0.35, 3.1, AZ + 0.03, WOOD_D));
+      // traverse d'imposte ; sur la porte centrale, large bandeau de bois portant « JANSON DE SAILLY » en lettres dorées
+      DA[3].push(x === 0 ? quad(x - 1.02, 3.14, x + 1.02, 3.5, AZ + 0.03, WOOD_D) : quad(x - 1.02, 3.38, x + 1.02, 3.48, AZ + 0.03, WOOD_D), quad(x - 0.02, 0.3, x + 0.02, x === 0 ? 3.14 : 3.38, AZ + 0.03, WOOD_D));
+      for (const u of [-1, 1]) DA[3].push(quad(x + u * 0.5 - 0.35, 0.6, x + u * 0.5 + 0.35, 1.6, AZ + 0.03, WOOD_D), quad(x + u * 0.5 - 0.35, 1.9, x + u * 0.5 + 0.35, x === 0 ? 2.95 : 3.1, AZ + 0.03, WOOD_D));
       R.push(P.box([x - 0.22, 4.4, AZ], [x + 0.22, 5.0, AZ + 0.15], STONE_L));
     }
     for (const x of [-4.15, -1.375, 1.375, 4.15]) R.push(P.box([x - 0.24, 0, AZ], [x + 0.24, H1, AZ + 0.14], STONE_L), P.box([x - 0.32, H1 - 0.35, AZ], [x + 0.32, H1, AZ + 0.22], STONE_D));
@@ -282,6 +283,7 @@
     engrave(g, cam, SX.copy.jansonFronton, -2.9, 2.9, 10.95, AZ + 0.07, '#7a6f5e', 12);
     engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);
     engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
+    engrave(g, cam, SX.copy.jansonPorte, -0.95, 0.95, 3.33, AZ + 0.04, '#e2bd57', 17); // au-dessus de la porte, comme sur la photo
     engrave(g, cam, SX.copy.metroEnseigne, -12.05, -10.95, 2.65, -3.87, '#2c4a35', 13);
     // lampadaire encore allumé près de la bouche de métro : halo
     const lamp = o.rer && P.project([-13.6, 4.07, -5.6], cam);
