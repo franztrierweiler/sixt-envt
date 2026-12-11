@@ -92,3 +92,9 @@ test('vélo et avions : légers ; le Beluga a une bosse plus haute que l\'A380',
   assert.ok(top(b) / len(b) > top(a) / len(a));
 });
 
+
+test('arbre 3D : tronc, charpentières, houppier en touffes de trois verts, léger', () => {
+  const a = M.arbre({ seed: 2 }), cols = new Set(a.faces.map((f) => f.c));
+  assert.ok(cols.size >= 4, [...cols].join(' '));
+  assert.ok(a.faces.length >= 60 && a.faces.length <= 130, `faces : ${a.faces.length}`);
+});

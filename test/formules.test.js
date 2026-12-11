@@ -81,3 +81,12 @@ test('cour d\'honneur : les fenêtres des ailes suivent la perspective (bords ha
     assert.ok(Math.abs((c[1] - b[1]) - (d[1] - a[1])) > 0.3, 'hauteurs différentes aux deux bords');
   }
 });
+
+test('arbres 2D : tronc évasé, ramure en fourches (visible en hiver), houppier en touffes à trois tons', () => {
+  const rec = () => { const r = { strokes: 0, fills: new Set() }; r.g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'stroke' ? () => r.strokes++ : k === 'fill' || k === 'fillRect' ? () => r.fills.add(o.fillStyle) : () => {}), set: (o, k, v) => { o[k] = v; return true; } }); return r; };
+  const hiver = rec(); SX.arbre2D(hiver.g, { x: 100, y: 120, h: 60, w: 40, leaf: '#3f7a34', dens: 0, seed: 1 });
+  assert.ok(hiver.strokes >= 30, `branches : ${hiver.strokes}`);
+  assert.ok(!hiver.fills.has('#3f7a34'), 'pas de feuilles en hiver');
+  const ete = rec(); SX.arbre2D(ete.g, { x: 100, y: 120, h: 60, w: 40, leaf: '#3f7a34', dens: 1, seed: 1 });
+  assert.ok(ete.fills.has('#3f7a34') && ete.fills.size >= 5, [...ete.fills].join(' '));
+});

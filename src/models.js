@@ -353,6 +353,18 @@ globalThis.SX = globalThis.SX || {};
   }
 
   // Vache pie noire (avance vers +z) ; turn : rotation de la tête (outrée, elle se tourne vers la caméra).
+  // Arbre d'alignement : tronc, trois charpentières, houppier en six touffes de trois verts (o.s : échelle, o.seed).
+  function arbre(o = {}) {
+    const s = o.s || 1, r = (k) => SX.hash((o.seed || 0) * 7.3 + k * 1.9), BARK = '#6b4f3a', G = ['#4a7a3a', '#5d8a4a', '#729e58'];
+    const parts = [P.cyl(0, 0, 0.17 * s, 0.11 * s, 0, 2.7 * s, BARK, 6)];
+    [[-0.6, 0.2], [0.55, -0.3], [0.1, 0.7]].forEach(([rz, rx]) => parts.push(P.transform(P.cyl(0, 0, 0.09 * s, 0.045 * s, 0, 1.5 * s, BARK, 5), { rx, rz, t: [0, 2.5 * s, 0] })));
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.05 + r(k), d = k === 5 ? 0 : 1.0 + 0.3 * r(k + 9);
+      parts.push(ell([Math.cos(a) * d * s, (k === 5 ? 5.4 : 4.1 + 0.8 * r(k + 3)) * s, Math.sin(a) * d * s], (1.1 + 0.3 * r(k + 5)) * s, 0.95 * s, (1.1 + 0.3 * r(k + 7)) * s, G[k === 5 ? 2 : k % 3], 5));
+    }
+    return P.merge(...parts);
+  }
+
   // Vache Prim'Holstein (corps le long de z, tête vers +z) : corps, poitrail, hanches et garrot arrondis, taches noires
   // en relief, pattes à genoux et sabots, pis rose à quatre trayons, queue à touffe, collier et cloche ; tête (turn : sa
   // rotation) avec mufle rose et naseaux, yeux à reflet, tache autour d'un œil, oreilles roses dedans, cornes courbes, toupet.
@@ -433,5 +445,5 @@ globalThis.SX = globalThis.SX || {};
     return { kind, mesh: P.merge(...parts), H, floors, bays, lit };
   }
 
-  SX.M = { catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  SX.M = { arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);

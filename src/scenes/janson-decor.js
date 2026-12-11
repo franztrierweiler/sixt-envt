@@ -46,7 +46,7 @@
     for (let k = 1; k <= 14; k++) { const a = k * 2.5 / 14; tige.push([0.42 - 0.42 * Math.cos(a), 2.9 + 0.42 * Math.sin(a)]); }
     return { tige };
   };
-  const tree = (x, z, s = 1) => P.merge(P.cyl(x, z, 0.15 * s, 0.11 * s, 0, 3.4 * s, '#6b4f3a', 6), M.ell([x, 4.6 * s, z], 1.9 * s, 1.5 * s, 1.9 * s, '#5d8a4a', 6), M.ell([x + 0.6 * s, 5.5 * s, z + 0.4], 1.2 * s, 1.0 * s, 1.2 * s, '#6f9c56', 6));
+  const tree = (x, z, s = 1) => P.transform(M.arbre({ s, seed: x * 3 + z }), { t: [x, 0, z] });
 
   // Travées des ailes du lycée.
   const BAYS = [-6.4];

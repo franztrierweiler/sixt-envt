@@ -83,6 +83,38 @@
     }
   }
 
+  // Arbre 2D : ombre au sol, tronc évasé à reflet, ramure en fourches successives (seule visible en hiver), puis
+  // houppier en touffes au bout des rameaux, en trois tons (ombre en bas à droite, vert, lumière en haut à gauche),
+  // grain de feuillage, fleurs éventuelles. o : x, y (pied), h, w (largeur du houppier), leaf, dens (0 : nu),
+  // seed, trunk, night, flowers.
+  SX.arbre2D = function (g, o) {
+    const { x, y, h, w, leaf, dens = 1, seed = 0, trunk = '#4a3324', night = 0, flowers } = o;
+    const R = (k) => SX.hash(seed * 13.1 + k * 1.73), dk = (c) => mix(c, '#101418', night * 0.6), fx = w / (h * 0.9);
+    poly(g, [...Array(12).keys()].map((k) => [x + w * 0.45 * Math.cos(k * Math.PI / 6), y + 2.2 * Math.sin(k * Math.PI / 6)]), 'rgba(0,0,0,0.18)'); // ombre
+    const bw = Math.max(1.6, h * 0.07), tw = bw * 0.55, top = y - h * 0.42, lean = (R(1) - 0.5) * bw;
+    poly(g, [[x - bw * 0.95, y], [x - bw / 2, y - 2], [x - tw / 2 + lean, top], [x + tw / 2 + lean, top], [x + bw / 2, y - 2], [x + bw * 0.95, y]], dk(trunk));
+    poly(g, [[x - bw / 2 + 0.3, y - 2], [x - tw / 2 + lean + 0.2, top], [x - tw / 2 + lean + 0.2 + tw * 0.3, top], [x - bw / 2 + 0.3 + bw * 0.3, y - 2]], dk(mix(trunk, '#ffffff', 0.18))); // reflet
+    const tips = [];
+    const br = (x0, y0, a, len, wd, d, id) => {
+      const x1 = x0 + Math.sin(a) * len * fx, y1 = y0 - Math.cos(a) * len;
+      g.strokeStyle = dk(trunk); g.lineWidth = wd; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      if (d <= 1) tips.push([x1, y1]); // touffes aux rameaux et aux dernières fourches : houppier plein
+      if (d === 0) return;
+      const n = R(id * 7 + 3) > 0.6 ? 3 : 2;
+      for (let i = 0; i < n; i++) br(x1, y1, a + (i - (n - 1) / 2) * 0.62 + (R(id * 5 + i) - 0.5) * 0.35, len * 0.72, wd * 0.66, d - 1, id * 4 + i + 1);
+    };
+    [-0.55, 0.05, 0.6].forEach((a, i) => br(x + lean, top + 1, a + (R(i + 9) - 0.5) * 0.2, h * 0.22, tw * 0.8, 3, i + 1)); // charpentières
+    if (dens <= 0) return;
+    const cx = x + lean, cy = y - h * 0.68, on = tips.filter((_, i) => R(i * 3.3 + 50) < dens), r = w * 0.13;
+    for (let k = 0; k < 5; k++) if (R(k + 70) < dens + 0.2) on.unshift([cx + (R(k + 80) - 0.5) * w * 0.5, cy + (R(k + 90) - 0.5) * h * 0.2]); // cœur du houppier
+    const dark = dk(mix(leaf, '#000000', 0.3)), mid = dk(leaf), light = dk(mix(leaf, '#ffffff', 0.2)), grain = dk(mix(leaf, '#ffffff', 0.35));
+    for (const [tx, ty] of on) circ(g, tx + r * 0.25, ty + r * 0.3, r * 1.05, dark);
+    for (const [tx, ty] of on) circ(g, tx, ty, r, mid);
+    for (const [tx, ty] of on) circ(g, tx - r * 0.3, ty - r * 0.35, r * 0.55, light);
+    on.forEach(([tx, ty], i) => { for (let k = 0; k < 3; k++) rect(g, tx + (R(i * 9 + k) - 0.5) * r * 1.6, ty + (R(i * 11 + k) - 0.5) * r * 1.4, 0.7, 0.6, k % 2 ? grain : dark); });
+    if (flowers) on.forEach(([tx, ty], i) => { for (let k = 0; k < 2; k++) circ(g, tx + (R(i * 13 + k) - 0.5) * r * 1.4, ty + (R(i * 17 + k) - 0.5) * r, 0.7, dk(flowers)); });
+  };
+
   SX.cour = function (g, t, o = {}) {
     const s = ((o.season || 0) % 4 + 4) % 4, night = o.night || 0, lit = o.litWindows || 0;
     const winter = Math.max(0, 1 - Math.abs(s - 1.4) * 1.6); // neige surtout en hiver
@@ -166,12 +198,9 @@
     for (let x = BX0 + 1; x < BX1 - 1; x += 2.2) if (Math.abs(x - 160) > 9) { rect(g, x, GROUND - 4.7, 1, 3.7, stoneL); rect(g, x + 0.2, GROUND - 3.6, 0.6, 1.4, joint); }
     for (let k = 0; k < 3; k++) rect(g, 151 - k * 1.5, GROUND + k * 1.2, 18 + k * 3, 1.2, k % 2 ? stoneD : stoneL); // marches
     // --- arbres du fond : grands marronniers entre les ailes ---
-    const leafB = (k) => mix(season(s, ['#b8742e', '#6d6255', '#5f9a3e', '#3f7a34']), k ? '#ffffff' : '#000000', k ? 0.12 : 0.1);
-    for (const [x, sc] of [[BX0 - 6, 1], [BX1 + 8, 1.1]]) {
-      rect(g, x - 1.5, 70, 3, GROUND - 68, N('#4a3324', 0.6));
-      const dens = s >= 0.8 && s < 1.8 ? 0.25 : 1;
-      for (let k = 0; k < 46; k++) { if (SX.hash(k * 2.9 + x) > dens) continue; circ(g, x + (SX.hash(k * 1.3 + x) - 0.5) * 34 * sc, 64 + (SX.hash(k * 3.7 + x) - 0.4) * 34 * sc, 3.2 + SX.hash(k) * 2.5, N(leafB(k % 3 === 0), 0.65)); }
-    }
+    const feuillage = (sp) => (s >= 0.8 && s < 1.8 ? 0 : s < 0.8 ? 0.75 : sp); // nus en hiver, clairsemés en automne
+    for (const [x, sc, seed] of [[BX0 - 6, 1, 3], [BX1 + 8, 1.1, 7]])
+      SX.arbre2D(g, { x, y: GROUND + 2, h: 56 * sc, w: 40 * sc, leaf: season(s, ['#b8742e', '#6d6255', '#5f9a3e', '#3f7a34']), dens: feuillage(1), seed, night: Math.min(1, night * 1.1) });
     // --- cour : gravier, pelouses en parterres, bordures, buis, bassin, jet d'eau ---
     const gravel = mix(mix('#d8cfbf', '#f4f6f8', winter), '#2a2c36', night * 0.7);
     poly(g, [[BX0, GROUND + 2], [BX1, GROUND + 2], [SX.W + 40, SX.H], [-40, SX.H]], gravel);
@@ -202,10 +231,9 @@
       circ(g, p[0], p[1] - r * 0.8, r, buis); circ(g, p[0] - r * 0.3, p[1] - r * 1.1, r * 0.45, mix(buis, '#ffffff', 0.18));
     }
     // magnolias au premier plan (fleurs au printemps, roux en automne, nus et enneigés en hiver)
-    for (const x of [64, 256]) {
-      g.fillStyle = mix('#4a3324', '#151015', night * 0.6); g.fillRect(x - 1.2, 112, 2.4, 22);
-      const foliage = season(s, ['#c0662a', '#6a5040', '#f6d6e0', '#3f7a34']), dens = s >= 0.75 && s < 1.75 ? 0.35 : 1;
-      for (let k = 0; k < 40; k++) { if (SX.hash(k * 1.9 + x) > dens) continue; circ(g, x + (SX.hash(k * 2.3 + x) - 0.5) * 30, 100 + (SX.hash(k * 4.1 + x) - 0.5) * 22, 2.2 + SX.hash(k * 0.7) * 1.6, mix(k % 3 ? foliage : mix(foliage, '#ffffff', 0.2), '#101418', night * 0.6)); }
+    for (const [x, seed] of [[64, 11], [256, 17]]) {
+      const spring = s >= 1.75 && s < 2.75;
+      SX.arbre2D(g, { x, y: 134, h: 44, w: 34, leaf: season(s, ['#c0662a', '#6a5040', '#f2c6d4', '#3f7a34']), dens: feuillage(1), seed, trunk: '#5a3e2c', night, flowers: spring ? '#ffffff' : undefined });
     }
     // lampadaires à trois globes (allumés la nuit), bancs verts à dossier, corbeilles
     for (const x of [124, 196]) {
