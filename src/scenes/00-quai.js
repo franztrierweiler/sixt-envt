@@ -15,6 +15,7 @@
   })();
 
   const NEON_Z = -4; // le tube qui grésille
+  const PLAQUES = [{ x: 6.9, z: -24 }, { x: 6.9, z: -14 }, { x: -6.9, z: -10 }, { x: -6.9, z: -2 }]; // nom de la station
 
   // Voyageurs qui attendent sur le quai, dessinés en détail (SX.drawVoyageur), dans la pénombre.
   const QUAI_PAX = [
@@ -28,6 +29,11 @@
     ['casquette', -3.6, -28, -1, { corps: '#7a5222', jambes: '#2e2e2e', peau: '#5a3a2a', extra: '#9a2a22' }],
   ].map(([type, x, z, dir, c], seed) => ({ type, x, z, dir, seed: seed + 20, colors: SX.voyageurCouleurs(c, 0.45) }));
   SX.quaiVoyageurs = () => QUAI_PAX;
+  // Plaques émaillées au nom de la station (liseré blanc, fond bleu), rendues après le mur et ses joints.
+  const PLAQUES_MESH = [
+    P.merge(...PLAQUES.map(({ x, z }) => face([[x, 2.25, z - 0.05], [x, 2.25, z + 3.45], [x, 2.95, z + 3.45], [x, 2.95, z - 0.05]], '#f4f4f0'))),
+    P.merge(...PLAQUES.map(({ x, z }) => { const o = x > 0 ? -0.005 : 0.005; return face([[x + o, 2.29, z], [x + o, 2.29, z + 3.4], [x + o, 2.91, z + 3.4], [x + o, 2.91, z]], '#22408f'); })),
+  ];
 
   // Panneau d'information suspendu : bandeau (heure, « Prochains trains »), direction, temps d'attente des deux
   // prochains trains en lettres orangées sur matrice de points ; « à quai » clignote quand la rame arrive (4,6 s).
@@ -135,7 +141,6 @@
     for (const x of [-0.75, 0.75]) for (let z = Z1 - 40; z < Z0; z += 8) parts.push(P.box([x - 0.05, 0, z], [x + 0.05, 0.16, z + 8], '#8d8f93'));
     parts.push(face([[-7, 0, Z1], [7, 0, Z1], [7, 3.2, Z1], [3.5, 6.3, Z1], [-3.5, 6.3, Z1], [-7, 3.2, Z1]], '#08080b'));
     // le nom de la station sur plaques bleues, affiches (chats !) dans des cadres, sièges
-    for (const z of [-22, 2]) parts.push(face([[6.97, 2.3, z], [6.97, 2.3, z + 3.4], [6.97, 2.9, z + 3.4], [6.97, 2.9, z]], '#22408f'));
     [['#f0b54a', '#3a2a1e'], ['#7fc3e8', '#f4f1e8'], ['#e86b5a', '#fff3d6']].forEach(([bg, fg], k) => {
       const z = -32 + k * 11;
       parts.push(face([[6.97, 1.2, z], [6.97, 1.2, z + 2.4], [6.97, 3.0, z + 2.4], [6.97, 3.0, z]], '#5a5f63'));
@@ -185,6 +190,7 @@
       feu.faces.forEach((f) => { f.e = true; });
       P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 40 }); // station dans la pénombre, la rame reste invisible
       carrelage(g, cam, 9 - 1.2 * ease(t / 6));
+      for (const m of PLAQUES_MESH) P.render(g, [m], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.15, fog: '#08080b', fogFar: 40 });
       voyageurs(g, cam, t);
       g.fillStyle = 'rgba(4,4,8,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
       // la lumière des phares envahit la bouche du tunnel et fait luire les rails
@@ -220,10 +226,11 @@
         if (halo) { halo.addColorStop(0, 'rgba(255,246,208,0.75)'); halo.addColorStop(1, 'rgba(255,246,208,0)'); g.fillStyle = halo; } else g.fillStyle = 'rgba(255,246,208,0.5)';
         g.beginPath(); g.arc(q[0], q[1], r, 0, Math.PI * 2); g.fill();
       }
-      // nom de la station sur les plaques
-      for (const z of [-22, 2]) {
-        const a = P.project([6.96, 2.6, z], cam), b = P.project([6.96, 2.6, z + 3.4], cam);
-        if (a && b) { const sc = Math.hypot(b[0] - a[0], b[1] - a[1]) / (19 * 6); if (sc > 0.1) SX.text(g, SX.copy.stationNom, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color: '#ffffff' }); }
+      // nom de la station sur les plaques, en perspective (le texte se lit de gauche à droite face au mur)
+      for (const { x, z } of PLAQUES) {
+        const xo = x > 0 ? x - 0.012 : x + 0.012, zAt = (u) => (x > 0 ? z + 0.2 + 3.0 * u : z + 3.2 - 3.0 * u);
+        const a = P.project([xo, 2.6, zAt(0)], cam), b = P.project([xo, 2.6, zAt(1)], cam);
+        if (a && b && Math.hypot(b[0] - a[0], b[1] - a[1]) > 12) SX.textPlane(g, SX.copy.stationNom, (u, v) => P.project([xo, 2.76 - 0.32 * v, zAt(u)], cam), { color: '#ffffff' });
       }
       if (!api.still && t >= 0.4 && !api.fired.has('rame')) { api.fired.add('rame'); api.audio.sfx('rame'); }
       if (!api.still && t >= 3.0 && !api.fired.has('freins')) { api.fired.add('freins'); api.audio.sfx('freins'); }

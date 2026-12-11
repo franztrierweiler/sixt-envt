@@ -510,3 +510,11 @@ test('matrice : quand les chats DJ commencent à jouer, le fond devient disco (b
   SX.scenes.find((x) => x.id === 'matrice').draw(g, 4, api);
   assert.ok(fills.includes('#cfd6e0'), 'facettes de la boule à facettes');
 });
+
+test('quai : le nom de la station se lit sur les plaques émaillées (en perspective)', () => {
+  const texts = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+  SX.scenes.find((s) => s.id === 'quai').draw(g, 2, api);
+  const all = texts.join('');
+  assert.ok((all.match(/RuedelaPompe/g) || []).length >= 2, all);
+});
