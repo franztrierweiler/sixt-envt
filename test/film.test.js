@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'toulouse', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 105 et 110 s', () => {
+test('le film dure entre 124 et 130 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 105 && total <= 110, `durée : ${total} s`);
+  assert.ok(total >= 124 && total <= 130, `durée : ${total} s`); // un peu plus de 2 min avec les deux scènes de résultats
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -263,9 +263,9 @@ test('écran de lancement : le film et le son partent ensemble au clic sur « D�
   assert.ok(src.includes('SX.copy.son'), 'bandeau de secours si le son reste bloqué');
 });
 
-test('matrice : chats DJ (4 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
+test('matrice : chats DJ (8 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
   const m = SX.scenes.find((s) => s.id === 'matrice');
-  assert.strictEqual(m.duration, 4);
+  assert.strictEqual(m.duration, 8);
   assert.ok(m.order > 6 && m.order < 7);
   assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
   assert.ok(SX.M.djCat('argent').faces.length <= 500);
@@ -295,9 +295,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (6 s) ; le 5 est au tableau à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (12 s) ; le 5 est au tableau à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 6]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 12]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -441,4 +441,62 @@ test('sortie du métro détaillée : tiges lisses, enseigne émaillée, escalier
   const cs = new Set(SX.jansonDecor().faces.map((f) => f.c));
   for (const c of ['#e9dcae', '#c9c4b8', '#22408f', '#f1ede0']) assert.ok(cs.has(c), `couleur ${c} (enseigne, nez de marche, plaque, plan)`);
   assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
+});
+
+// --- Résultats des concours : Sixtine au milieu, têtes de chats et de chiens aux bords de l'écran ---
+const runScene = (id, times) => {
+  const sc = SX.scenes.find((x) => x.id === id), sfx = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {}, burst() {} }, fired: new Set(), still: false, assets: {} };
+  for (const t of times) sc.draw(g, t, api);
+  return sfx;
+};
+
+test('résultats : au moins 20 têtes de chats et 3 chiens qui passent la tête aux bords de l\'écran', () => {
+  const T = SX.resultatTetes();
+  assert.ok(T.filter((h) => h.kind === 'chat').length >= 20);
+  assert.strictEqual(T.filter((h) => h.kind === 'chien').length, 3);
+  for (const h of T) assert.ok(h.x < 50 || h.x > SX.W - 50 || h.y > SX.H - 30, `tête au bord : ${h.x}, ${h.y}`);
+  assert.ok(T.some((h) => h.who === 'bridget') && T.some((h) => h.who === 'bebe') && T.some((h) => h.who === 'nash'));
+});
+
+test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la vache, le petit chat, et c\'est reparti', () => {
+  const E = (t) => SX.resultatEtat('agro', t);
+  assert.ok(E(0.5).tambour && E(2.9).tambour && !E(3.5).tambour);
+  assert.strictEqual(E(1).humeur, 'attente');
+  const moods = SX.resultatTetes().map((h, i) => SX.resultatHumeur('agro', 5, i));
+  assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
+  assert.ok(E(6.5).vache && E(6.5).bulle === SX.copy.agroVache);
+  assert.ok(E(9).bulle === SX.copy.petitChat);
+  assert.ok(E(11.5).reparti);
+  assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
+  assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
+  const sfx = runScene('agro', [0.2, 3.1, 5.2, 8.1, 10.6]);
+  for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
+});
+
+test('véto : même scène, puis un chat rockeur fait un riff et chats et chiens dansent', () => {
+  const sc = SX.scenes.find((x) => x.id === 'veto');
+  assert.ok(sc.order > 8 && sc.order < 9 && sc.duration >= 7);
+  const E = (t) => SX.resultatEtat('veto', t);
+  assert.ok(E(1).tambour && !E(1).rock);
+  assert.ok(E(5).rock && E(5).humeur === 'danse');
+  assert.ok(SX.resultatTetes().every((h, i) => SX.resultatHumeur('veto', 6, i) === 'danse'));
+  const sfx = runScene('veto', [0.2, 3.1, 4.1]);
+  for (const n of ['roulement', 'stamp', 'riff']) assert.ok(sfx.includes(n), n);
+});
+
+test('matrice : la techno French house commence avec les chats DJ (grosse caisse à chaque temps, filtre qui s\'ouvre, pompe)', () => {
+  assert.strictEqual(SX.musicFor('matrice'), 'electro');
+  const tr = SX.tracks.electro;
+  assert.ok(tr.filter && tr.filter.from < tr.filter.to, 'filtre passe-bas qui s\'ouvre');
+  assert.ok(tr.pump > 0, 'effet de pompe');
+  for (let i = 0; i < tr.drums.length; i += 2) assert.ok('kc'.includes(tr.drums[i]), 'grosse caisse à chaque temps');
+});
+
+test('matrice : les chats DJ hochent la tête en rythme, LED animées', () => {
+  const a = SX.M.djCat('argent', { nod: 0 }), b = SX.M.djCat('argent', { nod: 0.3 });
+  assert.notDeepStrictEqual(a.verts[a.verts.length - 1], b.verts[b.verts.length - 1]);
+  const led = (o) => SX.M.djCat('argent', o).faces.filter((f) => f.e).map((f) => f.c).join();
+  assert.notStrictEqual(led({ led: 0 }), led({ led: 1 }));
+  assert.ok(SX.matriceHochement(0.25) !== SX.matriceHochement(0.5));
 });

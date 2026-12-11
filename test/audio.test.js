@@ -20,12 +20,12 @@ test('musique par plan : ouverture, doux, rock, electro qui accélère, lumière
   assert.strictEqual(SX.musicFor('courSup'), 'doux');
   assert.strictEqual(SX.musicFor('rentree24'), 'rock');
   assert.strictEqual(SX.musicFor('agro'), 'rock');
-  assert.strictEqual(SX.musicFor('matrice'), null);
+  assert.strictEqual(SX.musicFor('matrice'), 'electro'); // la techno commence avec les chats DJ
   assert.strictEqual(SX.musicFor('rentree25'), 'electro');
   assert.strictEqual(SX.musicFor('carte'), 'electro');
   assert.strictEqual(SX.musicFor('envt'), 'lumiere');
-  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 0, 20), 110);
-  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 20, 20), 140);
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 0, 30), 118);
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 30, 30), 134);
   assert.strictEqual(SX.bpmAt(SX.tracks.rock, 10, 20), SX.tracks.rock.bpm);
   for (const id of ['doux', 'rock', 'electro', 'lumiere']) {
     const tr = SX.tracks[id];

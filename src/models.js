@@ -198,8 +198,9 @@ globalThis.SX = globalThis.SX || {};
   // Chat DJ debout (1,1 m), bras croisés, fier et immobile : blouson noir, casque intégral inspiré du duo électro
   // (sans inscription ni logo), oreilles de chat sur le casque, queue. helmet : 'argent' (visière en bandeau)
   // ou 'or' (visière noire pleine).
-  function djCat(helmet) {
-    const gold = helmet === 'or', FUR = gold ? '#2b2b2e' : '#c98b4a', FUR_L = gold ? '#4a4a50' : '#e8b07a', JACKET = '#141416', LAPEL = '#2a2a30';
+  // o.nod : hochement de tête (rad, vers l'avant) ; o.led : décalage des couleurs des LED (animation).
+  function djCat(helmet, o = {}) {
+    const gold = helmet === 'or', FUR = gold ? '#2b2b2e' : '#c98b4a', FUR_L = gold ? '#4a4a50' : '#e8b07a', JACKET = '#141416', SLEEVE = '#26262c', LAPEL = '#2a2a30';
     const SHINE = gold ? '#d9b44a' : '#c9ced6', RIM = gold ? '#9c7a24' : '#8f969f', GLOVE = '#0e0e10';
     const glow = (m) => { m.faces.forEach((f) => { f.e = true; }); return m; };
     const parts = [
@@ -220,31 +221,34 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.01, 0.52, 0.138], [0.01, 0.9, 0.146], '#5a5a62'), // fermeture éclair
       P.box([-0.15, 0.56, 0.12], [-0.07, 0.58, 0.135], LAPEL), P.box([0.07, 0.56, 0.12], [0.15, 0.58, 0.135], LAPEL), // rabats de poches
       // bras croisés : bras le long du buste, avant-bras croisés devant la poitrine, gants de cuir
-      ecyl(-0.22, 0.02, 0.05, 0.055, 0.66, 0.9, JACKET, 1, 1, 6), ecyl(0.22, 0.02, 0.05, 0.055, 0.66, 0.9, JACKET, 1, 1, 6),
-      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, JACKET, 6), { rz: Math.PI / 2 + 0.15, t: [-0.02, 0.7, 0.15] }),
-      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, JACKET, 6), { rz: Math.PI / 2 - 0.15, t: [0.02, 0.76, 0.2] }),
+      ecyl(-0.22, 0.02, 0.05, 0.055, 0.66, 0.9, SLEEVE, 1, 1, 6), ecyl(0.22, 0.02, 0.05, 0.055, 0.66, 0.9, SLEEVE, 1, 1, 6),
+      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, SLEEVE, 6), { rz: Math.PI / 2 + 0.15, t: [-0.02, 0.7, 0.15] }),
+      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, '#303038', 6), { rz: Math.PI / 2 - 0.15, t: [0.02, 0.76, 0.2] }),
       ell([0.21, 0.73, 0.15], 0.05, 0.045, 0.05, GLOVE, 6), ell([-0.21, 0.79, 0.2], 0.05, 0.045, 0.05, GLOVE, 6),
       ecyl(0.18, 0.15, 0.052, 0.052, 0.7, 0.75, FUR_L, 1, 1, 6), ecyl(-0.18, 0.2, 0.052, 0.052, 0.76, 0.81, FUR_L, 1, 1, 6), // fourrure au poignet
-      // casque intégral à facettes
-      ell([0, 1.13, 0.01], 0.155, 0.165, 0.155, SHINE, 9),
+    ];
+    const LEDS = ['#ff3b30', '#ffd34e', '#3ecf5a', '#7fd6ff', '#ff5ad1'], led = Math.floor(o.led || 0);
+    const head = [ // casque intégral à facettes (il hoche avec la tête)
+      ell([0, 1.13, 0.01], 0.155, 0.165, 0.155, SHINE, 12),
       ecyl(0, 0.01, 0.12, 0.13, 0.98, 1.02, RIM, 1, 1, 8), // bas du casque
     ];
-    if (gold) parts.push( // visière noire pleine, bordée d'or plus sombre, fine ligne de LED au menton
+    if (gold) head.push( // visière noire pleine, bordée d'or plus sombre, fine ligne de LED au menton
       ell([0, 1.1, 0.065], 0.14, 0.125, 0.11, RIM, 9), ell([0, 1.1, 0.075], 0.125, 0.11, 0.105, '#050506', 9),
-      glow(P.box([-0.07, 1.02, 0.155], [0.07, 1.03, 0.165], '#ff5ad1')));
+      glow(P.box([-0.07, 1.02, 0.155], [0.07, 1.03, 0.165], LEDS[(4 + led) % 5])));
     else { // visière en bandeau, bordée, avec une rangée de LED
-      parts.push(ecyl(0, 0.01, 0.159, 0.159, 1.085, 1.165, '#050506', 1, 1, 9), ecyl(0, 0.01, 0.162, 0.162, 1.075, 1.085, RIM, 1, 1, 9), ecyl(0, 0.01, 0.161, 0.156, 1.165, 1.175, RIM, 1, 1, 9));
-      ['#ff3b30', '#ffd34e', '#3ecf5a', '#7fd6ff', '#ff5ad1'].forEach((c, k) => parts.push(glow(P.box([-0.085 + k * 0.04 - 0.012, 1.118, 0.168], [-0.085 + k * 0.04 + 0.012, 1.13, 0.172], c))));
+      head.push(ecyl(0, 0.01, 0.159, 0.159, 1.085, 1.165, '#050506', 1, 1, 9), ecyl(0, 0.01, 0.162, 0.162, 1.075, 1.085, RIM, 1, 1, 9), ecyl(0, 0.01, 0.161, 0.156, 1.165, 1.175, RIM, 1, 1, 9));
+      LEDS.forEach((_, k) => head.push(glow(P.box([-0.085 + k * 0.04 - 0.012, 1.118, 0.168], [-0.085 + k * 0.04 + 0.012, 1.13, 0.172], LEDS[(k + led) % 5]))));
     }
-    parts.push(
-      // oreilles de chat (intérieur rose, touffe de poils)
+    head.push( // oreilles de chat (intérieur rose, touffe de poils)
       tri(-0.14, -0.04, 1.22, -0.11, 1.38, -0.02, 0.02, SHINE), tri(0.04, 0.14, 1.22, 0.11, 1.38, -0.02, 0.02, SHINE),
       tri(-0.12, -0.06, 1.24, -0.105, 1.33, 0.021, 0.025, '#e89aa8'), tri(0.06, 0.12, 1.24, 0.105, 1.33, 0.021, 0.025, '#e89aa8'),
-      tri(-0.105, -0.085, 1.24, -0.1, 1.29, 0.026, 0.03, FUR_L), tri(0.085, 0.105, 1.24, 0.1, 1.29, 0.026, 0.03, FUR_L),
+      tri(-0.105, -0.085, 1.24, -0.1, 1.29, 0.026, 0.03, FUR_L), tri(0.085, 0.105, 1.24, 0.1, 1.29, 0.026, 0.03, FUR_L));
+    parts.push(
       // queue en trois segments qui se recourbe, bout plus clair
       P.transform(P.cyl(0, 0, 0.032, 0.03, 0, 0.22, FUR, 6), { rx: -0.9, t: [0.06, 0.5, -0.12] }),
       P.transform(P.cyl(0, 0, 0.03, 0.026, 0, 0.2, FUR, 6), { rx: -0.2, rz: -0.5, t: [0.06, 0.63, -0.3] }),
-      P.transform(P.cyl(0, 0, 0.026, 0.012, 0, 0.12, FUR_L, 6), { rx: 0.4, rz: -0.9, t: [0.15, 0.8, -0.34] }));
+      P.transform(P.cyl(0, 0, 0.026, 0.012, 0, 0.12, FUR_L, 6), { rx: 0.4, rz: -0.9, t: [0.15, 0.8, -0.34] }),
+      P.transform(P.merge(...head), { rx: o.nod || 0, pivot: [0, 0.98, 0] }));
     return P.merge(...parts);
   }
 

@@ -44,7 +44,11 @@ SX.copy = {
   concours3: 'CONCOURS 3/2',
   resultat: 'AGRO',
   admise: 'ADMISE',
-  nonMerci: ['Non merci !', 'Moi, je veux être véto.'],
+  agroVache: 'Agro, c\'est super quand même !',
+  petitChat: 'Non, elle veut soigner les animaux !',
+  reparti: 'Et c\'est reparti !',
+  veto: 'VÉTO',
+  admiseVeto: 'ADMISE !',
   travail: '5/2 : une année de plus, encore plus précise',
   concours5: 'CONCOURS 5/2',
   // nom, longitude, latitude, côté de l'étiquette (-1 : à gauche)

@@ -51,13 +51,15 @@ globalThis.SX = globalThis.SX || {};
       drums: 'k-h-s-hkk-hks-h-',
     },
     // 5/2 : électro qui accélère de 110 à 140 BPM, basse en octaves, charleston à chaque croche ; la mineur.
+    // Des chats DJ à la 5/2 : électro « French house » (originale) en la mineur. Grosse caisse à chaque temps, claps
+    // sur 2 et 4, basse funk en octaves, accords de scie syncopés ; le filtre passe-bas s'ouvre peu à peu et la
+    // grosse caisse fait « pomper » la basse et les accords. Le tempo monte de 118 à 134.
     electro: {
-      bpm: 110, bpmEnd: 140, span: 21, wave: 'square',
-      lead: 'A4:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 C5:.5 E5:.5 F4:.5 A4:.5 C5:.5 F5:.5 E5:.5 C5:.5 A4:.5 C5:.5 '
-        + 'G4:.5 B4:.5 D5:.5 G5:.5 F5:.5 D5:.5 B4:.5 D5:.5 E4:.5 G#4:.5 B4:.5 E5:.5 D5:.5 B4:.5 G#4:.5 B4:.5',
-      bass: 'A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 A2:.5 F1:.5 F2:.5 F1:.5 F2:.5 F1:.5 F2:.5 F1:.5 F2:.5 '
-        + 'G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 E1:.5 E2:.5 E1:.5 E2:.5 E1:.5 E2:.5 E1:.5 E2:.5',
-      drums: 'khshkhsh',
+      bpm: 118, bpmEnd: 134, span: 30, wave: 'sawtooth', filter: { from: 380, to: 7000, time: 18 }, pump: 0.6,
+      lead: 'E5:.5 E5:.25 -:.25 G5:.5 A5:.5 -:.5 G5:.25 E5:.25 D5:.5 C5:.5 C5:.5 C5:.25 -:.25 E5:.5 G5:.5 -:.5 E5:.25 D5:.25 C5:.5 A4:.5 '
+        + 'D5:.5 D5:.25 -:.25 F5:.5 A5:.5 -:.5 G5:.25 F5:.25 E5:.5 D5:.5 E5:.5 -:.25 E5:.25 G#5:.5 B5:.5 -:.5 B5:.25 A5:.25 G#5:.5 E5:.5',
+      bass: ['A', 'F', 'G', 'E'].map((n) => `${n}1:.25 -:.25 ${n}2:.25 ${n}1:.25 -:.25 ${n}1:.25 ${n}2:.25 -:.25 `.repeat(2)).join('').trim(),
+      drums: 'khchkhch',
     },
     // Toulouse, l'ENVT et la fin : lumineux, sol majeur, cordes et célesta.
     lumiere: {
@@ -82,8 +84,8 @@ globalThis.SX = globalThis.SX || {};
 
   // Piste de chaque plan (null : silence).
   const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
-    rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: null,
-    rentree25: 'electro', integrale52: 'electro', carte: 'electro' };
+    rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro',
+    rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
   SX.musicFor = (id) => (id in MUSIC ? MUSIC[id] : 'lumiere');
   // Tempo à `elapsed` s du début de la piste : linéaire de bpm à bpmEnd sur `span` s (constant sans bpmEnd).
   SX.bpmAt = (tr, elapsed, span) => (tr.bpmEnd ? tr.bpm + (tr.bpmEnd - tr.bpm) * Math.max(0, Math.min(1, elapsed / span)) : tr.bpm);
@@ -234,9 +236,18 @@ globalThis.SX = globalThis.SX || {};
         tickO(); this.timer = setInterval(tickO, 50);
         return;
       }
+      // chaîne « house » : filtre passe-bas qui s'ouvre, puis gain qui pompe à chaque grosse caisse
+      let out = this.musicBus, pump = null;
+      if (tr.filter || tr.pump) {
+        const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 6;
+        f.frequency.setValueAtTime(tr.filter ? tr.filter.from : 20000, t0);
+        if (tr.filter) f.frequency.exponentialRampToValueAtTime(tr.filter.to, t0 + tr.filter.time);
+        pump = this.ctx.createGain(); f.connect(pump); pump.connect(this.musicBus);
+        out = f; this.chain = [f, pump];
+      }
       const voices = [
         { seq: SX.parseSeq(tr.lead), type: tr.wave, vol: 0.12, i: 0, t: t0 },
-        { seq: SX.parseSeq(tr.bass), type: 'triangle', vol: 0.28, i: 0, t: t0 },
+        { seq: SX.parseSeq(tr.bass), type: tr.filter ? 'sawtooth' : 'triangle', vol: tr.filter ? 0.2 : 0.28, i: 0, t: t0 },
       ];
       const drums = { pat: tr.drums, i: 0, t: t0 };
       const tick = () => {
@@ -245,14 +256,17 @@ globalThis.SX = globalThis.SX || {};
           while (v.t < until) {
             const n = v.seq[v.i % v.seq.length];
             const b = 60 / SX.bpmAt(tr, v.t - t0, tr.span || 20); // tempo qui accélère (électro)
-            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * b * 0.85, v.vol, mb);
+            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * b * 0.85, v.vol, out);
             v.t += n.beats * b; v.i++;
           }
         }
         while (drums.t < until) {
           const ch = drums.pat[drums.i % drums.pat.length];
-          if (ch === 'k') this._tone('sine', 150, 40, drums.t, 0.12, 0.45, mb);
-          if (ch === 's') this._noise(drums.t, 0.1, 0.16, 3500, mb);
+          if (ch === 'k' || ch === 'c') {
+            this._tone('sine', 150, 40, drums.t, 0.12, 0.45, mb);
+            if (pump) { const b2 = 60 / SX.bpmAt(tr, drums.t - t0, tr.span || 20); pump.gain.setValueAtTime(1 - tr.pump, drums.t); pump.gain.linearRampToValueAtTime(1, drums.t + b2 * 0.8); }
+          }
+          if (ch === 's' || ch === 'c') this._noise(drums.t, 0.1, 0.16, 3500, mb);
           if (ch === 'h') this._noise(drums.t, 0.03, 0.05, 9000, mb);
           drums.t += 30 / SX.bpmAt(tr, drums.t - t0, tr.span || 20); drums.i++;
         }
@@ -260,7 +274,11 @@ globalThis.SX = globalThis.SX || {};
       tick();
       this.timer = setInterval(tick, 25);
     }
-    stop() { if (this.timer) clearInterval(this.timer); this.timer = null; }
+    stop() {
+      if (this.timer) clearInterval(this.timer);
+      this.timer = null;
+      if (this.chain) { const ch = this.chain; this.chain = null; setTimeout(() => ch.forEach((n) => n.disconnect()), 800); } // laisse finir les notes
+    }
   }
   SX.Audio = Audio;
 })(globalThis.SX);
