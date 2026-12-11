@@ -1,4 +1,4 @@
-// Musique : l'ouverture est orchestrale (cordes, piano, célesta, contrebasse), pas du chiptune.
+// Musique : ouverture orchestrale et inquiétante (cordes, piano, célesta, contrebasse), puis une piste par plan.
 const test = require('node:test');
 const assert = require('node:assert');
 require('../tools/load.js')();
@@ -34,4 +34,16 @@ test('musique par plan : ouverture, doux, rock, electro qui accélère, lumière
   }
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
   assert.ok(src.includes('SX.musicFor'), 'main.js change de piste selon le plan');
+});
+
+test('ouverture inquiétante : lente, grave, dissonances (seconde mineure et triton)', () => {
+  const tr = SX.tracks.ouverture;
+  assert.ok(tr.bpm <= 64, `tempo ${tr.bpm}`);
+  const freqs = tr.voices.map((v) => SX.parseSeq(v.seq).filter((n) => n.f).map((n) => n.f));
+  assert.ok(Math.min(...freqs.flat()) < 50, 'une pédale très grave (sous 50 Hz)');
+  const semis = (a, b) => Math.round(Math.abs(12 * Math.log2(a / b))) % 12;
+  const firsts = freqs.map((f) => f[0]).filter(Boolean), iv = new Set();
+  for (const a of firsts) for (const b of firsts) iv.add(semis(a, b));
+  assert.ok(iv.has(1) || iv.has(11), 'seconde mineure dans l\'accord d\'ouverture');
+  assert.ok(iv.has(6), 'triton dans l\'accord d\'ouverture');
 });

@@ -18,16 +18,18 @@ globalThis.SX = globalThis.SX || {};
   SX.tracks = {
     // Ouverture, comme au cinéma : ré majeur, I–vi–IV–V. Piano en arpèges, cordes tenues, contrebasse,
     // et le thème au célesta à partir de la 5e mesure.
+    // Ouverture (métro, toits, Janson à l'aube) : inquiétante. Pédale très grave, accord de cordes dissonant
+    // (ré, la bémol : triton ; mi bémol contre ré : seconde mineure) qui glisse d'un demi-ton, battement de cœur
+    // au piano grave, boîte à musique désaccordée au célesta. Ré mineur, 60 BPM, cycle de 16 temps.
     ouverture: {
-      bpm: 72,
+      bpm: 60,
       voices: [
-        { inst: 'piano', vol: 0.16, seq: 'D4:.5 A4:.5 D5:.5 F#5:.5 A5:.5 F#5:.5 D5:.5 A4:.5 B3:.5 F#4:.5 B4:.5 D5:.5 F#5:.5 D5:.5 B4:.5 F#4:.5 '
-          + 'G3:.5 D4:.5 G4:.5 B4:.5 D5:.5 B4:.5 G4:.5 D4:.5 A3:.5 E4:.5 A4:.5 C#5:.5 E5:.5 C#5:.5 A4:.5 E4:.5' },
-        { inst: 'strings', vol: 0.07, seq: 'A4:4 B4:4 B4:4 C#5:4' },
-        { inst: 'strings', vol: 0.07, seq: 'F#4:4 F#4:4 G4:4 E4:4' },
-        { inst: 'strings', vol: 0.07, seq: 'D4:4 D4:4 D4:4 A3:4' },
-        { inst: 'bass', vol: 0.3, seq: 'D2:4 B1:4 G1:4 A1:4' },
-        { inst: 'celesta', vol: 0.12, seq: '-:16 F#5:3 E5:1 D5:2 A4:2 B4:3 C#5:1 D5:2 F#5:2 G5:3 F#5:1 E5:2 D5:2 E5:6 -:2' },
+        { inst: 'bass', vol: 0.34, seq: 'D1:8 Eb1:8' },
+        { inst: 'strings', vol: 0.06, seq: 'D3:8 D3:8' },
+        { inst: 'strings', vol: 0.06, seq: 'Ab3:8 A3:8' },
+        { inst: 'strings', vol: 0.05, seq: 'Eb4:8 D4:4 C#4:4' },
+        { inst: 'piano', vol: 0.18, seq: 'D2:.5 Eb2:.5 -:3 D2:.5 Eb2:.5 -:3 D2:.5 Eb2:.5 -:1 D2:.5 Eb2:.5 -:1 D2:.5 D2:.5 Eb2:.5 -:2.5' },
+        { inst: 'celesta', vol: 0.09, seq: '-:4 A5:1.5 Ab5:.5 F5:2 -:2 D5:1 Eb5:1 C#5:2 -:2' },
       ],
     },
     // Sup : piano doux et cordes, fa majeur, I–vi–IV–V.
