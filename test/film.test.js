@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
 });
 
-test('le film dure entre 150 et 162 s', () => {
+test('le film dure entre 155 et 167 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 150 && total <= 162, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 155 && total <= 167, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -51,8 +51,7 @@ test('plus de dessin 2D des personnages : tout passe par les modèles 3D', () =>
   const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } };
   walk(path.join(__dirname, '..', 'src'));
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /drawSixtine|drawCat\b|drawNash|drawBike|drawPerson|drawCow/, f);
-  const fin = SX.scenes.find((sc) => sc.id === 'fin');
-  assert.deepStrictEqual([fin.duration, fin.order], [4, 12]);
+  assert.ok(!SX.scenes.some((sc) => sc.id === 'fin'), 'plus de plan de fin : le film finit sur la photo de famille');
 });
 
 test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () => {
@@ -348,9 +347,9 @@ test('Blagnac (6 s), puis la Garonne à vélo (7 s)', () => {
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
-test('plan ENVT (12,5 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+test('plan ENVT (19 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
   const sc = SX.scenes.find((s) => s.id === 'envt');
-  assert.deepStrictEqual([sc.duration, sc.order], [12.5, 11]);
+  assert.deepStrictEqual([sc.duration, sc.order], [19, 11]);
   const L = SX.LOGO_ENVT.map;
   assert.ok(L.length <= 24 && L[0].length <= 48);
   assert.ok(L.every((r) => r.length === L[0].length));
@@ -360,13 +359,13 @@ test('plan ENVT (12,5 s) et logo pixel (lignes de même longueur, au plus 48 × 
 test('écran de fin figé : pas de flot de cœurs ni de confettis répétés à la même image', () => {
   let bursts = 0;
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() { bursts++; } }, fired: new Set(), still: false, assets: {} };
-  const fin = SX.scenes.find((s) => s.id === 'fin'), envt = SX.scenes.find((s) => s.id === 'envt');
-  for (let i = 0; i < 30; i++) fin.draw(ctx, 4, api);
+  const envt = SX.scenes.find((s) => s.id === 'envt');
+  for (let i = 0; i < 30; i++) envt.draw(ctx, envt.duration, api);
   assert.strictEqual(bursts, 0, 'à la fin du film (local = durée), plus de cœurs');
-  for (let i = 0; i < 30; i++) fin.draw(ctx, 2, api);
+  for (let i = 0; i < 30; i++) envt.draw(ctx, 17, api);
   assert.ok(bursts <= 1, `cœurs à la même image : ${bursts}`);
   bursts = 0;
-  for (let i = 0; i < 30; i++) envt.draw(ctx, 7, api);
+  for (let i = 0; i < 30; i++) envt.draw(ctx, 13, api);
   assert.ok(bursts <= 1, `confettis à la même image : ${bursts}`);
 });
 
@@ -666,11 +665,27 @@ test('Garonne : Sixtine reste dans le cadre en traversant un pont détaillé (ar
   assert.ok([-28, -17, 0].every((p) => { const q = pied(p); return q && q[0] > -10 && q[0] < 330; }), 'piles dans le plan large');
 });
 
+test('ENVT : Nash accueille Sixtine, les chattes sautent du panier et jouent avec lui', () => {
+  const A = SX.envtAccueil, d = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+  assert.ok(d(A(0).nash, A(0).velo) > 10 && d(A(3).nash, A(3).velo) < 2, 'Nash accourt jusqu\'à Sixtine');
+  assert.ok(A(1).chats.every((c) => c.sit), 'les chattes dans le panier');
+  for (const t of [3.5, 4.2, 4.9]) for (const c of A(t).chats) assert.ok(!c.sit && d(c.p, A(t).nash) < 0.8, `chatte près de Nash à ${t} s`);
+  assert.ok(Math.abs(A(3.5).nashRy - A(4.5).nashRy) > 1, 'Nash tourne avec elles');
+});
+
+test('ENVT : sur la photo de famille arrivent vache, moutons, chiens, serpents et hiboux ; puis Bravo, papa et les cœurs', () => {
+  const kinds = new Set(SX.envtAnimaux(0).map((a) => a.k));
+  for (const k of ['vache', 'mouton', 'chien', 'serpent', 'hibou', 'nash', 'bridget', 'bebe']) assert.ok(kinds.has(k), k);
+  const debut = SX.envtAnimaux(0), fin = SX.envtAnimaux(3);
+  debut.forEach((a, i) => { assert.ok(Math.abs(a.p[0]) > 3 || a.p[1] > 2, `${a.k} hors de la photo au début`); assert.ok(Math.abs(fin[i].p[0] - a.x) < 1e-6, `${a.k} en place`); });
+  assert.ok(SX.ENVT_BRAVO > 12.5 + 2 && SX.ENVT_BRAVO < 19 - 3);
+  assert.strictEqual(SX.copy.signature, 'Papa ♥');
+  for (const k of ['sheep', 'snake', 'owl']) assert.ok(SX.M[k]().faces.length <= 200, k);
+});
+
 test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
-  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 12.5);
-  assert.strictEqual(SX.envtPhase(1), 'logo');
-  assert.strictEqual(SX.envtPhase(3), 'drone');
-  assert.strictEqual(SX.envtPhase(6), 'amphi');
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 19);
+  assert.deepStrictEqual([1, 3, 6, 11, 14].map(SX.envtPhase), ['logo', 'drone', 'accueil', 'amphi', 'famille']);
   const ang = (t) => { const p = SX.envtDroneCamera(t).pos; return Math.atan2(p[2], p[0]); };
   assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
   const cols = new Set(SX.envtCampus().faces.map((f) => f.c));

@@ -106,8 +106,9 @@ globalThis.SX = globalThis.SX || {};
   }
 
   // Nash, berger fauve, museau noir, collier rouge ; o.run : phase de course, o.wag : phase de la queue.
+  // o.coat et o.collar : autre robe et autre collier (chiens de l'école).
   function nash(o = {}) {
-    const C = '#c9a16b', K = '#1e1a18', R = '#d23a3a', run = o.run, parts = [
+    const C = o.coat || '#c9a16b', K = '#1e1a18', R = o.collar || '#d23a3a', run = o.run, parts = [
       ell([0, 0.45, 0], 0.12, 0.13, 0.3, C), // corps
       ell([0, 0.58, 0.24], 0.07, 0.1, 0.08, C, 6), // cou
       ell([0, 0.64, 0.33], 0.08, 0.075, 0.09, C), // tête
@@ -481,5 +482,50 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  // Mouton (0,8 m, tête vers +z) : toison en boules de laine, tête et pattes noires, oreilles tombantes ; o.walk : phase.
+  function sheep(o = {}) {
+    const W = '#f1ece0', W2 = '#e2dccd', K = '#26221f', parts = [];
+    [[0, 0.58, 0, 0.26], [0, 0.62, 0.2, 0.2], [0, 0.62, -0.2, 0.21], [0.13, 0.55, 0, 0.17], [-0.13, 0.55, 0, 0.17], [0, 0.75, 0, 0.17]]
+      .forEach(([x, y, z, r], k) => parts.push(P.sphere([x, y, z], r, k % 2 ? W2 : W, 6)));
+    parts.push(ell([0, 0.66, 0.36], 0.08, 0.1, 0.11, K, 6), P.sphere([0, 0.76, 0.32], 0.08, W, 5)); // tête, toupet
+    for (const sd of [-1, 1]) parts.push(P.transform(P.box([0, -0.02, -0.03], [0.11, 0.02, 0.03], K), { rz: -0.5, t: [sd * 0.07, 0.7, 0.33], ry: sd < 0 ? Math.PI : 0 }));
+    parts.push(P.box([-0.045, 0.68, 0.44], [-0.02, 0.7, 0.45], '#f4f2ec'), P.box([0.02, 0.68, 0.44], [0.045, 0.7, 0.45], '#f4f2ec')); // yeux
+    [[-0.1, 0.17, 0], [0.1, 0.17, Math.PI], [-0.1, -0.17, Math.PI], [0.1, -0.17, 0]].forEach(([x, z, ph]) => {
+      const leg = ecyl(x, z, 0.03, 0.025, 0, 0.42, K, 1, 1, 5);
+      parts.push(o.walk === undefined ? leg : P.transform(leg, { rx: Math.sin(o.walk + ph) * 0.45, pivot: [x, 0.42, z] }));
+    });
+    return P.merge(...parts);
+  }
+
+  // Serpent (1,2 m, tête vers +z) : anneaux qui ondulent (o.wave : phase), tête relevée, langue fourchue.
+  function snake(o = {}) {
+    const c = o.c || '#5f8f3a', c2 = o.c2 || '#d8c45a', n = 12, parts = [], ph = o.wave || 0;
+    for (let k = 0; k < n; k++) {
+      const z = -0.6 + k * 0.1, x = Math.sin(k * 0.7 - ph) * 0.12 * (1 - k / n * 0.6), r = 0.03 + 0.025 * Math.sin(Math.PI * (k + 1) / (n + 1));
+      parts.push(P.sphere([x, r, z], r, k % 3 ? c : c2, 4));
+    }
+    parts.push(ell([0, 0.16, 0.56], 0.05, 0.035, 0.07, c, 6), P.box([-0.005, 0.15, 0.24], [0.005, 0.18, 0.56], c)); // tête relevée, cou
+    parts.push(P.box([-0.03, 0.18, 0.59], [-0.012, 0.195, 0.605], '#1d1b1e'), P.box([0.012, 0.18, 0.59], [0.03, 0.195, 0.605], '#1d1b1e'));
+    parts.push(P.box([-0.004, 0.15, 0.62], [0.004, 0.155, 0.68 + 0.03 * Math.max(0, Math.sin(ph * 3))], '#d23a3a')); // langue
+    return P.merge(...parts);
+  }
+
+  // Hibou (0,4 m, face vers +z) : corps, disque facial clair, grands yeux jaunes, aigrettes, ailes (o.flap : battement, 0 = repliées).
+  function owl(o = {}) {
+    const B = '#8a6440', L = '#d9bf94', flap = o.flap || 0, parts = [
+      ell([0, 0.2, 0], 0.13, 0.18, 0.12, B, 7), ell([0, 0.18, 0.07], 0.09, 0.12, 0.06, L, 6), // corps, ventre
+      ell([0, 0.4, 0.01], 0.12, 0.1, 0.1, B, 7), ell([0, 0.4, 0.07], 0.1, 0.08, 0.04, L, 6), // tête, disque facial
+      P.prism([[-0.012, 0], [0.012, 0], [0, -0.04]], 0.1, 0.13, '#3a2e26'), // bec (translaté plus bas)
+    ];
+    parts[4] = P.transform(parts[4], { t: [0, 0.39, 0] });
+    for (const sd of [-1, 1]) {
+      parts.push(P.sphere([sd * 0.045, 0.415, 0.1], 0.03, '#ffcf3a', 6), P.box([sd * 0.045 - 0.012, 0.405, 0.125], [sd * 0.045 + 0.012, 0.425, 0.13], '#141414')); // yeux
+      parts.push(tri(sd * 0.11 - 0.025, sd * 0.11 + 0.025, 0.47, sd * 0.13, 0.54, 0, 0.03, B)); // aigrettes
+      parts.push(P.transform(P.box([0, -0.12, -0.05], [0.04, 0.12, 0.08], '#6f4f30'), { rz: sd * (0.15 + flap * 1.3), t: [sd * 0.12, 0.26, 0], ry: sd < 0 ? Math.PI : 0 })); // ailes
+      parts.push(P.box([sd * 0.05 - 0.02, 0, 0.02], [sd * 0.05 + 0.02, 0.03, 0.07], '#d9b44a')); // pattes
+    }
+    return P.merge(...parts);
+  }
+
+  SX.M = { sheep, snake, owl, prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);
