@@ -181,6 +181,14 @@ globalThis.SX = globalThis.SX || {};
           this._noise(t, 3.2, 0.05, 300); this._noise(t + 1.2, 2.2, 0.09, 500); this._tone('sawtooth', 45, 60, t + 0.8, 2.6, 0.05); break;
         case 'portes': // échappement d'air, puis les vantaux qui coulissent
           this._noise(t, 0.35, 0.16, 5000); this._noise(t + 0.3, 0.9, 0.06, 700); this._tone('square', 110, 90, t + 0.3, 0.8, 0.02); break;
+        case 'riff': { // riff de guitare saturée (original) : accords de puissance en mi
+          const seq = [['E2', 0, 0.18], ['E2', 0.2, 0.1], ['G2', 0.32, 0.18], ['A2', 0.52, 0.3], ['E2', 0.9, 0.1], ['Bb2', 1.02, 0.18], ['A2', 1.22, 0.4]];
+          for (const [n, d, l] of seq) { const f = SX.noteFreq(n); for (const m of [1, 1.5, 2]) { this._tone('sawtooth', f * m, f * m, t + d, l, 0.07); this._tone('square', f * m * 1.005, f * m, t + d, l, 0.04); } }
+          break;
+        }
+        case 'roulement': // roulement de caisse claire, puis cymbale
+          for (let k = 0; k < 10; k++) this._noise(t + k * 0.05, 0.05, 0.12 + k * 0.01, 3500);
+          this._noise(t + 0.55, 0.9, 0.18, 7000); this._tone('sine', 150, 40, t + 0.55, 0.2, 0.5); break;
         case 'boom': // coup sourd et grave, comme une porte qui se ferme sur la matrice
           this._tone('sine', 90, 30, t, 1.2, 0.6); this._noise(t, 0.3, 0.2, 400); this._tone('square', 55, 55, t + 0.05, 0.6, 0.05); break;
         case 'freins': // crissement aigu des freins, puis l'air comprimé

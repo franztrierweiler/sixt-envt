@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'integrale', 'travail', 'agro', 'matrice', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'rentree24', 'integrale', 'travail', 'agro', 'matrice', 'rentree25', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
@@ -268,4 +268,21 @@ test('matrice : chats DJ (4 s) avant la rentrée 2025, contre-plongée, phrase e
   m.draw(g, 3, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
   const t = texts.find(([s]) => s === SX.copy.matrice);
   assert.ok(t && t[1] < SX.H / 3, 'phrase en haut');
+});
+
+test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, riff de guitare', () => {
+  const r24 = SX.scenes.find((s) => s.id === 'rentree24'), r25 = SX.scenes.find((s) => s.id === 'rentree25');
+  assert.deepStrictEqual([r24.duration, r24.order, r25.duration, r25.order], [7, 3, 7, 7]);
+  const c24 = SX.rentreeChats(2024), c25 = SX.rentreeChats(2025);
+  assert.strictEqual(c24.length, 10);
+  assert.strictEqual(c24.filter((c) => c.pose === 'paws').length, 3);
+  assert.ok(c24.some((c) => c.role === 'batterie'));
+  assert.strictEqual(c25.length, 25);
+  assert.ok(c25.some((c) => c.role === 'guitare'));
+  assert.deepStrictEqual(SX.copy.pancartes, ['Allez Sixtine !', 'Go véto !', 'Miaou !']);
+  assert.strictEqual(SX.copy.bete, 'Mode bête à concours : activé');
+  const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {}, burst() {} }, fired: new Set(), still: false, assets: {} };
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  for (let t = 0; t < 7; t += 0.1) r25.draw(g, t, api);
+  assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });

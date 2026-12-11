@@ -67,13 +67,27 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  // Chatte assise (0,3 m), couleurs de SX.catPal ; o.tail : phase du bout de queue.
+  // Robes des chats génériques (tirées de la graine) : roux, gris, noir, tigré, crème, noir et blanc.
+  const COATS = [['#d4823a', '#f4e4cc', '#a85a22'], ['#8a8d93', '#e8e8e8', '#5c5f66'], ['#26252a', '#3a393f', '#111114'],
+    ['#8a6a48', '#f2eee6', '#4a3a28'], ['#e8d4b0', '#fbf4e6', '#c9ad80'], ['#1d1c20', '#f6f6f2', '#0d0d10']];
+  const catPalette = (who) => {
+    if (SX.catPal[who]) return SX.catPal[who];
+    const [c, w, t] = COATS[Math.floor(SX.hash(who * 7.7 + 1) * COATS.length)];
+    return { c, w, t, k: t, E: SX.hash(who * 3.1) < 0.5 ? '#b9be4c' : '#c07f2a', p: '#e9a0a0' };
+  };
+
+  // Chat assis (0,3 m) : 'bridget', 'bebe', ou un entier (chat générique). o.tail : phase de la queue ;
+  // o.pose : 'sit' (défaut) ou 'paws' (pattes avant levées) ; o.lite : version simplifiée pour les chats lointains.
   function cat(who, o = {}) {
-    const p = SX.catPal[who], tail = o.tail || 0;
-    return P.merge(
-      ell([0, 0.1, -0.02], 0.085, 0.1, 0.1, p.c), // corps
+    const p = catPalette(who), tail = o.tail || 0, n = SX.catPal[who] ? 8 : 6; // chats génériques : moins de facettes
+    if (o.lite) return P.merge(P.box([-0.07, 0, -0.1], [0.07, 0.18, 0.06], p.c), P.box([-0.06, 0.18, -0.01], [0.06, 0.29, 0.1], p.c),
+      tri(-0.06, -0.015, 0.29, -0.045, 0.34, 0.02, 0.04, p.k), tri(0.015, 0.06, 0.29, 0.045, 0.34, 0.02, 0.04, p.k));
+    const extra = [];
+    if (o.pose === 'paws') for (const sd of [-1, 1]) extra.push(P.transform(ecyl(sd * 0.05, 0.05, 0.022, 0.018, 0.12, 0.33, p.c, 1, 1, 6), { rz: -sd * 0.25, pivot: [sd * 0.05, 0.15, 0.05] }));
+    return P.merge(...extra,
+      ell([0, 0.1, -0.02], 0.085, 0.1, 0.1, p.c, n), // corps
       ell([0, 0.12, 0.05], 0.055, 0.075, 0.04, p.w, 6), // poitrail
-      ell([0, 0.24, 0.04], 0.07, 0.062, 0.065, p.c), // tête
+      ell([0, 0.24, 0.04], 0.07, 0.062, 0.065, p.c, n), // tête
       tri(-0.075, -0.02, 0.27, -0.06, 0.33, 0.02, 0.035, p.k), tri(0.02, 0.075, 0.27, 0.06, 0.33, 0.02, 0.035, p.k), // oreilles
       P.box([-0.04, 0.245, 0.095], [-0.018, 0.262, 0.105], p.E), P.box([0.018, 0.245, 0.095], [0.04, 0.262, 0.105], p.E), // yeux
       P.box([-0.008, 0.225, 0.1], [0.008, 0.235, 0.11], p.p), // nez
@@ -210,5 +224,26 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer };
+  // Batterie (pour un chat batteur) : grosse caisse, caisse claire, tom, cymbale sur pied, baguettes animées (phase).
+  function drums(phase = 0) {
+    const hit = Math.abs(Math.sin(phase)) * 0.6;
+    return P.merge(
+      P.transform(P.cyl(0, 0, 0.2, 0.2, -0.12, 0.12, '#b0262a', 10), { rx: Math.PI / 2, t: [0, 0.2, 0] }), // grosse caisse
+      P.transform(P.cyl(0, 0, 0.16, 0.16, -0.125, 0.125, '#efe9dc', 10), { rx: Math.PI / 2, t: [0, 0.2, 0.002] }),
+      P.cyl(-0.28, 0.05, 0.12, 0.12, 0.38, 0.48, '#d8d8d8', 8), P.cyl(-0.28, 0.05, 0.015, 0.015, 0, 0.38, '#777', 4), // caisse claire
+      P.cyl(0.1, -0.05, 0.1, 0.1, 0.44, 0.54, '#b0262a', 8), // tom
+      P.cyl(0.36, -0.05, 0.015, 0.015, 0, 0.75, '#777', 4), P.cyl(0.36, -0.05, 0.17, 0.02, 0.75, 0.78, '#d9b44a', 8), // cymbale
+      P.transform(P.box([-0.006, 0, -0.006], [0.006, 0.22, 0.006], '#e8d3a8'), { rx: -1.1 + hit, t: [-0.15, 0.5, -0.2] }),
+      P.transform(P.box([-0.006, 0, -0.006], [0.006, 0.22, 0.006], '#e8d3a8'), { rx: -1.1 + 0.6 - hit, t: [0.1, 0.55, -0.2] }));
+  }
+
+  // Guitare électrique (sans marque) : caisse, manche, tête.
+  function guitar() {
+    return P.merge(
+      P.prism([[-0.12, -0.08], [0.1, -0.1], [0.13, 0.02], [0.06, 0.1], [-0.1, 0.09], [-0.14, 0]], -0.02, 0.02, '#c0392b'),
+      P.box([0.1, -0.015, -0.012], [0.42, 0.015, 0.012], '#6b4a2a'), P.box([0.42, -0.025, -0.012], [0.49, 0.025, 0.012], '#1d1b20'),
+      P.box([-0.04, -0.05, 0.021], [0.0, 0.05, 0.026], '#eeeeee'));
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar };
 })(globalThis.SX);

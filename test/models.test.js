@@ -74,3 +74,12 @@ test('immeuble haussmannien : 400 faces au plus, fenêtres allumées selon la pa
   assert.ok(lit(M.haussmann(20, 14, { seed: 3, lit: 0.3 })) > 0);
   assert.ok(lit(M.haussmann(20, 14, { seed: 3, lit: 0.6 })) > lit(M.haussmann(20, 14, { seed: 3, lit: 0.3 })));
 });
+
+test('chats génériques (robe tirée de la graine), poses, batterie et guitare', () => {
+  const a = M.cat(7), b = M.cat(7), p = M.cat(7, { pose: 'paws' });
+  assert.deepStrictEqual(a.faces.map((f) => f.c), b.faces.map((f) => f.c));
+  assert.ok(p.faces.length > a.faces.length, 'pattes levées');
+  assert.ok(M.cat(3, { lite: true }).faces.length <= 40, 'chat lointain simplifié');
+  assert.ok(M.drums(0).faces.length <= 120);
+  assert.ok(M.guitar().faces.length <= 60);
+});
