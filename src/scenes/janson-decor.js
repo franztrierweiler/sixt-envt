@@ -287,11 +287,16 @@
   }
 
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
+  const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mixHex = (a, b, k) => '#' + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join('');
+  // Éclair des rentrées : deux flashs rapprochés à 1,5 s (1 au plus fort, 0 sinon).
+  SX.rentreeEclair = (t) => Math.max(0, 1 - Math.abs(t - 1.52) / 0.06, 0.7 - Math.abs(t - 1.74) / 0.05);
   SX.janson = function (g, t, api, o) {
     // ciel bas de septembre, gris de pluie
     const dawn = o.rer ? 1 - ease((t - 3) / 6) : 0; // tôt le matin : il fait encore un peu sombre
     const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, SX.H) : null;
-    if (sky) { sky.addColorStop(0, dawn > 0.5 ? '#3a4350' : '#5f6974'); sky.addColorStop(1, dawn > 0.5 ? '#6e6a6a' : '#8d97a1'); g.fillStyle = sky; } else g.fillStyle = '#76808a';
+    const grave = o.grave || 0, sombre = (c) => mixHex(c, '#141823', grave * 0.75); // ciel d'orage aux rentrées
+    if (sky) { sky.addColorStop(0, sombre(dawn > 0.5 ? '#3a4350' : '#5f6974')); sky.addColorStop(1, sombre(dawn > 0.5 ? '#6e6a6a' : '#8d97a1')); g.fillStyle = sky; } else g.fillStyle = sombre('#76808a');
     g.fillRect(0, 0, SX.W, SX.H);
     const pose = (u) => SX.jansonPose(Math.max(0, u), o.rer);
     const s = pose(t), b = pose(t - 0.45), e = pose(t - 0.8), L = SX.jansonLayers();
@@ -313,7 +318,7 @@
       const aim = lerp(lerp([-1.5, 6.6, FZ], [s.x, 1.6, s.z], k1), [0, 3.0, AZ], ease((t - 3.5) / 3));
       cam = P.camera(pos, aim, 55);
     }
-    const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42, fog: '#7e8893', fogFar: 70 }; // temps couvert
+    const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42 - 0.2 * grave, fog: sombre('#7e8893'), fogFar: 70 }; // temps couvert
     for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
     P.render(g, meshes, cam, ro);
     // inscriptions
@@ -330,15 +335,22 @@
       h.addColorStop(0, `rgba(255,228,160,${0.75 * (0.4 + 0.6 * dawn)})`); h.addColorStop(1, 'rgba(255,228,160,0)');
       g.fillStyle = h; g.beginPath(); g.arc(lamp[0], lamp[1], r, 0, Math.PI * 2); g.fill();
     }
-    SX.rain(g, t, 110);
+    SX.rain(g, t, 110 + 90 * grave, grave ? { speed: 260 + 140 * grave, wind: 0.25 + 0.2 * grave } : undefined);
     g.fillStyle = `rgba(20,28,40,${0.12 + 0.22 * dawn})`; g.fillRect(0, 0, SX.W, SX.H); // voile sombre, plus dense à l'aube
+    if (grave > 0) { // gravité du moment : voile bleu nuit, vignette qui resserre le cadre sur la porte, éclair
+      g.fillStyle = `rgba(10,14,30,${0.3 * grave})`; g.fillRect(0, 0, SX.W, SX.H);
+      const v = g.createRadialGradient ? g.createRadialGradient(SX.W / 2, SX.H * 0.45, 40, SX.W / 2, SX.H * 0.45, 200) : null;
+      if (v) { v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${0.75 * grave})`); g.fillStyle = v; g.fillRect(0, 0, SX.W, SX.H); }
+      const flash = SX.rentreeEclair(t) * grave;
+      if (flash > 0) { g.fillStyle = `rgba(235,240,255,${0.7 * flash})`; g.fillRect(0, 0, SX.W, SX.H); }
+    }
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
-    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 8.6 : 1.0;
+    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 8.6 : o.wordsAt || 1.0;
     if (head) words.forEach((m, i) => {
       const t0 = w0 + i * 0.6;
       if (t < t0 || t > t0 + 2.2) return;
-      if (!api.still && !api.fired.has('mot' + i)) { api.fired.add('mot' + i); api.audio.sfx('coin'); }
+      if (!api.still && !api.fired.has('mot' + (o.year || '') + i)) { api.fired.add('mot' + (o.year || '') + i); api.audio.sfx('coin'); }
       const u = (t - t0) / 2.2, a = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
       g.save(); g.globalAlpha = a;
       SX.text(g, m, head[0] + (i % 2 ? 26 : -26), head[1] - 10 - u * 26, { align: 'center', color: ['#7fd6ff', '#ffd34e', '#ff9f7a', '#9ff59a'][i % 4], shadow: '#1a1423' });

@@ -1,4 +1,5 @@
-// Rentrées 2024 et 2025 devant Janson : de plus en plus de chats sur le trottoir pour encourager Sixtine.
+// Rentrées 2024 et 2025 devant Janson. D'abord la gravité du moment (4 s) : Sixtine seule devant la porte, sous l'orage,
+// un éclair, musique grave. Puis les chats surgissent : de plus en plus de chats sur le trottoir pour encourager Sixtine.
 // 2024 (spé) : 10 chats, 3 brandissent une pancarte, un joue de la batterie. 2025 (5/2) : 25 chats, un riff de guitare,
 // Sixtine en « bête à concours » (bandeau rouge, aura dorée, traînées de vitesse, formules en rafale).
 (function (SX) {
@@ -23,12 +24,20 @@
     return list;
   };
 
+  // Gravité du moment : les 4 premières secondes, Sixtine est seule devant la porte, sous l'orage (1 : grave).
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const CHATS_AT = 3.7;
+  SX.rentreeGravite = (t) => 1 - ease((t - 3.3) / 0.8);
+
   function catMeshes(year, t) {
     const out = [];
+    if (t < CHATS_AT) return out; // les chats surgissent quand la musique change
     for (const c of SX.rentreeChats(year)) {
+      const pop = ease((t - CHATS_AT - SX.hash(c.seed) * 0.4) / 0.25);
+      if (pop <= 0) continue;
       const far = (year === 2025 ? Math.abs(c.x) > 1.0 || c.z > 2.4 : Math.abs(c.x) > 3.2 || c.z > 2.4) && c.role === null && c.pose === 'sit'; // chats simplifiés, sauf près de la porte
       const bob = c.pose === 'paws' ? Math.abs(Math.sin(t * 5 + c.seed)) * 0.04 : 0; // les supporters sautillent
-      out.push(P.transform(M.cat(c.seed, { tail: t * 3 + c.seed, pose: c.pose, lite: far }), { s: 1.4, t: [c.x, bob, c.z] }));
+      out.push(P.transform(M.cat(c.seed, { tail: t * 3 + c.seed, pose: c.pose, lite: far }), { s: 1.4 * pop, t: [c.x, bob + (1 - pop) * 0.3, c.z] }));
       if (c.role === 'batterie') out.push(P.transform(M.drums(t * 14), { s: 1.1, t: [c.x, 0, c.z + 0.4] }));
       if (c.role === 'guitare') out.push(P.transform(M.guitar(), { rz: 0.5 + Math.sin(t * 16) * 0.05, s: 1.2, t: [c.x - 0.05, 0.2, c.z + 0.16] }));
     }
@@ -37,6 +46,7 @@
 
   // Pancartes au-dessus des chats qui ont les pattes levées.
   function signs(g, year, t, cam) {
+    if (t < CHATS_AT + 0.4) return;
     for (const c of SX.rentreeChats(year)) {
       if (c.sign < 0) continue;
       const q = P.project([c.x, 0.62 + Math.abs(Math.sin(t * 5 + c.seed)) * 0.04, c.z + 0.05], cam);
@@ -69,15 +79,16 @@
   SX.rentree = function (g, t, api, year) {
     const b = year === 2025;
     SX.janson(g, t, api, {
-      year, conf: b ? 1 : 0.55, beast: b, words: b ? SX.copy.formulesRafale : undefined,
+      year, conf: b ? 1 : 0.55, beast: b, words: b ? SX.copy.formulesRafale : undefined, grave: SX.rentreeGravite(t), wordsAt: SX.RENTREE_GRAVE,
       meshes: (tt) => catMeshes(year, tt),
       overlay: (g2, tt, cam, s) => {
         signs(g2, year, tt, cam);
-        if (b) beast(g2, tt, cam, s);
-        if (b && tt > 3.5) SX.text(g2, SX.copy.bete, SX.W / 2, SX.H - 22, { align: 'center', color: '#ffd34e', shadow: '#5a1a12' });
+        if (b && tt > CHATS_AT) beast(g2, tt, cam, s);
+        if (b && tt > 4.2) SX.text(g2, SX.copy.bete, SX.W / 2, SX.H - 22, { align: 'center', color: '#ffd34e', shadow: '#5a1a12' });
       },
     });
-    if (!api.still && b && t >= 0.4 && !api.fired.has('riff')) { api.fired.add('riff'); api.audio.sfx('riff'); }
-    if (!api.still && !b && t >= 0.3 && !api.fired.has('batterie')) { api.fired.add('batterie'); api.audio.sfx('roulement'); }
+    const cue = (k, at, n) => { if (!api.still && t >= at && !api.fired.has(year + ':' + k)) { api.fired.add(year + ':' + k); api.audio.sfx(n); } };
+    cue('tonnerre', 1.45, 'tonnerre'); // l'éclair, au moment où elle lève les yeux vers la porte
+    if (b) cue('riff', CHATS_AT + 0.3, 'riff'); else cue('batterie', CHATS_AT + 0.2, 'roulement');
   };
 })(globalThis.SX);

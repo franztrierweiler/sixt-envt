@@ -54,7 +54,7 @@
   function music() { // change de piste quand le plan en change
     if (!sound && SX.audioRunning(audio)) sound = true;
     if (!sound || st.mode !== 'play') return;
-    const m = tl.at(Math.min(st.t, tl.total)), id = SX.musicFor ? SX.musicFor(m.scene.id) : 'ouverture';
+    const m = tl.at(Math.min(st.t, tl.total)), id = SX.musicFor ? SX.musicFor(m.scene.id, m.local) : 'ouverture';
     if (id !== track) { track = id; if (id) audio.play(id); else audio.stop(); }
   }
   function start() {

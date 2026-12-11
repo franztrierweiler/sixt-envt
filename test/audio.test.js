@@ -57,3 +57,13 @@ test('électro disco-funk (dans l\'esprit de Random Access Memories) : guitare f
   assert.strictEqual(beats(tr.bass), 16); assert.strictEqual(beats(tr.lead), 16);
   for (const c of tr.chops) assert.strictEqual(beats(c), 16);
 });
+
+test('rentrées : musique grave et inquiétante devant la porte (4 premières secondes), puis la piste de l\'année', () => {
+  assert.strictEqual(SX.musicFor('rentree24', 1), 'gravite');
+  assert.strictEqual(SX.musicFor('rentree25', 3.5), 'gravite');
+  assert.strictEqual(SX.musicFor('rentree24', 5), 'rock');
+  assert.strictEqual(SX.musicFor('rentree25', 5), 'electro');
+  assert.strictEqual(SX.musicFor('janson', 1), 'ouverture');
+  const tr = SX.tracks.gravite;
+  assert.ok(tr.bpm <= 80 && tr.voices.some((v) => v.inst === 'orgue') && tr.voices.some((v) => v.inst === 'timbale'));
+});

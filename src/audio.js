@@ -32,6 +32,21 @@ globalThis.SX = globalThis.SX || {};
         { inst: 'celesta', vol: 0.09, seq: '-:4 A5:1.5 Ab5:.5 F5:2 -:2 D5:1 Eb5:1 C#5:2 -:2' },
       ],
     },
+    // Rentrée : Sixtine devant la porte de Janson, la gravité du moment. Orgue grave en cluster (ré, la bémol, do
+    // dièse : triton et seconde mineure), pédale de contrebasse, timbales en battement de cœur qui s'accélère, cordes
+    // aiguës dissonantes, boîte à musique qui descend chromatiquement. Ré mineur, 72 BPM, cycle de 8 temps.
+    gravite: {
+      bpm: 72,
+      voices: [
+        { inst: 'bass', vol: 0.34, seq: 'D1:8' },
+        { inst: 'orgue', vol: 0.07, seq: 'D2:8' },
+        { inst: 'orgue', vol: 0.06, seq: 'Ab2:4 G2:4' },
+        { inst: 'orgue', vol: 0.05, seq: 'D3:4 C#3:4' },
+        { inst: 'strings', vol: 0.035, seq: 'Eb5:4 D5:4' },
+        { inst: 'timbale', vol: 0.5, seq: 'D2:.25 -:.25 D2:.25 -:1.25 D2:.25 -:.25 D2:.25 -:1.25 D2:.25 -:.25 D2:.25 -:.75 D2:.25 -:.25 D2:.25 -:.75 -:1' },
+        { inst: 'celesta', vol: 0.07, seq: '-:3 A5:.5 Ab5:.5 -:2 G5:.5 F#5:1.5' },
+      ],
+    },
     // Sup : piano doux et cordes, fa majeur, I–vi–IV–V.
     doux: {
       bpm: 84,
@@ -90,7 +105,9 @@ globalThis.SX = globalThis.SX || {};
   const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
     rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro',
     rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
-  SX.musicFor = (id) => (id in MUSIC ? MUSIC[id] : 'lumiere');
+  // Aux rentrées, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes.
+  SX.RENTREE_GRAVE = 4;
+  SX.musicFor = (id, local) => (/^rentree/.test(id) && local !== undefined && local < SX.RENTREE_GRAVE ? 'gravite' : id in MUSIC ? MUSIC[id] : 'lumiere');
   // Tempo à `elapsed` s du début de la piste : linéaire de bpm à bpmEnd sur `span` s (constant sans bpmEnd).
   SX.bpmAt = (tr, elapsed, span) => (tr.bpmEnd ? tr.bpm + (tr.bpmEnd - tr.bpm) * Math.max(0, Math.min(1, elapsed / span)) : tr.bpm);
 
@@ -146,6 +163,16 @@ globalThis.SX = globalThis.SX || {};
         osc('sine', f).connect(g); osc('triangle', 2 * f).connect(h); osc('sine', 3 * f).connect(h);
         end = t + Math.max(1.6, dur * 2);
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, end);
+      } else if (inst === 'orgue') { // orgue : fondamentale, octave et quinte, attaque lente, souffle continu
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.connect(g);
+        osc('square', f).connect(lp); osc('sine', 2 * f, 4).connect(lp); osc('sine', 3 * f, -3).connect(lp);
+        end = t + dur + 0.6;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.4);
+        g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0.0001, end);
+      } else if (inst === 'timbale') { // timbale : sinus grave qui retombe, frappe sourde
+        const o = osc('sine', f * 1.5); o.frequency.exponentialRampToValueAtTime(f, t + 0.08); o.connect(g);
+        end = t + 0.7;
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, end);
       } else if (inst === 'celesta') { // célesta : timbre de cloche douce
         const h = c.createGain(); h.gain.value = 0.18; h.connect(g);
         osc('sine', f).connect(g); osc('sine', 4 * f).connect(h);
@@ -216,6 +243,8 @@ globalThis.SX = globalThis.SX || {};
           for (let k = 0; k < 6; k++) this._tone('sine', 70, 45, t + k * 0.5, 0.25, 0.25); // grosse caisse sourde à chaque demi-seconde
           this._noise(t + crash, 1.4, 0.22, 7000); this._tone('sine', 150, 40, t + crash, 0.3, 0.6); break;
         }
+        case 'tonnerre': // claquement de la foudre, puis grondement qui roule
+          this._noise(t, 0.15, 0.5, 5000); this._noise(t + 0.1, 2.6, 0.35, 260); this._tone('sine', 55, 30, t + 0.1, 2.2, 0.4); break;
         case 'boom': // coup sourd et grave, comme une porte qui se ferme sur la matrice
           this._tone('sine', 90, 30, t, 1.2, 0.6); this._noise(t, 0.3, 0.2, 400); this._tone('square', 55, 55, t + 0.05, 0.6, 0.05); break;
         case 'freins': // crissement aigu des freins, puis l'air comprimé

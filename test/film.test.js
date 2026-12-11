@@ -564,3 +564,18 @@ test('une bulle d\'une seule ligne est aussi large que son texte', () => {
   const [, , w] = SX.bulle(g, 'Alors ? Alors ?', 160, 90, 160, 120);
   assert.ok(w >= SX.textWidth('Alors ? Alors ?') + 10, `largeur ${w}`);
 });
+
+test('rentrées : gravité du moment devant la porte (orage, éclair et tonnerre), les chats n\'arrivent qu\'ensuite', () => {
+  assert.strictEqual(SX.rentreeGravite(1), 1);
+  assert.strictEqual(SX.rentreeGravite(5), 0);
+  for (const id of ['rentree24', 'rentree25']) {
+    const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {}, burst() {} }, fired: new Set(), still: false, assets: {} };
+    const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+    const sc = SX.scenes.find((s) => s.id === id);
+    for (let t = 0; t < 3.5; t += 0.1) sc.draw(g, t, api);
+    assert.ok(sfx.includes('tonnerre'), `${id} : ${sfx}`);
+    assert.ok(!sfx.includes('riff') && !sfx.includes('roulement'), `${id} : les chats attendent (${sfx})`);
+    for (let t = 3.5; t < 7; t += 0.1) sc.draw(g, t, api);
+    assert.ok(sfx.includes(id === 'rentree24' ? 'roulement' : 'riff'), `${id} : ${sfx}`);
+  }
+});
