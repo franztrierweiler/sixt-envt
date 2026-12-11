@@ -156,38 +156,220 @@
   }
   SX.quaiDecor = decor;
 
-  // La rame : face avant claire, pare-brise sombre, deux phares ; caisse vert d'eau.
-  let TRAIN = null;
-  function train() {
-    if (TRAIN) return TRAIN;
-    const W0 = -1.45, W1 = 1.45, B = 0.25, T = 3.6;
-    TRAIN = P.merge(
-      P.box([W0, B, -60], [W1, T, 0], '#7fa79a'), // caisse : vers −z, derrière la face avant
-      P.box([W0 + 0.05, B, 0], [W1 - 0.05, T - 0.1, 0.05], '#e9ecea'),
-      face([[W0 + 0.3, 2.1, 0.07], [W1 - 0.3, 2.1, 0.07], [W1 - 0.3, 3.2, 0.07], [W0 + 0.3, 3.2, 0.07]], '#1b2228'),
-      P.box([W0 - 0.01, B + 0.9, -60], [W1 + 0.01, B + 1.0, -1], '#e9ecea'),
-      ...[-0.9, 0.9].map((x) => face([[x - 0.2, 1.0, 0.08], [x + 0.2, 1.0, 0.08], [x + 0.2, 1.3, 0.08], [x - 0.2, 1.3, 0.08]], '#fff6d0', true)));
-    return TRAIN;
+  // ——— Rames de métro de type MF67 (années 1960-70) ———
+  // Repère propre à la rame : avant à z = 0 (face tournée vers −z), caisse vers +z, axe en x = 0 ; le flanc détaillé
+  // est en x = −1,45 (celui que voit la caméra). Caisse aux flancs droits, livrée blanche à bandeau bleu et filet vert
+  // jade ; quatre voitures de 15 m, chacune à quatre portes de deux vantaux (hublot, poignée, joint central) et trois
+  // baies de deux vitres (joint en caoutchouc, traverse de vasistas). Face avant : deux vitres frontales, girouette,
+  // indice de ligne, phares ronds et feux rouges. Aucun logo : un numéro de ligne et une destination.
+  // Calques rendus dans l'ordre (le tri du peintre ne vaut qu'à l'intérieur d'un appel) : dessous (bogies, jupe),
+  // structure intérieure, décor collé aux parois, mobilier (sièges, barres, poignées), voyageurs et vitres en 2D,
+  // caisse, détails collés à la caisse, reliefs (poignées de porte, phares, essuie-glaces).
+  const R = { HW: 1.45, CAR: 15, N: 4, BAS: 0.95, SOL: 1.05, BANDE: 1.25, FILET: 1.6, FILET1: 1.64, V0: 1.85, V1: 2.8, H0: 1.95, H1: 2.72, PORTE: 2.95, TOIT: 3.3, HAUT: 3.5, PLAFOND: 3.2 };
+  R.L = R.CAR * R.N;
+  const XL = -R.HW, XR = R.HW, XI0 = XL + 0.07, XI1 = XR - 0.07; // flancs, parois intérieures
+  const C = { blanc: '#e4e7e2', bleu: '#2d58a0', jade: '#2aa58a', toit: '#8e959a', joint: '#1e2124', alu: '#b4babe', jupe: '#2c2f33', seuil: '#3a3d40',
+    sol: '#5c5850', plafond: '#ece6d0', paroi: '#d8d1b6', porteInt: '#b9b3a1', siege: '#3e6d8e', dossier: '#335c7a', barre: '#c9ced2', sangle: '#3a3a3a', anneau: '#e2dbc0', nuit: '#151b21', vitreAvant: '#1a2229' };
+  const qx = (x, z0, y0, z1, y1, c, e) => face([[x, y0, z0], [x, y0, z1], [x, y1, z1], [x, y1, z0]], c, e);
+  const qz = (z, x0, y0, x1, y1, c, e) => face([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], c, e);
+  const qy = (y, x0, z0, x1, z1, c, e) => face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], c, e);
+  const rond = (pt, r, c, e, n = 8) => face([...Array(n).keys()].map((k) => pt(r * Math.cos(k * 2 * Math.PI / n), r * Math.sin(k * 2 * Math.PI / n))), c, e);
+  const tag = (m, k) => { m.faces.forEach((f) => { f.k = k; }); return m; };
+  // faces d'un bout de rame : visibles seulement de l'extérieur (le centre c est à l'intérieur de la caisse)
+  const dos = (c) => (m) => { m.verts.push(c); const ci = m.verts.length - 1; m.faces.forEach((f) => { if (f.ci === undefined) f.ci = ci; }); return m; };
+  // panneau du flanc (plan x) de z0 à z1 et de y0 à y1, peint de la livrée : blanc, bandeau bleu, filet jade, blanc, toit gris
+  const LIVREE = [[R.BAS, R.BANDE, C.blanc], [R.BANDE, R.FILET, C.bleu], [R.FILET, R.FILET1, C.jade], [R.FILET1, R.TOIT, C.blanc], [R.TOIT, R.HAUT, C.toit]];
+  const livree = (z0, z1, y0, y1, x = XL) => LIVREE.map(([a, b, c]) => [Math.max(a, y0), Math.min(b, y1), c]).filter(([a, b]) => b > a + 1e-6).map(([a, b, c]) => qx(x, z0, a, z1, b, c));
+  // panneau percé d'un trou rectangulaire (quatre faces autour), et cadre fin autour d'une ouverture
+  const troue = (x, z0, y0, z1, y1, [a, b, c, d], col) => [qx(x, z0, y0, z1, b, col), qx(x, z0, d, z1, y1, col), qx(x, z0, b, a, d, col), qx(x, c, b, z1, d, col)];
+  const cadre = (x, z0, y0, z1, y1, w, c) => [qx(x, z0 - w, y0 - w, z1 + w, y0, c), qx(x, z0 - w, y1, z1 + w, y1 + w, c), qx(x, z0 - w, y0, z0, y1, c), qx(x, z1, y0, z1 + w, y1, c)];
+  const vitre = (z0, y0, z1, y1, o = {}) => ({ q: [[XL + 0.01, y0, z0], [XL + 0.01, y0, z1], [XL + 0.01, y1, z1], [XL + 0.01, y1, z0]], ...o });
+
+  // Plan d'une voiture : bouts de 0,5 m, quatre portes de 1,3 m, trois baies entre elles.
+  const BAIE = (R.CAR - 1 - 4 * 1.3) / 3;
+  R.PLAN = (() => {
+    const out = [];
+    for (let c = 0; c < R.N; c++) {
+      let z = c * R.CAR;
+      const push = (type, w) => { out.push({ type, z0: z, z1: z + w, car: c }); z += w; };
+      push('bout', 0.5);
+      for (let k = 0; k < 4; k++) { push('porte', 1.3); if (k < 3) push('baie', BAIE); }
+      push('bout', 0.5);
+    }
+    return out;
+  })();
+
+  const RAMES = {};
+  function rame(lod) { // lod : rame lointaine (dans le tunnel), sans mobilier ni voyageurs
+    const key = lod ? 'loin' : 'pres';
+    if (RAMES[key]) return RAMES[key];
+    const L = { dessous: [], structure: [], parois: [], mobilier: [], caisse: [], details: [], relief: [] }, fenetres = [], girouettes = [], voyageurs = [];
+    const add = (layer, zc, ...ms) => { const b = Math.floor(zc / 3) + 1; (L[layer][b] = L[layer][b] || []).push(...ms); }, addL = add;
+    let n = 0;
+    const h = () => SX.hash(++n * 7.31 + (lod ? 0.5 : 0));
+    for (const s of R.PLAN) {
+      const { z0, z1 } = s, zc = (z0 + z1) / 2;
+      add('dessous', zc, qx(XL + 0.14, z0, 0.72, z1, R.BAS, C.jupe)); // jupe sous la caisse
+      add('structure', zc, qy(R.SOL, XI0, z0, XI1, z1, C.sol), qy(R.PLAFOND, XI0, z0, XI1, z1, C.plafond), qx(XI1, z0, R.SOL, z1, R.PLAFOND, C.paroi));
+      add('parois', zc, ...[-0.55, 0.55].map((x) => tag(qy(R.PLAFOND - 0.01, x - 0.09, z0 + 0.04, x + 0.09, z1 - 0.04, '#fff6da', true), 'eclairage'))); // rampes lumineuses
+      if (s.type === 'baie') {
+        const W = [[z0 + 0.2, z0 + 1.4], [z1 - 1.4, z1 - 0.2]];
+        add('caisse', zc, ...livree(z0, z1, R.BAS, R.V0), ...livree(z0, z1, R.V1, R.HAUT), ...livree(z0, W[0][0], R.V0, R.V1), ...livree(W[0][1], W[1][0], R.V0, R.V1), ...livree(W[1][1], z1, R.V0, R.V1));
+        for (const [a, b] of W) {
+          fenetres.push(vitre(a, R.V0, b, R.V1));
+          add('details', zc, ...cadre(XL - 0.006, a, R.V0, b, R.V1, 0.045, C.joint).map((m) => tag(m, 'cadre')), qx(XL - 0.008, a, 2.42, b, 2.45, C.alu)); // joint, traverse du vasistas
+          add('parois', zc, qx(XI1 - 0.006, a, R.V0, b, R.V1, C.nuit)); // vitres d'en face : le tunnel noir
+        }
+        if (lod) continue;
+        // sièges en vis-à-vis de part et d'autre du couloir, barres verticales au bout des dossiers
+        for (const [xa, xb] of [[XI0 + 0.02, XI0 + 0.92], [XI1 - 0.92, XI1 - 0.02]]) {
+          for (const [zd, dz] of [[z0 + 0.08, 1], [z1 - 0.08, -1]]) {
+            const zq = zd + dz * 0.1, zs = zd + dz * 0.55, xp = xa < 0 ? xb + 0.04 : xa - 0.04;
+            add('mobilier', zc, tag(P.box([xa, 1.4, Math.min(zq, zs)], [xb, 1.55, Math.max(zq, zs)], C.siege), 'siege'),
+              tag(P.box([xa, 1.4, Math.min(zd, zq)], [xb, 2.12, Math.max(zd, zq)], C.dossier), 'siege'),
+              tag(P.box([xp - 0.022, 2.12, zq - 0.022], [xp + 0.022, R.PLAFOND, zq + 0.022], C.barre), 'barre'));
+            for (const xs of [xa + 0.23, xb - 0.23]) if (h() < 0.55) voyageurs.push({ x: xs, z: zd + dz * 0.4, assis: true, seed: n });
+          }
+        }
+        // mains courantes au-dessus du couloir, poignées suspendues (sangle et anneau)
+        for (const xb of [-0.5, 0.5]) {
+          add('mobilier', zc, tag(P.box([xb - 0.02, 2.9, z0], [xb + 0.02, 2.94, z1], C.barre), 'barre'));
+          for (let zh = z0 + 0.35; zh < z1 - 0.2; zh += 0.45) add('mobilier', zc, tag(P.merge(qz(zh, xb - 0.012, 2.7, xb + 0.012, 2.9, C.sangle), face([[xb, 2.56, zh], [xb + 0.06, 2.63, zh], [xb, 2.7, zh], [xb - 0.06, 2.63, zh]], C.anneau)), 'poignee'));
+        }
+        if (h() < 0.35) voyageurs.push({ x: -0.15 + 0.3 * h(), z: zc + 0.6 * (h() - 0.5), seed: n });
+      } else if (s.type === 'porte') {
+        add('caisse', zc, ...livree(z0, z1, R.PORTE, R.HAUT), qx(XL, z0, R.BAS, z1, R.SOL, C.seuil), qx(XL, z0, R.SOL, z0 + 0.04, R.PORTE, C.alu), qx(XL, z1 - 0.04, R.SOL, z1, R.PORTE, C.alu)); // linteau, seuil, encadrement
+        for (const [a, b] of [[z0 + 0.04, zc], [zc, z1 - 0.04]]) { // deux vantaux, chacun à hublot
+          const h0 = a + 0.13, h1 = b - 0.13, zp = a < zc - 0.01 ? b - 0.15 : a + 0.15;
+          add('caisse', zc, ...livree(a, b, R.SOL, R.H0), ...livree(a, b, R.H1, R.PORTE), ...livree(a, h0, R.H0, R.H1), ...livree(h1, b, R.H0, R.H1));
+          fenetres.push(vitre(h0, R.H0, h1, R.H1, { hublot: true }));
+          add('details', zc, ...cadre(XL - 0.006, h0, R.H0, h1, R.H1, 0.04, C.joint), qx(XL - 0.006, zp - 0.07, 1.6, zp + 0.07, 1.79, '#43474b')); // joint du hublot, platine
+          add('relief', zc, tag(P.box([XL - 0.05, 1.66, zp - 0.1], [XL - 0.004, 1.73, zp + 0.1], C.alu), 'poignee-porte'));
+          add('parois', zc, ...troue(XI1 - 0.006, a, R.SOL, b, R.PORTE, [h0, R.H0, h1, R.H1], C.porteInt), qx(XI1 - 0.006, h0, R.H0, h1, R.H1, C.nuit)); // porte d'en face
+        }
+        add('details', zc, tag(qx(XL - 0.007, zc - 0.022, R.SOL, zc + 0.022, R.PORTE, C.joint), 'vantaux'), qx(XL - 0.006, z0, R.PORTE - 0.035, z1, R.PORTE, C.alu)); // joint central, haut de l'encadrement
+        if (lod) continue;
+        add('mobilier', zc, tag(P.box([-0.025, R.SOL, zc - 0.025], [0.025, R.PLAFOND, zc + 0.025], C.barre), 'barre')); // barre centrale
+        for (let k = Math.floor(h() * 3); k > 0; k--) voyageurs.push({ x: -0.7 + 1.4 * h(), z: zc + (k === 1 ? -0.45 : 0.45) + 0.2 * (h() - 0.5), seed: n });
+      } else add('caisse', zc, ...livree(z0, z1, R.BAS, R.HAUT));
+    }
+    for (let c = 0; c < R.N; c++) {
+      const za = c * R.CAR, zb = za + R.CAR;
+      for (const [z, s] of [[za + 0.06, 1], [zb - 0.06, -1]]) { // cloisons de bout, à porte d'intercirculation vitrée
+        add('structure', z, qz(z, XI0, R.SOL, XI1, R.PLAFOND, C.paroi));
+        add('parois', z, ...[[-0.4, R.SOL, -0.38, 2.9], [0.38, R.SOL, 0.4, 2.9], [-0.4, 2.88, 0.4, 2.9]].map(([a, b, c2, d]) => qz(z + s * 0.005, a, b, c2, d, C.alu)), qz(z + s * 0.005, -0.3, 1.9, 0.3, 2.7, C.nuit));
+      }
+      if (c) add('details', za, qx(XL - 0.007, za - 0.05, R.BAS, za + 0.05, R.HAUT, C.joint)); // entre deux voitures
+      for (const zm of [za + 2.3, zb - 2.3]) { // bogies : châssis, deux essieux, suspension
+        add('dessous', zm, tag(P.box([XL + 0.16, 0.38, zm - 1.15], [XL + 0.42, 0.74, zm + 1.15], '#34373b'), 'bogie'),
+          P.box([XL + 0.12, 0.5, zm - 0.28], [XL + 0.2, 0.72, zm + 0.28], '#3d4044'),
+          ...[-0.8, 0.8].map((d) => tag(rond((u, v) => [XL + 0.15, 0.58 + v, zm + d + u], 0.42, '#505358'), 'roue')),
+          ...[-0.8, 0.8].map((d) => rond((u, v) => [XL + 0.14, 0.58 + v, zm + d + u], 0.13, '#8d9094', false, 6)));
+      }
+      if (!lod) { // girouette latérale au-dessus de la 2e baie : indice de ligne et destination
+        const b = R.PLAN.filter((s) => s.car === c && s.type === 'baie')[1], g0 = { z0: b.z0 + 0.45, z1: b.z1 - 0.45, y0: 2.88, y1: 3.24 };
+        girouettes.push(g0);
+        add('details', g0.z0, tag(qx(XL - 0.01, g0.z0, g0.y0, g0.z1, g0.y1, '#111316'), 'girouette'));
+      }
+    }
+    // faces avant (z = 0, vers −z) et arrière (z = L, vers +z) : phares blancs à l'avant, feux rouges à l'arrière
+    for (const [z, s, avant] of [[0, -1, true], [R.L, 1, false]]) {
+      const zo = z + s * 0.01, zo2 = z + s * 0.02, add = (layer, zc, ...ms) => addL(layer, zc, ...ms.map(dos([0, 2, z - s])));
+      add('caisse', z, ...LIVREE.map(([a, b, c]) => qz(z, XL, a, XR, b, c)), qz(z, XL + 0.12, 0.72, XR - 0.12, R.BAS, C.jupe));
+      add('details', z, tag(qz(zo, -1.3, R.V0, -0.08, R.V1, C.vitreAvant), 'vitre-avant'), tag(qz(zo, 0.08, R.V0, 1.3, R.V1, C.vitreAvant), 'vitre-avant'),
+        tag(qz(zo, -0.75, 2.9, 0.75, 3.24, '#111316'), 'girouette'), tag(qz(zo, -1.32, 2.9, -0.95, 3.24, '#111316'), 'girouette'),
+        ...[-0.9, -0.6, 0.6, 0.9].map((x) => rond((u, v) => [x + u, 1.15 + v, zo], Math.abs(x) > 0.8 ? 0.16 : 0.1, '#2a2c2f')),
+        P.box([-0.3, 0.7, Math.min(z, z + s * 0.3)], [0.3, 0.92, Math.max(z, z + s * 0.3)], '#1c1e21')); // cerclages, attelage
+      add('relief', z, ...[-0.9, 0.9].map((x) => tag(rond((u, v) => [x + u, 1.15 + v, zo2], 0.12, avant ? '#fff6d0' : '#6b6b66', avant), 'phare')),
+        ...[-0.6, 0.6].map((x) => tag(rond((u, v) => [x + u, 1.15 + v, zo2], 0.065, avant ? '#5a1a16' : '#ff3a2e', !avant), 'feu-rouge')),
+        ...[-0.7, 0.7].map((x) => face([[x - 0.015, 1.9, zo2], [x + 0.015, 1.9, zo2], [x + 0.015 + Math.sign(x) * 0.3, 2.45, zo2], [x - 0.015 + Math.sign(x) * 0.3, 2.45, zo2]], '#0b0c0d'))); // essuie-glaces
+    }
+    const flat = (bs) => bs.filter(Boolean).map((ms) => P.merge(...ms));
+    RAMES[key] = { ...Object.fromEntries(Object.entries(L).map(([k, v]) => [k, flat(v)])), fenetres, girouettes, voyageurs };
+    return RAMES[key];
+  }
+  SX.quaiRame = rame;
+  SX.RAME = R;
+
+  // Voyageurs vus à travers les vitres : silhouettes génériques, floues (un halo pâle puis la forme), couleurs fondues
+  // dans la lumière de la voiture, sans visage ; assis sur les banquettes ou debout près des portes et dans le couloir.
+  const PEAUX = ['#e0b8a0', '#c49a86', '#a37b62', '#7a5340', '#5a3a2a'], CHEVEUX = ['#2a1e18', '#4a3426', '#8a6a3a', '#bdb6a8', '#1a1a1a', '#6a3a22'];
+  const HABITS = ['#3a4a6a', '#6a3a32', '#2e3a2e', '#5a4a3a', '#7a6a8a', '#2a2a30', '#8a3a4a', '#3a6a7a', '#9a7a3a', '#b8b0a0'], JAMBES = ['#22283a', '#2a2a2a', '#3a3530', '#4a4a52'];
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  SX.quaiVoyageurFlou = (p) => {
+    const pick = (a, k) => a[Math.floor(SX.hash(p.seed * 3.7 + k) * a.length)];
+    return { peau: pick(PEAUX, 1), cheveux: pick(CHEVEUX, 2), habit: pick(HABITS, 3), jambes: pick(JAMBES, 4) };
+  };
+  function voyageurFlou(g, p, F, T, depth) {
+    const hp = F[1] - T[1];
+    if (hp < 3) return;
+    const s = hp / (p.assis ? 0.92 : 1.72), x = T[0], co = SX.quaiVoyageurFlou(p), fog = Math.min(0.85, depth / 45);
+    const col = (hex, a) => { const c = rgb(hex).map((v, k) => v * 0.75 + [217, 208, 180][k] * 0.25).map((v, k) => Math.round(v * (1 - fog) + [8, 8, 11][k] * fog)); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+    const r = 0.1 * s, yh = T[1] + r, ys = T[1] + 0.25 * s, w = 0.4 * s, yb = p.assis ? F[1] : T[1] + 0.95 * s;
+    for (const [e, a] of [[Math.max(0.6, 0.05 * s), 0.3], [0, 0.82]]) { // halo flou, puis la forme
+      if (!p.assis) { g.fillStyle = col(co.jambes, a); g.fillRect(x - w * 0.3 - e, yb - 1, w * 0.6 + 2 * e, F[1] - yb + 1 + e); }
+      g.fillStyle = col(co.habit, a); g.beginPath();
+      g.moveTo(x - w / 2 - e, yb + e); g.lineTo(x - w / 2 - e, ys + w * 0.3); g.quadraticCurveTo(x - w / 2 - e, ys - e, x - w * 0.2, ys - e);
+      g.lineTo(x + w * 0.2, ys - e); g.quadraticCurveTo(x + w / 2 + e, ys - e, x + w / 2 + e, ys + w * 0.3); g.lineTo(x + w / 2 + e, yb + e); g.closePath(); g.fill();
+      g.fillStyle = col(co.peau, a); g.beginPath(); g.arc(x, yh, r + e, 0, Math.PI * 2); g.fill();
+      g.fillStyle = col(co.cheveux, a); g.beginPath(); g.arc(x, yh - r * 0.1, r + e, Math.PI, Math.PI * 2); g.closePath(); g.fill();
+    }
+  }
+  // Vitres : teinte sombre translucide et deux reflets obliques ; place() passe du repère de la rame au monde.
+  function vitres(g, cam, place, fen, k) {
+    for (const w of fen) {
+      const q = w.q.map((v) => P.project(place(v), cam));
+      if (q.some((v) => !v)) continue;
+      const at = (u, v) => { const a = [0, 1].map((i) => q[0][i] + (q[1][i] - q[0][i]) * u), b = [0, 1].map((i) => q[3][i] + (q[2][i] - q[3][i]) * u); return [a[0] + (b[0] - a[0]) * v, a[1] + (b[1] - a[1]) * v]; };
+      const fill = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+      fill([at(0, 0), at(1, 0), at(1, 1), at(0, 1)], `rgba(20,32,38,${0.3 * k})`);
+      fill([at(0.1, 1), at(0.28, 1), at(0.5, 0), at(0.32, 0)], `rgba(255,255,255,${0.13 * k})`);
+      fill([at(0.38, 1), at(0.44, 1), at(0.66, 0), at(0.6, 0)], `rgba(255,255,255,${0.08 * k})`);
+      fill([at(0, 0), at(1, 0), at(1, 0.06), at(0, 0.06)], `rgba(255,250,230,${0.1 * k})`); // liseré de lumière en haut de la vitre
+    }
+  }
+  // Rame complète : pose = { t: [x, 0, z], mz } (mz : retournée, l'avant vers +z) ; ro, roIn : rendu de la caisse, de l'intérieur.
+  function dessineRame(g, cam, Rm, pose, ro, roIn, texte) {
+    const place = ([x, y, z]) => [x + pose.t[0], y, (pose.mz ? -z : z) + pose.t[2]], key = pose.t.join() + !!pose.mz;
+    if (Rm._key !== key) { Rm._key = key; Rm._T = {}; } // maillages placés, gardés tant que la rame ne bouge pas (à l'arrêt)
+    const T = (k) => Rm._T[k] || (Rm._T[k] = Rm[k].map((m) => P.transform(m, pose)));
+    P.render(g, T('dessous'), cam, ro);
+    for (const k of ['structure', 'parois', 'mobilier']) if (Rm[k].length) P.render(g, T(k), cam, roIn);
+    Rm.voyageurs.map((p) => { const yb = p.assis ? 1.5 : R.SOL; return { p, F: P.project(place([p.x, yb, p.z]), cam), T: P.project(place([p.x, yb + (p.assis ? 0.92 : 1.72), p.z]), cam) }; })
+      .filter((v) => v.F && v.T).sort((a, b) => b.F[2] - a.F[2]).forEach((v) => voyageurFlou(g, v.p, v.F, v.T, v.F[2]));
+    vitres(g, cam, place, Rm.fenetres, 1);
+    for (const k of ['caisse', 'details', 'relief']) P.render(g, T(k), cam, ro);
+    if (texte) for (const gi of Rm.girouettes) { // indice de ligne et destination, en blanc sur fond noir
+      const pt = (z, y) => P.project(place([XL - 0.012, y, z]), cam), a = pt(gi.z0, gi.y0), b = pt(gi.z1, gi.y0);
+      if (!a || !b || Math.hypot(b[0] - a[0], b[1] - a[1]) < 8) continue;
+      const m = (z0, z1) => (u, v) => pt(z0 + (z1 - z0) * u, gi.y1 - 0.06 - (gi.y1 - gi.y0 - 0.12) * v);
+      SX.textPlane(g, SX.copy.quaiLigneNumero, m(gi.z0 + 0.04, gi.z0 + 0.2), { color: '#ffd36a' });
+      SX.textPlane(g, texte, m(gi.z0 + 0.3, gi.z1 - 0.06), { color: '#f2f2ea' });
+    }
   }
 
   // Rame de l'autre sens, sur la seconde voie (axe x = 4,2) : elle entre de derrière la caméra, file vers le tunnel
-  // et s'arrête (avant à z = −36) à 2,6 s. Voitures en tronçons de 4 m (une face qui passe derrière la caméra sauterait) :
-  // caisse vert d'eau, bandeau de fenêtres éclairées, portes, toit gris.
+  // et s'arrête (avant à z = −36) à 2,6 s. Faces de 3 m au plus (une face qui passe derrière la caméra saute).
   const AUTRE_X = 4.2, AUTRE_ARRET = 2.6;
   SX.quaiAutreRame = (t) => { const u = Math.min(1, t / AUTRE_ARRET); return -36 + 70 * (1 - u) * (1 - u); }; // z de l'avant
-  let AUTRE = null;
-  function autreRame() {
-    if (AUTRE) return AUTRE;
-    const W0 = AUTRE_X - 1.45, W1 = AUTRE_X + 1.45, parts = [];
-    for (let z = 0; z < 60; z += 4) {
-      const porte = (z / 4) % 3 === 1;
-      parts.push(P.box([W0, 0.25, z], [W1, 1.25, z + 4], '#7fa79a'), P.box([W0, 3.1, z], [W1, 3.6, z + 4], '#9aa0a4'));
-      if (porte) parts.push(P.box([W0, 1.25, z], [W1, 3.1, z + 0.8], '#7fa79a'), P.box([W0 - 0.02, 0.3, z + 0.8], [W1 + 0.02, 2.9, z + 2.4], '#c9ccc4'), P.box([W0, 1.25, z + 2.4], [W1, 3.1, z + 4], '#7fa79a'));
-      else parts.push(P.box([W0, 1.25, z], [W1, 1.45, z + 4], '#7fa79a'), P.box([W0 + 0.02, 1.45, z + 0.2], [W1 - 0.02, 2.6, z + 3.8], '#f3e2a8', { e: true }), P.box([W0, 2.6, z], [W1, 3.1, z + 4], '#7fa79a'));
+
+  // Nom de la station sur les plaques, en perspective (le texte se lit de gauche à droite face au mur).
+  function plaquesTexte(g, cam) {
+    for (const { x, z } of PLAQUES) {
+      const xo = x > 0 ? x - 0.012 : x + 0.012, zAt = (u) => (x > 0 ? z + 0.2 + 3.0 * u : z + 3.2 - 3.0 * u);
+      const a = P.project([xo, 2.6, zAt(0)], cam), b = P.project([xo, 2.6, zAt(1)], cam);
+      if (a && b && Math.hypot(b[0] - a[0], b[1] - a[1]) > 12) SX.textPlane(g, SX.copy.stationNom, (u, v) => P.project([xo, 2.76 - 0.32 * v, zAt(u)], cam), { color: '#ffffff' });
     }
-    parts.push(P.box([W0 + 0.05, 0.25, -0.05], [W1 - 0.05, 3.5, 0], '#e9ecea'), ...[-0.9, 0.9].map((dx) => P.box([AUTRE_X + dx - 0.2, 1.0, -0.08], [AUTRE_X + dx + 0.2, 1.3, -0.05], '#ff4a3a', { e: true }))); // feux arrière rouges
-    AUTRE = parts;
-    return AUTRE;
+  }
+  // Girouette frontale de la rame qui arrive (avant vers +z) : indice de ligne et destination, qui s'allument en approchant.
+  function girouetteAvant(g, cam, zf, lu) {
+    const z = zf + 0.03, pt = (x, y) => P.project([x, y, z], cam), a = pt(-0.75, 3.2), b = pt(0.75, 3.2);
+    if (!a || !b) return;
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1]), c = `rgba(242,236,214,${0.35 + 0.6 * lu})`;
+    if (w < 4) return;
+    if (w < 14) { const p = pt(-0.7, 3.14), q = pt(0.7, 3.0); if (p && q) { g.fillStyle = c; g.fillRect(p[0], p[1], q[0] - p[0], Math.max(0.5, q[1] - p[1])); } return; } // trop loin : une ligne de lumière
+    SX.textPlane(g, SX.copy.quaiTerminus, (u, v) => pt(-0.7 + 1.4 * u, 3.18 - 0.22 * v), { color: c });
+    SX.textPlane(g, SX.copy.quaiLigneNumero, (u, v) => pt(-1.28 + 0.29 * u, 3.18 - 0.22 * v), { color: `rgba(255,211,106,${0.35 + 0.6 * lu})` });
   }
 
   // Position des phares : ils viennent du fond du tunnel et ralentissent sans en sortir (z < −40).
@@ -211,10 +393,15 @@
       const feu = P.box([2.22, 2.3, Z1 + 0.36], [2.48, 2.56, Z1 + 0.4], amb.signal === 'rouge' ? '#ff3b30' : '#35e06a');
       feu.faces.forEach((f) => { f.e = true; });
       P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 40 }); // station dans la pénombre, la rame reste invisible
+      // la rame qui arrive, au fond du tunnel : à peine visible dans le noir, ses phares, sa girouette et ses fenêtres éclairées
+      const lu = amb.lueur;
+      dessineRame(g, cam, rame(true), { t: [0, 0, zf], mz: true }, { light: [0.2, 0.9, 0.4], ambient: 0.08 + 0.3 * lu, fog: '#08080b', fogFar: 75 }, { light: [0.2, 0.9, 0.4], ambient: 0.9, fog: '#08080b', fogFar: 95 });
+      girouetteAvant(g, cam, zf, lu);
       carrelage(g, cam, 9 - 1.2 * ease(t / 6));
-      const zr = SX.quaiAutreRame(t); // la rame de l'autre sens, en tronçons (ceux derrière la caméra ne sont pas dessinés)
-      P.render(g, autreRame().map((m) => P.transform(m, { t: [0, 0, zr] })), cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.2, fog: '#08080b', fogFar: 40 });
       for (const m of PLAQUES_MESH) P.render(g, [m], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.15, fog: '#08080b', fogFar: 40 });
+      plaquesTexte(g, cam); // les plaques du mur de droite passent derrière la rame de l'autre sens
+      // la rame de l'autre sens, en tronçons (ceux derrière la caméra ne sont pas dessinés)
+      dessineRame(g, cam, rame(false), { t: [AUTRE_X, 0, SX.quaiAutreRame(t)] }, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.38, fog: '#08080b', fogFar: 40 }, { light: [0.2, 0.9, 0.4], ambient: 0.85, fog: '#08080b', fogFar: 42 }, SX.copy.quaiTerminusAutre);
       voyageurs(g, cam, t);
       g.fillStyle = 'rgba(4,4,8,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
       // la lumière des phares envahit la bouche du tunnel et fait luire les rails
@@ -244,17 +431,11 @@
       }
       // halo des phares dans l'obscurité du tunnel
       for (const x of [-0.9, 0.9]) {
-        const q = P.project([x, 1.15, zf - 0.1], cam);
+        const q = P.project([x, 1.15, zf + 0.05], cam);
         if (!q) continue;
         const r = Math.min(16, 240 / q[2]), halo = g.createRadialGradient ? g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r) : null;
         if (halo) { halo.addColorStop(0, 'rgba(255,246,208,0.75)'); halo.addColorStop(1, 'rgba(255,246,208,0)'); g.fillStyle = halo; } else g.fillStyle = 'rgba(255,246,208,0.5)';
         g.beginPath(); g.arc(q[0], q[1], r, 0, Math.PI * 2); g.fill();
-      }
-      // nom de la station sur les plaques, en perspective (le texte se lit de gauche à droite face au mur)
-      for (const { x, z } of PLAQUES) {
-        const xo = x > 0 ? x - 0.012 : x + 0.012, zAt = (u) => (x > 0 ? z + 0.2 + 3.0 * u : z + 3.2 - 3.0 * u);
-        const a = P.project([xo, 2.6, zAt(0)], cam), b = P.project([xo, 2.6, zAt(1)], cam);
-        if (a && b && Math.hypot(b[0] - a[0], b[1] - a[1]) > 12) SX.textPlane(g, SX.copy.stationNom, (u, v) => P.project([xo, 2.76 - 0.32 * v, zAt(u)], cam), { color: '#ffffff' });
       }
       if (!api.still && t >= 0.05 && !api.fired.has('autreRame')) { api.fired.add('autreRame'); api.audio.sfx('freins', 1); }
       if (!api.still && t >= 0.4 && !api.fired.has('rame')) { api.fired.add('rame'); api.audio.sfx('rame'); }

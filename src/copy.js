@@ -27,6 +27,8 @@ SX.copy = {
   quaiLigne: 'Ligne 9 - Prochains trains',
   quaiDirection: 'Direction Mairie de Montreuil',
   quaiTerminus: 'Mairie de Montreuil',
+  quaiTerminusAutre: 'Pont de Sèvres', // girouette de la rame de l'autre sens
+  quaiLigneNumero: '9', // indice de ligne sur les girouettes (sans logo)
   quaiAQuai: 'à quai',
   rentrees: { 2023: 'Septembre 2023 : entrée en sup', 2024: 'Septembre 2024 : entrée en spé', 2025: 'Septembre 2025 : la 5/2' },
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
@@ -53,6 +55,7 @@ SX.copy = {
   agroSuper: 'C\'est super bien d\'avoir eu Agro en 3/2',
   dejaBete: 'C\'est déjà une bête à concours !',
   daftCat: 'Il est temps d\'activer le groupe DaftCat !',
+  daftcatNoms: ['Daftcat 1', 'Daftcat 2'], // afficheur à points des gros plans de la matrice
   reparti: 'Et c\'est reparti !',
   mois: ['SEPT', 'OCT', 'NOV', 'DÉC', 'JANV', 'FÉV', 'MARS', 'AVRIL', 'MAI', 'JUIN'],
   alorsAlors: 'Alors ? Alors ?',
