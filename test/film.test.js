@@ -65,11 +65,11 @@ test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () =
   }
 });
 
-test('rentrée 2023 : Janson après l\'ouverture (18 s), arrivée par le RER Avenue Henri-Martin', () => {
+test('rentrée 2023 : Janson après l\'ouverture (18 s), arrivée par le métro Rue de la Pompe (ligne 9)', () => {
   assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').order, 1);
   assert.strictEqual(SX.scenes.find((s) => s.id === 'janson').duration, 18);
   assert.strictEqual(SX.copy.rentrees[2023], 'Septembre 2023 : entrée en sup');
-  assert.strictEqual(SX.copy.rerNom, 'Avenue Henri-Martin');
+  assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
   assert.strictEqual(SX.copy.jansonFronton, 'LYCÉE JANSON');
   // elle sort de la bouche du RER (sous le sol), puis finit devant la porte centrale
   assert.ok(SX.jansonPose(0, true).y < -0.5);
@@ -424,4 +424,12 @@ test('chats DJ mieux dessinés : visière bordée, LED, col et revers, ceinture,
     assert.ok(m.faces.some((f) => f.e), `${h} : LED lumineuses`);
     for (const c of ['#e89aa8', '#2a2a30', '#8a7040']) assert.ok(cs.has(c), `${h} : ${c} (oreille, revers, boucle)`);
   }
+});
+
+test('quai : station Rue de la Pompe, panneau de la ligne 9 (terminus Pont de Sèvres ou Mairie de Montreuil)', () => {
+  assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
+  const I = SX.quaiInfo(1);
+  assert.strictEqual(I.ligne, '9');
+  assert.ok(['Pont de Sèvres', 'Mairie de Montreuil'].includes(SX.copy.quaiTerminus));
+  assert.ok(I.direction.includes(SX.copy.quaiTerminus.split(' ').pop()));
 });

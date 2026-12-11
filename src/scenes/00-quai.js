@@ -33,7 +33,7 @@
   // prochains trains en lettres orangées sur matrice de points ; « à quai » clignote quand la rame arrive (4,6 s).
   SX.quaiInfo = (t) => {
     const m = t < 4.6 ? Math.max(1, Math.ceil((4.6 - t) / 4)) : 0;
-    return { direction: SX.copy.quaiDirection, heure: '07:4' + (t < 3 ? '8' : '9'), trains: [{ min: m }, { min: m + 6 }] };
+    return { ligne: '9', direction: SX.copy.quaiDirection, heure: '07:4' + (t < 3 ? '8' : '9'), trains: [{ min: m }, { min: m + 6 }] };
   };
   function panneau(g, cam, t) {
     const z = -1.39, pr = (x, y) => P.project([x, y, z], cam);
@@ -45,10 +45,10 @@
     const I = SX.quaiInfo(t), OR = '#ffa53a', ORd = '#a8641c';
     quad(-5.62, 3.28, -2.18, 4.32, '#3d4148'); // cadre métallique
     quad(-5.58, 4.04, -2.22, 4.28, '#1b1d21'); // bandeau du haut
-    txt(SX.copy.quaiProchains, -5.5, 4.16, 0.13, '#d9dde2');
+    txt(SX.copy.quaiLigne, -5.5, 4.16, 0.1, '#d9dde2');
     txt(I.heure, -2.3, 4.16, 0.13, '#d9dde2', 'right');
     quad(-5.58, 3.32, -2.22, 4.0, '#0a0a0c'); // écran
-    txt(I.direction, -5.5, 3.84, 0.14, ORd);
+    txt(I.direction, -5.5, 3.84, 0.115, ORd);
     I.trains.forEach((tr, k) => {
       const y = 3.62 - k * 0.2, label = tr.min === 0 ? SX.copy.quaiAQuai : tr.min + ' min';
       txt((k + 1) + '', -5.5, y, 0.13, OR);
@@ -223,7 +223,7 @@
       // nom de la station sur les plaques
       for (const z of [-22, 2]) {
         const a = P.project([6.96, 2.6, z], cam), b = P.project([6.96, 2.6, z + 3.4], cam);
-        if (a && b) { const sc = Math.hypot(b[0] - a[0], b[1] - a[1]) / (19 * 6); if (sc > 0.1) SX.text(g, SX.copy.rerNom, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color: '#ffffff' }); }
+        if (a && b) { const sc = Math.hypot(b[0] - a[0], b[1] - a[1]) / (19 * 6); if (sc > 0.1) SX.text(g, SX.copy.stationNom, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color: '#ffffff' }); }
       }
       if (!api.still && t >= 0.4 && !api.fired.has('rame')) { api.fired.add('rame'); api.audio.sfx('rame'); }
       if (!api.still && t >= 3.0 && !api.fired.has('freins')) { api.fired.add('freins'); api.audio.sfx('freins'); }
