@@ -24,9 +24,9 @@ test('ordre des plans', () => {
   assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'chambreSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
 });
 
-test('le film dure entre 155 et 167 s', () => {
+test('le film dure entre 174 et 184 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 170 && total <= 180, `durée : ${total} s`); // 2 min 56 s environ
+  assert.ok(total >= 174 && total <= 184, `durée : ${total} s`); // 2 min 59,6 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -137,8 +137,8 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
   assert.ok(d.faces.some((f) => f.c === '#ff8a3c' && f.e), 'lanternes orangées allumées');
 });
 
-test('survol des toits (6 s) entre le quai et la sortie du métro', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 6], ['janson', 18]]);
+test('survol des toits (10 s) entre le quai et la sortie du métro', () => {
+  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 10], ['janson', 18]]);
 });
 
 test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', () => {
@@ -152,7 +152,7 @@ test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', (
 });
 
 test('portes : gros plan (3 s) après le quai, la porte s\'ouvre, voyageurs en silhouettes sombres', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 6]]);
+  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 10]]);
   assert.strictEqual(SX.portesOuverture(0), 0);
   assert.ok(SX.portesOuverture(2.2) > 0.6);
   const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
@@ -196,13 +196,6 @@ test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du 
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
 
-test('toits : la tour Eiffel scintille dans le brouillard', () => {
-  const a = SX.eiffelScintille(1.0), b = SX.eiffelScintille(1.1);
-  assert.ok(a.length >= 3);
-  assert.notDeepStrictEqual(a, b);
-  assert.deepStrictEqual(a, SX.eiffelScintille(1.0));
-});
-
 test('portes : au moins 10 voyageurs en 2D, variés (costume, jeunes, une personne âgée…), sombres', () => {
   const v = SX.portesVoyageurs();
   assert.ok(v.length >= 10, `${v.length} voyageurs`);
@@ -222,22 +215,11 @@ test('portes : détails de la rame (joints noirs, bouton vert, autocollant du la
   assert.ok(!d.faces.some((f) => f.c === '#2a3236'), 'plus de vitres opaques : on voit les voyageurs');
 });
 
-test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages), en 3D, galeries éclairées', () => {
-  const p = SX.eiffelProfil;
-  assert.ok(Math.abs(p(0) - 0.19) < 0.01, 'base : 125 m sur 330');
-  assert.ok(p(0.17) > 0.09 && p(0.17) < 0.12, '1er étage : environ 70 m');
-  assert.ok(p(0.35) > 0.045 && p(0.35) < 0.07, '2e étage : environ 40 m');
-  assert.ok(p(0.84) < 0.02, '3e étage');
-  for (let u = 0; u < 0.98; u += 0.02) assert.ok(p(u + 0.02) <= p(u) + 1e-9, `profil décroissant à u=${u.toFixed(2)}`);
-  const E = SX.toitsEiffel(), ys = E.verts.map((v) => v[1]);
-  assert.ok(Math.max(...ys) >= 320 && Math.min(...ys) === 0, '330 m, posée au sol');
-  assert.ok(E.faces.some((f) => f.e), 'galeries éclairées');
-});
-
 test('toits : tout en 3D (plus de plans 2D), survol lent, brume légère, pluie fine', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'scenes', '00b-toits.js'), 'utf8');
   assert.doesNotMatch(src, /toitsCouches|function couche|function eiffel\(/);
-  assert.match(src, /SX\.rain\(g, t, (\d+)\)/); assert.ok(Number(src.match(/SX\.rain\(g, t, (\d+)\)/)[1]) <= 60);
+  assert.match(src, /SX\.rain\(g, t, (\d+)[,)]/); assert.ok(Number(src.match(/SX\.rain\(g, t, (\d+)[,)]/)[1]) <= 60);
+  assert.match(src, /SX\.eiffelTour\(/, 'la tour vient de eiffel.js');
   const v = Math.abs(SX.toitsCamera(1).cz - SX.toitsCamera(0).cz);
   assert.ok(v <= 3, `vitesse du drone : ${v} m/s`);
 });
@@ -408,7 +390,7 @@ test('pas de légendes descriptives sur la sup et la spé', () => {
 });
 
 test('toits : la caméra tourne pendant le travelling (panoramique d\'au moins 30°)', () => {
-  const yaws = [0, 1, 2, 3, 4, 5].map((t) => SX.toitsCamera(t).yaw);
+  const yaws = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((t) => SX.toitsCamera(t).yaw);
   assert.ok(Math.max(...yaws) - Math.min(...yaws) >= 0.52, yaws.join(' '));
   for (let k = 1; k < yaws.length; k++) assert.ok(Math.abs(yaws[k] - yaws[k - 1]) < 0.3, 'rotation continue');
 });
@@ -770,4 +752,44 @@ test('cours de maths : le tableau est rempli de matrices et de calculs d\'endomo
   const all = texts.join(' | ');
   for (const s of ['P⁻¹ A P = D =', 'Ker u ⊕ Im u', 'χA(X)', 'Sp(A)']) assert.ok(all.includes(s), s);
   assert.ok(texts.length >= 40, `${texts.length} écritures`);
+});
+
+test('toits : immeubles lointains en volumes (hauteurs et largeurs variées, comble à deux pentes, pignons, souches)', () => {
+  const ks = SX.TOITS_LOINS;
+  assert.ok(Math.max(...ks) * 26 >= 800, 'des îlots jusqu\'à l\'horizon (800 m et plus)');
+  for (const k of ks) {
+    const R = SX.toitsLoin(k), H = new Set(R.list.map((b) => b.H)), W = new Set(R.list.map((b) => b.w));
+    assert.ok(H.size >= 3 && W.size >= 3, `îlot ${k} : ${H.size} hauteurs, ${W.size} largeurs`);
+    assert.ok(R.list.some((b, i) => i && b.x > R.list[i - 1].x + R.list[i - 1].w + 5), `îlot ${k} : rues transversales`);
+  }
+  const b = SX.toitsLoin(5).list[3], ys = (f) => f.i.map((n) => b.mesh.verts[n][1]), zs = (f) => f.i.map((n) => b.mesh.verts[n][2]);
+  const pentes = b.mesh.faces.filter((f) => Math.max(...ys(f)) > Math.min(...ys(f)) && Math.max(...zs(f)) > Math.min(...zs(f)) + 0.1);
+  assert.ok(pentes.length >= 3, `comble à pentes : ${pentes.length} faces inclinées`);
+  assert.ok(new Set(pentes.map((f) => f.c)).size >= 2, 'brisis et terrasson de teintes différentes');
+  assert.ok(b.mesh.faces.filter((f) => f.i.length === 7).length === 2, 'deux pignons');
+  assert.ok(SX.toitsLoin(5).list.filter((x) => x.souche).length >= 5, 'souches de cheminée');
+  assert.ok(SX.toitsLoin(5).list.some((x) => x.deco) && SX.toitsLoin(5).list.some((x) => x.lits), 'fenêtres et lucarnes, quelques-unes allumées');
+  assert.ok(SX.toitsReperes().length >= 2, 'un dôme et un clocher au loin');
+});
+
+test('toits : budget de la ville (hors tour Eiffel) tenu sur tout le plan', () => {
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  for (let t = 0; t <= 10; t += 0.25) {
+    SX.facesDrawn = 0; SX.toitsVille(g, t);
+    assert.ok(SX.facesDrawn <= 2900, `${t} s : ${SX.facesDrawn} faces`);
+  }
+});
+
+test('toits : une trouée de soleil s\'ouvre au milieu du plan, dore une partie des toits, la pluie cesse', () => {
+  assert.strictEqual(SX.toitsSoleil(0), 0);
+  assert.strictEqual(SX.toitsSoleil(3), 0);
+  assert.ok(SX.toitsSoleil(5) > 0.2 && SX.toitsSoleil(5) < 0.8);
+  assert.strictEqual(SX.toitsSoleil(9), 1);
+  for (let t = 0; t < 10; t += 0.5) assert.ok(SX.toitsSoleil(t + 0.5) >= SX.toitsSoleil(t));
+  const lit = (t) => SX.TOITS_LOINS.flatMap((k) => SX.toitsLoin(k).list.map((b) => SX.toitsEclaire(b.x + b.w / 2, -k * 26 - 6, t))).filter((e) => e > 0.3).length;
+  assert.strictEqual(lit(2), 0, 'rien d\'éclairé sous la pluie');
+  assert.ok(lit(8) >= 20, `${lit(8)} immeubles au soleil`);
+  assert.ok(lit(8) < SX.TOITS_LOINS.reduce((n, k) => n + SX.toitsLoin(k).list.length, 0) / 4, 'une partie seulement');
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'scenes', '00b-toits.js'), 'utf8');
+  assert.match(src, /0\.55 \* \(1 - 0\.9 \* s\)/, 'la pluie s\'estompe avec le soleil');
 });
