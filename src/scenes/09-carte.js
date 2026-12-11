@@ -1,0 +1,93 @@
+// Plan 9 — Carte de France (10 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
+// (tink, tink…), Toulouse en doré. Bébé-chat passe la tête, surprise ; Bridget, bandeau blanc, lui fait une prise
+// de karaté (elle roule hors champ, sans mal) : « Vive le cassoulet ! ». La caméra plonge vers Toulouse.
+(function (SX) {
+  const P = SX.P3, M = SX.M, GOLD = '#ffd34e', GREEN = '#3ecf5a';
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  const cue = (api, k, t, at, sfx, arg) => { if (!api.still && t >= at && !api.fired.has(k)) { api.fired.add(k); api.audio.sfx(sfx || k, arg); } };
+  const L = (p) => SX.lonlat(p[0], p[1]);
+
+  // Socle, mer, France et Corse extrudées, massifs en cônes.
+  const ground = (pts, h, c) => P.transform(P.prism(pts.map((p) => { const q = L(p); return [q[0], q[2]]; }), -h, 0, c), { rx: Math.PI / 2 });
+  const MASSIFS = [[6.86, 45.83, 0.55], [6.5, 45.3, 0.45], [6.6, 44.6, 0.4], [6.9, 44.1, 0.3], [-0.5, 42.95, 0.35], [0.3, 42.8, 0.45],
+    [1.1, 42.75, 0.4], [1.9, 42.6, 0.35], [2.8, 45.2, 0.3], [3.0, 45.65, 0.25], [3.6, 44.9, 0.25], [2.45, 44.95, 0.22], [6.9, 48.0, 0.2]];
+  // Trois calques, rendus dans l'ordre (le tri du peintre ne suffit pas entre la mer et la terre, très étendues).
+  const SEA = P.merge(P.box([-7.5, -0.5, -6.6], [7.5, -0.02, 6.2], '#3d6e8f'), P.box([-7.4, -0.02, -6.5], [7.4, 0, 6.1], '#4aa3d8'));
+  const LAND = P.merge(ground(SX.FRANCE, 0.12, '#e9dcb8'), ground(SX.CORSE, 0.12, '#e9dcb8'));
+  const RELIEF = P.merge(...MASSIFS.map(([lo, la, h]) => { const q = L([lo, la]); return P.cyl(q[0], q[2], 0.2, 0.02, 0.1, 0.1 + h * 0.8, '#a08a62', 6); }));
+
+  const camAt = (t) => {
+    const tl = L([1.44, 43.6]), k = ease((t - 7.6) / 2.4), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+    return P.camera(lerp([0.2, 11, 8.5], [tl[0], 2.4, tl[2] + 2.6]), lerp([0.2, 0, -0.4], [tl[0], 0, tl[2]]), 50);
+  };
+  // Les chats, au premier plan, avec leur propre caméra.
+  const CATCAM = P.camera([0, 0.25, 1.6], [0, 0.2, 0], 50);
+
+  SX.defineScene({
+    id: 'carte', order: 9, duration: 10,
+    draw(g, t, api) {
+      g.fillStyle = '#16314a'; g.fillRect(0, 0, SX.W, SX.H);
+      const cam = camAt(t);
+      for (const m of [SEA, LAND]) P.render(g, [m], cam, { light: [-0.4, 0.9, 0.5], ambient: 0.6 });
+      const pr = (lo, la, y = 0.12) => { const q = L([lo, la]); return P.project([q[0], y, q[2]], cam); };
+      // mer animée : reflets qui glissent
+      for (let i = 0; i < 40; i++) {
+        const q = P.project([-7 + 14 * SX.hash(i), 0.01, -6 + 12 * SX.hash(i + 7) + ((t * 0.2 + SX.hash(i + 3)) % 1) * 0.4], cam);
+        if (q) { g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(q[0], q[1], 3, 0.6); }
+      }
+      P.render(g, [RELIEF], cam, { light: [-0.4, 0.9, 0.5], ambient: 0.6 });
+      // fleuves
+      g.strokeStyle = '#3a8fd0'; g.lineWidth = 0.9;
+      for (const f of SX.FLEUVES) { g.beginPath(); f.forEach(([lo, la], i) => { const q = pr(lo, la, 0.125); if (q) i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.stroke(); }
+      // épingles et coches
+      SX.copy.ecoles.forEach(([nom, lo, la, dx], k) => {
+        const at = 2 + k * 0.8;
+        if (t < at) return;
+        const q = pr(lo, la), drop = ease((t - at) / 0.3), y = q[1] - (1 - drop) * 30;
+        g.fillStyle = '#d8dde4'; g.fillRect(q[0] - 0.4, y - 10, 0.8, 10);
+        g.fillStyle = nom === 'Toulouse' && t > 5 ? GOLD : '#d23a3a'; g.beginPath(); g.arc(q[0], y - 10, 2.2, 0, Math.PI * 2); g.fill();
+        if (t > at + 0.35) { // coche qui rebondit
+          cue(api, 'tink' + k, t, at + 0.35, 'tink', k);
+          const u = t - at - 0.35, s = 1 + Math.max(0, 0.6 * Math.sin(u * 14) * Math.exp(-u * 5)), cx = q[0] + 6 * dx, cy = q[1] - 16;
+          g.strokeStyle = GREEN; g.lineWidth = 2; g.lineCap = 'round'; g.beginPath();
+          g.moveTo(cx - 3 * s, cy); g.lineTo(cx - 1 * s, cy + 2.5 * s); g.lineTo(cx + 4 * s, cy - 3.5 * s); g.stroke();
+          const lx = dx < 0 ? cx - 6 : cx + 6;
+          SX.text(g, nom, lx, cy - 3, { align: dx < 0 ? 'right' : 'left', scale: 0.8, color: nom === 'Toulouse' && t > 5 ? GOLD : '#ffffff', shadow: '#000' });
+        }
+      });
+      if (t > 5 && t < 7.6) SX.text(g, SX.copy.quatreSurQuatre, SX.W / 2, 12, { align: 'center', scale: 1.6, color: GOLD, shadow: '#000' });
+      // les chats
+      const cats = [];
+      if (t > 6) { // Bébé-chat passe la tête ; à 7,1 s, elle roule hors champ
+        const up = ease((t - 6) / 0.4), roll = Math.max(0, t - 7.1);
+        cats.push(P.transform(M.cat('bebe', { tail: t * 3 }), { rz: -roll * 9, t: [0.55 + roll * 2.2, -0.55 + 0.2 * up + (roll > 0 ? Math.sin(Math.min(roll, 0.5) * 6) * 0.06 : 0), 0] }));
+        if (t < 7.1) SX.text(g, SX.copy.surprise, 268, 108, { scale: 1.6, align: 'center', color: '#ffffff', shadow: '#000' });
+      }
+      if (t > 6.8) { // Bridget, bandeau blanc, coup de pied sauté
+        const k = ease((t - 6.8) / 0.3), kick = t < 7.3 ? 0.6 : 0;
+        cats.push(P.transform(M.cat('bridget', { tail: t * 3, band: true }), { rz: -kick, t: [-1.2 + 1.45 * k, -0.34 + kick * 0.08, 0] }));
+        cue(api, 'karate', t, 6.95);
+      }
+      if (cats.length) P.render(g, cats, CATCAM, { light: [0.3, 0.8, 0.7], ambient: 0.65 });
+      if (t > 7.05 && t < 7.45) { // étoile d'impact
+        const r = 6 + (t - 7.05) * 30;
+        g.fillStyle = '#fff3a0'; g.beginPath();
+        for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r * 0.4 : r; g.lineTo(255 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); }
+        g.closePath(); g.fill();
+      }
+      if (t > 7.5) { // « Vive le cassoulet ! »
+        const s = SX.copy.cassoulet, w = SX.measure(g, s) + 10;
+        g.fillStyle = '#ffffff'; g.fillRect(150 - w / 2, 96, w, 13); g.fillRect(166, 109, 5, 4);
+        SX.text(g, s, 150, 99, { align: 'center', color: '#1a1423' });
+        cue(api, 'fanfare', t, 7.55);
+      }
+      if (t < 1.8) { // le rang, en grand
+        g.save(); g.globalAlpha = 1 - ease((t - 1.3) / 0.5);
+        g.fillStyle = '#0b1a2b'; g.fillRect(0, 0, SX.W, SX.H);
+        SX.text(g, SX.copy.rang, SX.W / 2, 80, { align: 'center', scale: 1.15, color: GOLD, shadow: '#000' });
+        g.restore();
+      } else SX.caption(g, SX.copy.classement, t - 1.8, { y: SX.H - 16 });
+      SX.fade(g, t, this.duration);
+    },
+  });
+})(globalThis.SX);
