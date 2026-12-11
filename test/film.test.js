@@ -254,9 +254,9 @@ test('écran de lancement : le film et le son partent ensemble au clic sur « D�
   assert.ok(src.includes('SX.copy.son'), 'bandeau de secours si le son reste bloqué');
 });
 
-test('matrice : chats DJ (8 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
+test('matrice : chats DJ (10 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
   const m = SX.scenes.find((s) => s.id === 'matrice');
-  assert.strictEqual(m.duration, 8);
+  assert.strictEqual(m.duration, 10);
   assert.ok(m.order > 6 && m.order < 7);
   assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
   assert.ok(SX.M.djCat('argent').faces.length <= 500);
@@ -264,7 +264,7 @@ test('matrice : chats DJ (8 s) avant la rentrée 2025, contre-plongée, phrase e
   assert.ok(SX.M.mixer().faces.length <= 200);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
-  m.draw(g, 3, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
+  m.draw(g, 5, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
   const t = texts.find(([s]) => s === SX.copy.matrice);
   assert.ok(t && t[1] < SX.H / 3, 'phrase en haut');
 });
@@ -511,15 +511,15 @@ test('matrice : les chats DJ hochent la tête en rythme, LED animées', () => {
   const led = (o) => SX.M.djCat('argent', o).faces.filter((f) => f.e).map((f) => f.c).join();
   assert.notStrictEqual(led({ led: 0 }), led({ led: 1 }));
   assert.strictEqual(SX.matriceHochement(0.5), 0, 'immobiles avant de jouer');
-  assert.ok(SX.matriceHochement(2.25) !== SX.matriceHochement(2.5));
+  assert.ok(SX.matriceHochement(4.25) !== SX.matriceHochement(4.5));
 });
 
 test('matrice : quand les chats DJ commencent à jouer, le fond devient disco (boule à facettes, rayons)', () => {
-  assert.strictEqual(SX.matriceDisco(1), 0);
-  assert.strictEqual(SX.matriceDisco(3), 1);
+  assert.strictEqual(SX.matriceDisco(3), 0);
+  assert.strictEqual(SX.matriceDisco(5), 1);
   const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
-  SX.scenes.find((x) => x.id === 'matrice').draw(g, 4, api);
+  SX.scenes.find((x) => x.id === 'matrice').draw(g, 6, api);
   assert.ok(fills.includes('#cfd6e0'), 'facettes de la boule à facettes');
 });
 
@@ -721,4 +721,14 @@ test('rue de Janson : des passants marchent (certains sous un parapluie), un cou
   assert.ok(SX.M.coupe().faces.some((f) => f.e && f.c === '#d0242a'), 'feux arrière en bandeau');
   const cs = SX.jansonLayers().relief.faces.map((f) => f.c);
   assert.ok(['#e0475a', '#f2c94c', '#b06ad9'].filter((c) => cs.includes(c)).length >= 2, 'fleurs');
+});
+
+test('matrice : gros plans 2D d\'une seconde, Bridget puis Bébé-chat derrière leur visière, chacune fait un clin d\'œil', () => {
+  assert.strictEqual(SX.matriceGrosPlan(0.2).who, 'bridget');
+  assert.strictEqual(SX.matriceGrosPlan(1.2).who, 'bebe');
+  assert.strictEqual(SX.matriceGrosPlan(2.1), null);
+  for (const i of [0, 1]) { assert.strictEqual(SX.matriceGrosPlan(i + 0.1).clin, 0); assert.ok(SX.matriceGrosPlan(i + 0.55).clin > 0.9); }
+  const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  SX.scenes.find((x) => x.id === 'matrice').draw(g, 0.5, { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} });
+  assert.ok(fills.includes(SX.PELAGES.bridget.c) && fills.includes('#c9ced6'), 'pelage de Bridget sous le casque argent');
 });
