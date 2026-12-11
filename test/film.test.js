@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'chambreSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
 });
 
 test('le film dure entre 155 et 167 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 155 && total <= 167, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 160 && total <= 172, `durée : ${total} s`); // 2 min 48 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -621,6 +621,15 @@ test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres
   assert.deepStrictEqual(SX.CHAMBRE_CHATS.map((c) => c.surBureau), [true, true], 'les deux chattes sur le bureau');
   assert.strictEqual(SX.musicFor('chambre', 1), 'rock');
   assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
+});
+
+test('chambre : aussi en Math Sup ; plus de livres et de fiches au mur d\'année en année ; molécules qui jaillissent ; petit bureau', () => {
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'chambreSup').duration, 5);
+  const ans = ['sup', 'spe', '52'], f = ans.map((a) => SX.chambreFiches(a).length), l = ans.map((a) => SX.chambreLivres(a).reduce((x, y) => x + y)), p = ans.map((a) => SX.chambrePile(3, a));
+  for (let i = 1; i < 3; i++) { assert.ok(f[i] > f[i - 1], `fiches ${f}`); assert.ok(l[i] >= l[i - 1] && p[i] > p[i - 1], `livres ${l} ${p}`); }
+  assert.ok(f[0] >= 10 && f[2] >= 40, `fiches ${f}`);
+  assert.ok(SX.chambreMolecules(3, 1.5).length >= 3);
+  assert.ok(SX.CHAMBRE_BUREAU[1] - SX.CHAMBRE_BUREAU[0] <= 2.1, 'bureau plus petit');
 });
 
 test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et on voit Sixtine les monter', () => {

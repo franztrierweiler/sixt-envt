@@ -102,7 +102,7 @@ globalThis.SX = globalThis.SX || {};
   };
 
   // Piste de chaque plan (null : silence).
-  const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
+  const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux', chambreSup: 'doux',
     rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro', chambre: 'rock', chambre52: 'electro',
     rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
   // À la rentrée 2024, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes. Après les
