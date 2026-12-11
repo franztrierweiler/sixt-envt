@@ -58,3 +58,15 @@ test('plans courSup (8 s) et speNuit (7 s), ADN et molécule légers', () => {
   assert.ok(SX.M.dna(0).faces.length <= 200);
   assert.ok(SX.M.molecule(0).faces.length <= 200);
 });
+
+test('cour d\'honneur détaillée d\'après les photos : menuiseries blanches, géraniums, chaînages de brique, pots, buis, balustrade', () => {
+  const fills = [], o = { fillStyle: '#000' };
+  const g = new Proxy(o, {
+    get: (t, k) => (k in t ? t[k] : k === 'fill' ? () => fills.push(t.fillStyle) : k === 'fillRect' ? () => fills.push(t.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  SX.cour(g, 0, { season: 3, night: 0, litWindows: 0 });
+  for (const c of ['#f2efe6', '#d2342e', '#a8553a', '#c06a3a', '#5d6673']) assert.ok(fills.includes(c), `couleur ${c}`);
+  assert.ok(SX.courBuis().length >= 40, `buis : ${SX.courBuis().length}`);
+  assert.ok(fills.length >= 1200, `formes dessinées : ${fills.length}`);
+});
