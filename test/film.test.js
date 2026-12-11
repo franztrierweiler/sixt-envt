@@ -714,7 +714,7 @@ test('rue de Janson : des passants marchent (certains sous un parapluie), un cou
   assert.ok(a.length >= 4 && a.some((p) => p.umb), 'passants, parapluies');
   a.forEach((p, i) => assert.ok(Math.hypot(b[i].pos[0] - p.pos[0], b[i].pos[2] - p.pos[2]) > 2, 'ils avancent'));
   const v0 = SX.jansonVoiture(6.3, 6.3).pos, v1 = SX.jansonVoiture(8.3, 6.3).pos;
-  assert.ok(v1[0] - v0[0] >= 15 && v0[2] > 6.15, 'le coupé roule sur la chaussée');
+  assert.ok(v0[0] - v1[0] >= 15 && v0[2] > 6.15, 'le coupé roule sur la chaussée, vers −x');
   assert.ok(SX.M.coupe().faces.some((f) => f.e && f.c === '#d0242a'), 'feux arrière en bandeau');
   const cs = SX.jansonLayers().relief.faces.map((f) => f.c);
   assert.ok(['#e0475a', '#f2c94c', '#b06ad9'].filter((c) => cs.includes(c)).length >= 2, 'fleurs');

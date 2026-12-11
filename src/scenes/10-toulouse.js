@@ -10,12 +10,14 @@
   const cue = (api, k, t, at, sfx) => { if (!api.still && t >= at && !api.fired.has(k)) { api.fired.add(k); api.audio.sfx(sfx || k); } };
   const LIGHT = { light: [-0.45, 0.55, 0.75], ambient: 0.6, fog: '#f2c9a8', fogFar: 160 }; // soleil bas, de face : la brique s'allume
   const BRIQUE = '#cf6a47', BRIQUE2 = '#bc5a3e', PIERRE = '#efe0c6', PIERRE2 = '#e2cfae', FONTE = '#2a3530';
-  const WY = -7.5, PER = 17, PW = 4.2, ZF = 2.6; // niveau de l'eau, pas des piles, largeur d'une pile, demi-largeur du pont
+  const WY = -7.5, PER = 17, PW = 4.2, ZF = 2.6, ZB = 7.05; // niveau de l'eau, pas des piles, largeur d'une pile, demi-largeur du pont, du tablier vers l'amont
+  // Le tablier déborde vers l'amont (côté jamais vu) pour donner deux voies. De l'aval vers l'amont : trottoir, piste cyclable (Sixtine en z = 0,9), voie de droite, ligne axiale, voie d'en face, trottoir.
+  const VOIE = { trottoir: 1.8, piste: 0.25, axe: -3.25, bord: -6.25 };
   const NAISS = -6.0, CLEF = -2.85, DEMI = (PER - PW) / 2, HB = CLEF - NAISS; // arche : naissance, clef, demi-ouverture, flèche
   const TV = 0.7, TB = 0.16, NV = 19; // épaisseur des voussoirs, du bandeau de pierre ; nombre de voussoirs (clef au milieu)
   const CORN = -0.5, DENT = -0.78, OC = -3.45, OR = 0.95, OR2 = 1.42; // corniche, denticules ; oculus : centre, trou, briques rayonnantes
   const AB = 1.9, ABH = -5.65; // saillie et hauteur des avant-becs
-  SX.TOULOUSE_PONT = { WY, PER, PW, ZF, CLEF, NAISS, DEMI, TV, TB, NV, OC, OR2, DENT, piles: [-3, -2, -1, 0, 1, 2, 3].map((k) => k * PER) };
+  SX.TOULOUSE_PONT = { WY, PER, PW, ZF, ZB, VOIE, CLEF, NAISS, DEMI, TV, TB, NV, OC, OR2, DENT, piles: [-3, -2, -1, 0, 1, 2, 3].map((k) => k * PER) };
 
   // Volume fermé (pour l'élimination des faces cachées) : ajoute le centre des sommets comme centre de chaque face.
   const ferme = (m) => {
@@ -78,16 +80,17 @@
     }
     // corniche (seulement sa saillie : son dessus, derrière le parement, serait peint par-dessus le tympan)
     const detail = [ferme(P.box([x1, CORN, ZF], [x2, 0, ZF + 0.24], PIERRE)), ferme(P.box([x1, CORN - 0.07, ZF], [x2, CORN, ZF + 0.12], PIERRE2)), oculus(p), avantBec(p)];
-    const deck = [P.box([x1, -0.05, -1.8], [x2, 0, 1.8], '#4d4f55'),
-      P.box([x1, 0, 1.8], [x2, 0.15, ZF - 0.25], '#d9a58c'), P.box([x1, 0, -ZF + 0.25], [x2, 0.15, -1.8], '#d9a58c')];
-    for (let x = x1; x < x2 - 1; x += 3) deck.push(P.box([x, 0.001, 0.25], [x + 1.6, 0.004, 0.33], '#f2f2ee')); // bande cyclable
+    const deck = [P.box([x1, -0.05, VOIE.bord], [x2, 0, VOIE.trottoir], '#4d4f55'),
+      P.box([x1, 0, VOIE.trottoir], [x2, 0.15, ZF - 0.25], '#d9a58c'), P.box([x1, 0, -ZB + 0.25], [x2, 0.15, VOIE.bord], '#d9a58c')];
+    for (let x = x1; x < x2 - 1; x += 3) deck.push(P.box([x, 0.001, VOIE.piste], [x + 1.6, 0.004, VOIE.piste + 0.08], '#f2f2ee')); // bande cyclable
+    for (let x = x1 + 1; x < x2 - 2; x += 5.5) deck.push(P.box([x, 0.001, VOIE.axe - 0.06], [x + 3, 0.004, VOIE.axe + 0.06], '#f2f2ee')); // ligne axiale
     const parapet = (sd) => {
-      const z0 = sd * (ZF - 0.25), z1 = sd * ZF, lo = Math.min(z0, z1), hi = Math.max(z0, z1), parts = [
+      const Z = sd > 0 ? ZF : ZB, z0 = sd * (Z - 0.25), z1 = sd * Z, lo = Math.min(z0, z1), hi = Math.max(z0, z1), parts = [
         ferme(P.box([x1, 0.15, lo], [x2, 0.35, hi], BRIQUE2)), ferme(P.box([x1, 0.85, lo - 0.05], [x2, 1.0, hi + 0.05], PIERRE))];
       for (let x = x1 + 0.3; x < x2; x += 0.65) parts.push(ferme(P.box([x - 0.07, 0.35, lo + 0.06], [x + 0.07, 0.85, hi - 0.06], '#ead9bf')));
       for (const xl of [p, c]) { // dé de brique à chapeau de pierre sous chaque lampadaire
         parts.push(ferme(P.box([xl - 0.3, 0.15, lo - 0.04], [xl + 0.3, 1.0, hi + 0.04], BRIQUE)), ferme(P.box([xl - 0.36, 1.0, lo - 0.08], [xl + 0.36, 1.08, hi + 0.08], PIERRE)),
-          lampadaire(xl, sd * (ZF - 0.12)));
+          lampadaire(xl, sd * (Z - 0.12)));
       }
       return parts;
     };
@@ -217,6 +220,25 @@
   SX.toulouseCamera = (t) => { const x0 = SX.toulouseX(t), k = Math.min(1, t / 7) ** 1.5; return P.camera([x0 - 3, 6 - 2.5 * k, 34 - 16 * k], [x0 + 1, -2.5 + 1.2 * k, 0], 58); };
   SX.toulouseTroncons = () => TRONCONS;
   SX.toulouseFaces = { parement, pansBec, murs: MURS_QUAIS, couleurs: { BRIQUE, BRIQUE2, PIERRE, PIERRE2 } };
+  // Berlinette bleue qui double Sixtine prudemment, dans le même sens, à 25 km/h : clignotant gauche, large écart
+  // (centre à 2,2 m du bord de la piste, soit plus de 1,5 m entre le rétroviseur et Sixtine), sans quitter sa voie
+  // (à droite de la ligne axiale), puis clignotant droit et rabattement quand elle est à plus de 5 m devant le vélo.
+  const AV = 7, AD0 = -13, AZN = -1.2, AZP = -2.2; // vitesse, avance initiale sur Sixtine, centre en roulant, en doublant
+  const lisse = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+  SX.toulouseAlpine = (t) => {
+    const x = SX.toulouseX(t) + AD0 + (AV - SPEED) * t, z = AZN + (AZP - AZN) * (lisse((t - 0.9) / 1.1) - lisse((t - 5.5) / 1.1));
+    const blink = t < 2.0 ? 'L' : t > 5.0 && t < 6.8 ? 'R' : null;
+    return { x, z, v: AV, blink, blinkOn: !!blink && (t * 1.5) % 1 < 0.55, wheel: x / 0.32 };
+  };
+  const alpine = (g, t, cam) => {
+    const a = SX.toulouseAlpine(t), d = Math.hypot(cam.pos[0] - a.x, cam.pos[1], cam.pos[2] - a.z);
+    const car = M.alpine({ lod: d < 14 ? 0 : d < 45 ? 1 : 2, wheel: a.wheel, blink: a.blink, blinkOn: a.blinkOn, shadow: [0.25, 0.3] });
+    for (const L of car.layers) {
+      g.globalAlpha = L.alpha;
+      P.render(g, [P.transform(L.m, { ry: Math.PI / 2, t: [a.x, 0, a.z] })], cam, LIGHT);
+    }
+    g.globalAlpha = 1;
+  };
 
   SX.defineScene({
     id: 'toulouse', order: 10, duration: 7,
@@ -259,6 +281,7 @@
       P.render(g, [P.transform(PENICHE, { t: [-PER / 2, 0, 6.8 + t * 0.7] })], cam, LIGHT);
       P.render(g, TRONCONS.map((tr) => tr.deck), cam, LIGHT);
       P.render(g, TRONCONS.map((tr) => tr.loin), cam, LIGHT);
+      alpine(g, t, cam);
       // Sixtine à vélo sur la bande cyclable, les chattes dans le panier
       const ride = (m) => P.transform(m, { ry: Math.PI / 2, t: [x0, 0, 0.9] });
       P.render(g, [ride(M.bike(t * SPEED / 0.34)), ride(P.transform(M.sixtine({ outfit: 'chemise', pedal: t * 9, conf: 1 }), { t: [0, 0.05, -0.18] })),

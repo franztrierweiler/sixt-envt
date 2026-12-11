@@ -359,12 +359,24 @@
     { seed: 13, p0: [-25, 0, -20], dir: [0, 0, 1], v: 1.1, umb: '#7a2a2a' }, { seed: 14, p0: [-24.4, 0, 8], dir: [0, 0, -1], v: 1.25, umb: '#1d1d22' },
   ];
   SX.jansonPassants = (t) => PASSANTS.map((p) => ({ ...p, pos: [p.p0[0] + p.dir[0] * p.v * t, 0, p.p0[2] + p.dir[2] * p.v * t], ry: Math.atan2(p.dir[0], p.dir[2]), walk: t * p.v * 4.2 }));
-  SX.jansonVoiture = (t, t0) => ({ pos: [-45 + 10 * (t - t0), 0, 7.1], wheel: -(t - t0) * 10 / 0.33 }); // vers +x, 36 km/h
-  const passants = (t, t0) => {
-    const out = SX.jansonPassants(t).map((p) => P.transform(M.person(p.seed, { walk: p.walk, umbrella: p.umb }), { ry: p.ry, t: p.pos }));
+  // Coupé : circulation à droite. La rue de la Pompe longe x ; le lycée est du côté −z, la chaussée va de z = 6,15 (bordure
+  // du trottoir du lycée) à z = 18. Pour qui roule vers −x, la droite est −z : le coupé descend la rue de +x vers −x sur
+  // la voie côté lycée (z = 7,5), à 30 km/h. t0 : instant où il passe devant la bouche de métro (x = −12).
+  const AUTO = { v: 8.3, z: 7.5, x0: 28, x1: -50 };
+  SX.JANSON_VOITURE_T0 = 1.85; // rentrées 2024 et 2025 : il passe devant la caméra vers 1 s, quand elle est encore loin de la chaussée
+  SX.jansonVoiture = (t, t0) => {
+    const x = -12 - AUTO.v * (t - t0);
+    return { pos: [x, 0, AUTO.z], dir: [-1, 0, 0], ry: -Math.PI / 2, wheel: (AUTO.x0 - x) / 0.34, visible: x < AUTO.x0 && x > AUTO.x1 };
+  };
+  const passants = (t) => SX.jansonPassants(t).map((p) => P.transform(M.person(p.seed, { walk: p.walk, umbrella: p.umb }), { ry: p.ry, t: p.pos }));
+  // Coupé à l'instant t, vu de cam : maillage (détaillé à moins de 22 m), ombre au sol, options du vernis.
+  const coupeVu = (t, t0, cam, lights) => {
     const v = SX.jansonVoiture(t, t0);
-    if (v.pos[0] > -50 && v.pos[0] < 40) out.push(P.transform(M.coupe({ wheel: v.wheel }), { ry: Math.PI / 2, t: v.pos }));
-    return out;
+    if (!v.visible) return null;
+    const lod = Math.hypot(v.pos[0] - cam.pos[0], v.pos[1] - cam.pos[1], v.pos[2] - cam.pos[2]) > 22 ? 1 : 0, tr = { ry: v.ry, t: v.pos };
+    const m = M.coupe({ wheel: v.wheel, lights, lod }), w = P.transform(m, tr);
+    w.marks = m.marks;
+    return { mesh: w, ombre: P.transform(M.coupe.ombre({ lights }), tr), o: { lights, lod } };
   };
 
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
@@ -386,14 +398,19 @@
       aboveGround(P.transform(M.sixtine({ outfit: 'chemise', walk: s.walk, conf: o.conf, beast: o.beast }), { ry: s.ry, t: [s.x, s.y, s.z] })),
       aboveGround(P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: at(b, -0.35, -0.3) })),
       aboveGround(P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: at(e, 0.3, -0.35) }))]
-      .concat(o.meshes ? o.meshes(t, s) : [], passants(t, o.voitureT0 ?? 1.2));
-    const vx = SX.jansonVoiture(t, o.voitureT0 ?? 1.2).pos[0];
-    if (!api.still && vx > -22 && !api.fired.has('voiture' + (o.year || ''))) { api.fired.add('voiture' + (o.year || '')); api.audio.sfx('whoosh'); }
+      .concat(o.meshes ? o.meshes(t, s) : [], passants(t));
     const cam = SX.jansonCamera(t, o.rer); // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
+    // le coupé (phares allumés à l'aube et sous l'orage) ; bruitage quand il passe à la hauteur de la caméra
+    const t0 = o.voitureT0 ?? SX.JANSON_VOITURE_T0, auto = coupeVu(t, t0, cam, dawn > 0.05 || grave > 0.05);
+    if (auto) meshes.push(auto.mesh);
+    const vx = SX.jansonVoiture(t, t0).pos[0];
+    if (!api.still && vx < cam.pos[0] + 3 && vx > cam.pos[0] - 6 && !api.fired.has('voiture' + (o.year || ''))) { api.fired.add('voiture' + (o.year || '')); api.audio.sfx('whoosh'); }
 
     const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42 - 0.2 * grave, fog: sombre('#7e8893'), fogFar: 70 }; // temps couvert
     for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
+    if (auto) P.render(g, [auto.ombre], cam, ro); // ombre du coupé, sous tout le reste
     P.render(g, meshes, cam, ro);
+    if (auto) M.coupe.vernis(g, auto.mesh, cam, auto.o);
     // inscriptions
     engrave(g, cam, SX.copy.jansonFronton, -2.9, 2.9, 10.95, AZ + 0.07, '#7a6f5e', 12);
     engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);
