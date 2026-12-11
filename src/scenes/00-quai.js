@@ -16,6 +16,28 @@
 
   const NEON_Z = -4; // le tube qui grésille
 
+  // Voyageurs qui attendent sur le quai, dessinés en détail (SX.drawVoyageur), dans la pénombre.
+  const QUAI_PAX = [
+    ['manteau', -4.6, -6, 1, { corps: '#4a3e34', jambes: '#232326', peau: '#b08670', extra: '#7a2e3e' }],
+    ['etudiante', -5.5, -9.5, -1, { corps: '#6a3a32', jambes: '#22283a', peau: '#c49a86', extra: '#3a3a52' }],
+    ['costume', -3.7, -13, 1, { corps: '#24282f', jambes: '#202329', peau: '#9a7058', extra: '#5a2424' }],
+    ['agee', -6.0, -16.5, 1, { corps: '#56485e', jambes: '#2e2a33', peau: '#c49a86', extra: '#4a3c30' }],
+    ['jeune', -4.4, -20, -1, { corps: '#2e4a6a', jambes: '#22283a', peau: '#7a5340', extra: '#9a9a9a' }],
+    ['telephone', -5.2, -24, 1, { corps: '#3a4a30', jambes: '#262626', peau: '#8a6450', extra: '#4a7aa8' }],
+    ['lectrice', -6.1, -2.8, 1, { corps: '#2a3e4a', jambes: '#2e2e2e', peau: '#a37b62', extra: '#cfc8b0' }],
+    ['casquette', -3.6, -28, -1, { corps: '#7a5222', jambes: '#2e2e2e', peau: '#5a3a2a', extra: '#9a2a22' }],
+  ].map(([type, x, z, dir, c], seed) => ({ type, x, z, dir, seed: seed + 20, colors: SX.voyageurCouleurs(c, 0.45) }));
+  SX.quaiVoyageurs = () => QUAI_PAX;
+  function voyageurs(g, cam, t) {
+    for (const p of QUAI_PAX.slice().sort((a, b) => a.z - b.z)) { // du fond vers l'avant
+      const foot = P.project([p.x, PL, p.z], cam), head = P.project([p.x, PL + (p.type === 'enfant' ? 1.1 : 1.72), p.z], cam);
+      if (!foot || !head) continue;
+      g.save(); g.globalAlpha = Math.max(0.25, 1 - foot[2] / 40); // la pénombre gagne au loin
+      SX.drawVoyageur(g, p, foot[0], foot[1], foot[1] - head[1], t);
+      g.restore();
+    }
+  }
+
   // Lumière d'ambiance : station dans la pénombre, un peu éclaircie par les phares qui approchent.
   SX.quaiLumiere = (t) => 0.16 + 0.08 * SX.quaiAmbiance(t).lueur;
 
@@ -65,9 +87,6 @@
     for (const x of [-3.2, 3.2]) for (let z = Z1; z < Z0; z += 6) if (!(x < 0 && z === NEON_Z)) parts.push(face([[x - 0.08, 6.2, z], [x + 0.08, 6.2, z], [x + 0.08, 6.2, z + 5], [x - 0.08, 6.2, z + 5]], '#fffbe8', true));
     // bande d'éveil de vigilance (podotactile) le long du bord du quai
     for (let z = Z1; z < Z0; z += 4) parts.push(P.box([-2.95, PL - 0.01, z], [-2.45, PL + 0.012, z + 4], '#a6a39a'));
-    // voyageurs qui attendent, très sombres
-    const dark = (m) => ({ verts: m.verts, faces: m.faces.map((f) => ({ ...f, c: '#121316' })) });
-    for (const [x, z, ry, seed] of [[-4.6, -6, 0.4, 3], [-5.4, -15, -0.3, 17], [-3.8, -21, 1.2, 29], [-6.1, -2.5, 0.2, 41]]) parts.push(P.transform(dark(M.person(seed)), { ry, t: [x, PL, z] }));
     // panneau d'information suspendu, feu de signal à l'entrée du tunnel
     parts.push(P.box([-3.92, 4.2, -1.55], [-3.88, 5.6, -1.45], '#333'), P.box([-5.4, 3.6, -1.6], [-2.4, 4.2, -1.4], '#16181c'));
     parts.push(P.box([2.1, 1.6, Z1 + 0.05], [2.6, 2.9, Z1 + 0.35], '#141414'));
@@ -129,6 +148,7 @@
       feu.faces.forEach((f) => { f.e = true; });
       P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 34 }); // station dans la pénombre, la rame reste invisible
       carrelage(g, cam, 9 - 1.2 * ease(t / 6));
+      voyageurs(g, cam, t);
       g.fillStyle = 'rgba(4,4,8,0.22)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
       // la lumière des phares envahit la bouche du tunnel et fait luire les rails
       const mouth = P.project([0, 2.2, Z1], cam);

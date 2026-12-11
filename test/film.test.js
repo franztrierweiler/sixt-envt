@@ -173,7 +173,11 @@ test('quai : ambiance — lueur des phares croissante, néon qui grésille, sign
 test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du prochain train', () => {
   const d = SX.quaiDecor();
   assert.ok(SX.quaiJoints(8).rangs.length >= 60, 'joints du carrelage (dessinés en 2D)');
-  assert.ok(d.faces.filter((f) => f.c === '#121316').length >= 20, 'silhouettes en attente');
+  assert.ok(!d.faces.some((f) => f.c === '#121316'), 'plus de silhouettes 3D noires : les voyageurs sont dessinés en détail');
+  const v = SX.quaiVoyageurs();
+  assert.ok(v.length >= 7, `${v.length} voyageurs sur le quai`);
+  assert.ok(new Set(v.map((p) => p.type)).size >= 5, 'tenues variées');
+  assert.strictEqual(typeof SX.drawVoyageur, 'function');
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
 
