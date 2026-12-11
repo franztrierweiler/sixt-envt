@@ -122,8 +122,8 @@ test('sortie du métro typique : entrée Guimard (fonte verte, lanternes orangé
   assert.ok(d.faces.some((f) => f.c === '#ff8a3c' && f.e), 'lanternes orangées allumées');
 });
 
-test('survol des toits (4 s) entre le quai et la sortie du métro', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4], ['janson', 18]]);
+test('survol des toits (6 s) entre le quai et la sortie du métro', () => {
+  assert.deepStrictEqual(SX.scenes.slice(0, 4).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 6], ['janson', 18]]);
 });
 
 test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', () => {
@@ -137,7 +137,7 @@ test('quai : on ne voit que les phares, qui approchent sans sortir du tunnel', (
 });
 
 test('portes : gros plan (3 s) après le quai, la porte s\'ouvre, voyageurs en silhouettes sombres', () => {
-  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 4]]);
+  assert.deepStrictEqual(SX.scenes.slice(0, 3).map((s) => [s.id, s.duration]), [['quai', 6], ['portes', 3], ['toits', 6]]);
   assert.strictEqual(SX.portesOuverture(0), 0);
   assert.ok(SX.portesOuverture(2.2) > 0.6);
   const sfx = [], api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
@@ -392,4 +392,22 @@ test('le son tente de démarrer seul au chargement, et tout geste (toucher, clic
   const ready = main.slice(main.indexOf('function ready()'));
   assert.match(ready, /audio\.unlock\(\)/, 'essai de lecture automatique dans ready()');
   for (const ev of ['touchend', 'click', 'keydown']) assert.match(main, new RegExp(`'${ev}'`), ev);
+});
+
+test('pas de légendes descriptives sur la sup et la spé', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  for (const f of ['02-cour-sup.js', '05-spe-nuit.js']) assert.doesNotMatch(fs.readFileSync(path.join(__dirname, '..', 'src', 'scenes', f), 'utf8'), /SX\.caption\(/, f);
+  assert.strictEqual(SX.copy.courSup, undefined); assert.strictEqual(SX.copy.speNuit, undefined);
+});
+
+test('toits : la caméra tourne pendant le travelling (panoramique d\'au moins 30°)', () => {
+  const yaws = [0, 1, 2, 3, 4, 5].map((t) => SX.toitsCamera(t).yaw);
+  assert.ok(Math.max(...yaws) - Math.min(...yaws) >= 0.52, yaws.join(' '));
+  for (let k = 1; k < yaws.length; k++) assert.ok(Math.abs(yaws[k] - yaws[k - 1]) < 0.3, 'rotation continue');
+});
+
+test('toits : façades détaillées de près (encadrements, croisées, garde-corps, bandeaux, devantures), moins au loin', () => {
+  const near = SX.toitsDetails(30), far = SX.toitsDetails(120);
+  for (const k of ['encadrement', 'croisee', 'garde-corps', 'bandeau', 'devanture', 'volets']) assert.ok(near.includes(k), k);
+  assert.ok(far.length < near.length);
 });

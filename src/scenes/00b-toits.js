@@ -179,43 +179,75 @@
     const street = P.box([-95, -0.1, -k * ROW], [95, 0, -k * ROW + ROW - DEPTH], '#2b2f36');
     rows.set(k, { list, street }); return rows.get(k);
   }
-  // Fenêtres de façade, dessinées en 2D par projection des coins (rangées, travées ; certaines encore allumées).
-  function windows(g, it, z, cam, fogK) {
-    const b = it.b, corner = (u, v) => P.project([it.x + u, v, z + 0.02], cam);
+  // Détails de façade dessinés en 2D (par projection des coins), selon la distance : de près, encadrements de pierre,
+  // croisées, volets, garde-corps en fer forgé, bandeaux entre les étages, devantures à auvent ; au loin, la fenêtre seule.
+  SX.toitsDetails = (dist) => dist < 45 ? ['fenetre', 'encadrement', 'croisee', 'volets', 'garde-corps', 'bandeau', 'devanture']
+    : dist < 80 ? ['fenetre', 'encadrement', 'garde-corps', 'devanture'] : ['fenetre'];
+  const AUVENTS = ['#7a2a2a', '#2f4f3a', '#2a3a5a', '#6a4a22', '#4a2a4a'];
+  function facade(g, it, z, cam, dist, fogK) {
+    const b = it.b, det = SX.toitsDetails(dist), has = (k) => det.includes(k), F = (c, k = 1) => mix(c, BRUME, Math.min(1, fogK * k));
+    const pr = (u, v, dz = 0.02) => P.project([it.x + u, v, z + dz], cam);
+    const poly = (pts, c) => { if (pts.some((q) => !q)) return false; g.fillStyle = c; g.beginPath(); pts.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill(); return true; };
+    const rect = (u0, v0, u1, v1, c, dz) => poly([pr(u0, v0, dz), pr(u1, v0, dz), pr(u1, v1, dz), pr(u0, v1, dz)], c);
+    const line = (u0, v0, u1, v1, c, w = 0.4, dz) => { const p = pr(u0, v0, dz), q = pr(u1, v1, dz); if (!p || !q) return; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); };
+    const bw = it.w / b.bays;
+    if (has('devanture')) for (let j = 0; j < b.bays; j++) { // rez-de-chaussée : vitrines et auvents
+      const u0 = j * bw + 0.3, u1 = (j + 1) * bw - 0.3, aw = AUVENTS[Math.floor(SX.hash(it.seed * 5.1 + j) * AUVENTS.length)];
+      rect(u0, 0.2, u1, 3.0, F(SX.hash(it.seed + j * 7) < 0.5 ? '#e8c77a' : '#4a4038', 0.7));
+      if (has('croisee')) line(u0, 1.0, u1, 1.0, F('#2a2420'), 0.3);
+      rect(u0 - 0.1, 3.1, u1 + 0.1, 3.6, F(aw), 0.6);
+    }
+    if (has('bandeau')) for (let fl = 0; fl <= b.floors; fl++) rect(0, 4.05 + fl * 3.1, it.w, 4.25 + fl * 3.1, F('#cbbfa6'), 0.025);
     for (let fl = 0; fl < b.floors; fl++) for (let j = 0; j < b.bays; j++) {
-      const u0 = (j + 0.28) * it.w / b.bays, u1 = (j + 0.72) * it.w / b.bays, v0 = 4.6 + fl * 3.1, v1 = v0 + 1.9;
-      const pts = [corner(u0, v0), corner(u1, v0), corner(u1, v1), corner(u0, v1)];
-      if (pts.some((q) => !q)) return;
-      const on = SX.hash(it.seed * 3.7 + fl * 11 + j) < 0.16;
-      g.fillStyle = on ? mix('#ffcf7a', BRUME, fogK * 0.6) : mix('#3a4048', BRUME, fogK);
-      g.beginPath(); pts.forEach((q, n) => (n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]))); g.closePath(); g.fill();
+      const u0 = (j + 0.3) * bw, u1 = (j + 0.7) * bw, v0 = 4.6 + fl * 3.1, v1 = v0 + 2.0, on = SX.hash(it.seed * 3.7 + fl * 11 + j) < 0.16;
+      if (has('encadrement')) rect(u0 - 0.18, v0 - 0.15, u1 + 0.18, v1 + 0.28, F('#efe6d2'), 0.025);
+      if (!rect(u0, v0, u1, v1, on ? mix('#ffcf7a', BRUME, fogK * 0.6) : F('#353b44'), 0.03)) return;
+      if (has('croisee')) { const um = (u0 + u1) / 2; line(um, v0, um, v1, F('#e8e0cc'), 0.3, 0.035); line(u0, v0 + 1.35, u1, v0 + 1.35, F('#e8e0cc'), 0.3, 0.035); }
+      if (has('volets') && SX.hash(it.seed * 2.3 + fl + j * 3) < 0.35) { rect(u0 - 0.55, v0, u0 - 0.2, v1, F('#5d6b5e'), 0.03); rect(u1 + 0.2, v0, u1 + 0.55, v1, F('#5d6b5e'), 0.03); }
+      const balcon = fl === 1 || fl === b.floors - 1;
+      if (has('garde-corps') && !balcon) { rect(u0 - 0.05, v0, u1 + 0.05, v0 + 0.7, 'rgba(20,22,26,0.5)', 0.05); if (has('croisee')) for (let k = 1; k < 4; k++) line(u0 + (u1 - u0) * k / 4, v0, u0 + (u1 - u0) * k / 4, v0 + 0.7, F('#16181c'), 0.25, 0.06); }
+    }
+    if (has('garde-corps')) for (const fl of [1, b.floors - 1]) { // balcons filants en fer forgé : barreaux
+      const v = 4.2 + fl * 3.1;
+      if (has('croisee')) for (let u = 0.2; u < it.w; u += 0.35) line(u, v, u, v + 0.9, F('#141518'), 0.22, 0.44);
+      line(0, v + 0.9, it.w, v + 0.9, F('#141518'), 0.5, 0.44);
     }
   }
   const FOG = 150, LIGHT = { light: [-0.5, 0.75, 0.45], ambient: 0.5, fog: BRUME, fogFar: FOG };
+  // Caméra : le drone avance au-dessus des toits en pivotant lentement de gauche à droite (panoramique de 40°),
+  // puis plonge vers la rue à la fin.
+  const DUR = 6;
+  SX.toitsCamera = (t) => {
+    const dive = ease((t - (DUR - 1.2)) / 1.2), cz = 40 - t * 6, cy = 38 - 10 * dive, yaw = -0.35 + 0.7 * ease(t / (DUR - 0.6));
+    const cam = P.camera([0, cy, cz], [-100 * Math.sin(yaw), cy - 7.6 - 60 * dive, cz - 100 * Math.cos(yaw)], 50);
+    return { cam, yaw, dive, cz };
+  };
   function ville(g, t) {
-    const dive = ease((t - 3) / 1), cz = 40 - t * 9, cy = 38 - 10 * dive;
-    const cam = P.camera([0, cy, cz], [0, cy - 7.6 - 60 * dive, cz - 100], 50); // horizon vers y = 64, plongée à la fin
+    const { cam, yaw, cz } = SX.toitsCamera(t);
     const k0 = Math.max(0, Math.ceil((cz - 30) / ROW) - 1), k1 = Math.floor((cz - 0) / ROW) + 6;
     for (let k = k0 + 5; k >= k0; k--) { // du plus lointain au plus proche
       if (-k * ROW > cz - 8) continue;
       const R = row(k), zf = -k * ROW, dist = cz - zf, fogK = Math.min(1, dist / FOG);
       P.render(g, [R.street], cam, LIGHT);
-      const items = R.list.filter((it) => Math.abs(it.x + it.w / 2) < dist * 0.62 + 20).sort((a, b) => Math.abs(b.x + b.w / 2) - Math.abs(a.x + a.w / 2));
-      for (const it of items) { P.render(g, [it.mesh], cam, LIGHT); windows(g, it, zf, cam, fogK); }
+      const ax = -dist * Math.tan(yaw); // axe du regard à cette profondeur
+      const items = R.list.filter((it) => Math.abs(it.x + it.w / 2 - ax) < dist * 0.62 + 20).sort((a, b) => Math.abs(b.x + b.w / 2) - Math.abs(a.x + a.w / 2));
+      for (const it of items) { P.render(g, [it.mesh], cam, LIGHT); facade(g, it, zf, cam, Math.hypot(dist, it.x + it.w / 2), fogK); }
     }
     return k1;
   }
 
   SX.defineScene({
-    id: 'toits', order: 0.5, duration: 4,
+    id: 'toits', order: 0.5, duration: DUR,
     draw(g, t, api) {
       const sky = g.createLinearGradient ? g.createLinearGradient(0, 0, 0, HORIZON + 10) : null;
       if (sky) { sky.addColorStop(0, '#3b4350'); sky.addColorStop(1, BRUME); g.fillStyle = sky; } else g.fillStyle = '#5b626c';
       g.fillRect(0, 0, SX.W, SX.H);
-      const dive = ease((t - 3) / 1); // plongée vers la rue à la fin
-      SX.toitsCouches().slice(0, 4).forEach((c, k) => { // au loin : les plans 2D, de plus en plus noyés dans la brume
-        couche(g, c, t * 9 * c.s + 40 * c.s, -10 * (1 - c.near) * dive - 40 * dive);
-        if (k === 1) eiffel(g, 214 - t * 9 * 0.5, c.y - 4, 74, mix('#2a303b', BRUME, 0.42), t); // la brume voile la tour
+      const { cam, dive } = SX.toitsCamera(t);
+      // au loin : les plans 2D, de plus en plus noyés dans la brume ; ils suivent la rotation de la caméra
+      const far = P.project([0, cam.pos[1], cam.pos[2] - 1e4], cam), pan = far ? far[0] - SX.W / 2 : 0;
+      SX.toitsCouches().slice(0, 4).forEach((c, k) => {
+        couche(g, c, t * 3 * c.s + 40 * c.s - pan, -10 * (1 - c.near) * dive - 40 * dive);
+        if (k === 1) eiffel(g, 214 - t * 3 * 0.5 + pan, c.y - 4 - 40 * dive, 74, mix('#2a303b', BRUME, 0.42), t); // la brume voile la tour
         g.fillStyle = 'rgba(138,144,153,0.10)'; g.fillRect(0, 0, SX.W, SX.H); // voile de brume entre les plans
       });
       ville(g, t); // au premier plan : la ville en 3D

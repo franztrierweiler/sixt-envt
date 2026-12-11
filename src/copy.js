@@ -25,8 +25,6 @@ SX.copy = {
   prepaMots: ['COLLES', 'DS', 'TP', 'RÉVISIONS'],
   pancartes: ['Allez Sixtine !', 'Go véto !', 'Miaou !'],
   saisons: ['Automne', 'Hiver', 'Printemps', 'Été'],
-  courSup: 'La sup : saison après saison',
-  speNuit: 'La spé : les fenêtres restent allumées tard',
   formules: [
     { k: 'maths', s: '∫₀¹ eˣ dx = e − 1' }, { k: 'chimie', s: 'CH₄ + 2 O₂ → CO₂ + 2 H₂O' }, { k: 'algebre', s: 'u ∈ L(E), Ker u ⊕ Im u = E' },
     { k: 'bio', s: 'ADN → ARNm → protéine' }, { k: 'physique', s: 'PV = nRT' }, { k: 'chimie', s: 'pH = pKa + log([A⁻]/[AH])' },

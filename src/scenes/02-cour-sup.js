@@ -10,7 +10,6 @@
       const [x, y, w] = SX.cour(g, t, { season, night, litWindows: 0.1 + 0.7 * night, sixtine: SA_FENETRE });
       SX.drawFormulas(g, x + w / 2, y - 2, t, 1 + t / 8, { scale: 0.7 });
       SX.text(g, SX.copy.saisons[Math.floor(season)], SX.W - 8, SX.H - 14, { align: 'right', scale: 0.9, color: '#ffffff', shadow: '#000000' });
-      SX.caption(g, SX.copy.courSup, t, { delay: 0.2, y: 4 });
       SX.fade(g, t, this.duration);
     },
   });

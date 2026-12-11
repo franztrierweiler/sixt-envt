@@ -15,7 +15,6 @@
       if (t > 3) SX.drawTerminal(g, 8, 118, t - 3);
       P.render(g, [P.transform(M.dna(t * 1.5), { s: 0.55, t: [2.15, 0.1, -6] }), P.transform(M.molecule(t), { s: 0.6, t: [2.15, -0.75, -6] })],
         CAM, { light: [0.4, 0.8, 0.6], ambient: 0.6 });
-      SX.caption(g, SX.copy.speNuit, t, { delay: 0.2, y: 4 });
       SX.fade(g, t, this.duration);
     },
   });
