@@ -613,3 +613,16 @@ test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et
     assert.ok(elle && elle[0] > 30 && elle[0] < 290 && elle[1] > 20 && elle[1] < 170, `Sixtine à ${t} s : ${elle}`);
   }
 });
+
+test('Toulouse : la Garonne occupe le cadre, les Airbus traversent le ciel lentement, en 3D', () => {
+  for (const t of [0.5, 3.5, 6.5]) {
+    const cam = SX.toulouseCamera(t), x0 = t * 3.2;
+    const pres = SX.P3.project([x0 - 1, -1, -1.5], cam), loin = SX.P3.project([x0 - 1, -1, -40], cam);
+    assert.ok(pres && loin && pres[1] - loin[1] >= 45, `Garonne : ${pres} ${loin}`);
+  }
+  for (const i of [0, 1]) {
+    let vu = 0;
+    for (let t = 0; t < 7; t += 0.1) { const q = SX.P3.project(SX.toulouseAvion(t, i), SX.toulouseCamera(t)); if (q && q[0] > 10 && q[0] < 310 && q[1] > 8 && q[1] < 95) vu += 0.1; }
+    assert.ok(vu >= 3, `avion ${i} visible ${vu.toFixed(1)} s`);
+  }
+});

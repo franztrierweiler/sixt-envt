@@ -352,7 +352,6 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
-  // Vache pie noire (avance vers +z) ; turn : rotation de la tête (outrée, elle se tourne vers la caméra).
   // Arbre d'alignement : tronc, trois charpentières, houppier en six touffes de trois verts (o.s : échelle, o.seed).
   function arbre(o = {}) {
     const s = o.s || 1, r = (k) => SX.hash((o.seed || 0) * 7.3 + k * 1.9), BARK = '#6b4f3a', G = ['#4a7a3a', '#5d8a4a', '#729e58'];
