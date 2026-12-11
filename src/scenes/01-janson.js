@@ -3,7 +3,7 @@
   SX.defineScene({
     id: 'janson', order: 1, duration: 18,
     draw(g, t, api) {
-      SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true });
+      SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true, fin: this.duration });
       SX.fade(g, t, this.duration);
     },
   });

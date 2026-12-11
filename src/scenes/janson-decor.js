@@ -261,6 +261,25 @@
     return { x: p[0], y: p[1], z: p[2], ry };
   };
 
+  // Instant où Sixtine, après son dernier virage, se trouve face à la porte, dans l'axe de l'entrée.
+  SX.jansonDevantPorte = (rer) => {
+    const r = ROUTES[rer ? 'rer' : 'rue'];
+    let p = r.from.slice(), t = 0;
+    for (const leg of r.legs) {
+      if (leg.ry !== undefined) { t += TURN; if (leg.ry === Math.PI) return t; continue; }
+      t += Math.hypot(leg.to[0] - p[0], leg.to[1] - p[1], leg.to[2] - p[2]) / (leg.v || WALK); p = leg.to.slice();
+    }
+    return t;
+  };
+  // Mots de la prépa visibles à l'instant t ([{ i, u }], u de 0 à 1) : ils surgissent un à un dès que Sixtine est
+  // devant la porte, et tous ont disparu avant la fin du plan (fin).
+  SX.jansonMots = (rer, t, n, fin) => {
+    const t0 = SX.jansonDevantPorte(rer), win = fin - 0.15 - t0, life = Math.min(2.2, win * 0.55);
+    const step = n > 1 ? Math.min(0.6, (win - life) / (n - 1)) : 0, out = [];
+    for (let i = 0; i < n; i++) { const u = (t - t0 - i * step) / life; if (u >= 0 && u < 1) out.push({ i, u }); }
+    return out;
+  };
+
   // Retire les faces entièrement sous le sol (personnage qui sort de la bouche de métro).
   const aboveGround = (m) => ({ verts: m.verts, faces: m.faces.filter((f) => f.i.some((i) => m.verts[i][1] > -0.02)) });
 
@@ -346,12 +365,11 @@
     }
     if (o.overlay) o.overlay(g, t, cam, s);
     // les mots de la prépa surgissent au-dessus de sa tête
-    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots, w0 = o.rer ? 8.6 : o.wordsAt || 1.0;
-    if (head) words.forEach((m, i) => {
-      const t0 = w0 + i * 0.6;
-      if (t < t0 || t > t0 + 2.2) return;
+    const head = P.project([s.x, s.y + 1.95, s.z], cam), words = o.words || SX.copy.prepaMots;
+    if (head) SX.jansonMots(o.rer, t, words.length, o.fin).forEach(({ i, u }) => { // seulement devant la porte
+      const m = words[i];
       if (!api.still && !api.fired.has('mot' + (o.year || '') + i)) { api.fired.add('mot' + (o.year || '') + i); api.audio.sfx('coin'); }
-      const u = (t - t0) / 2.2, a = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
+      const a = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
       g.save(); g.globalAlpha = a;
       SX.text(g, m, head[0] + (i % 2 ? 26 : -26), head[1] - 10 - u * 26, { align: 'center', color: ['#7fd6ff', '#ffd34e', '#ff9f7a', '#9ff59a'][i % 4], shadow: '#1a1423' });
       g.restore();

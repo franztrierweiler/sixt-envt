@@ -79,7 +79,7 @@
   SX.rentree = function (g, t, api, year) {
     const b = year === 2025;
     SX.janson(g, t, api, {
-      year, conf: b ? 1 : 0.55, beast: b, words: b ? SX.copy.formulesRafale : undefined, grave: SX.rentreeGravite(t), wordsAt: SX.RENTREE_GRAVE,
+      year, conf: b ? 1 : 0.55, beast: b, words: b ? SX.copy.formulesRafale : undefined, grave: SX.rentreeGravite(t), fin: 7,
       meshes: (tt) => catMeshes(year, tt),
       overlay: (g2, tt, cam, s) => {
         signs(g2, year, tt, cam);

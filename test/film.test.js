@@ -579,3 +579,15 @@ test('rentrées : gravité du moment devant la porte (orage, éclair et tonnerre
     assert.ok(sfx.includes(id === 'rentree24' ? 'roulement' : 'riff'), `${id} : ${sfx}`);
   }
 });
+
+test('les mots de la prépa n\'apparaissent que lorsque Sixtine est devant la porte de Janson, et tous avant la fin du plan', () => {
+  for (const [rer, fin, n] of [[true, 18, 4], [false, 7, 4], [false, 7, 8]]) {
+    const t0 = SX.jansonDevantPorte(rer), p = SX.jansonPose(t0, rer);
+    assert.ok(Math.abs(p.x) < 0.05 && p.z > 3, 'face à la porte, dans l\'axe');
+    assert.deepStrictEqual(SX.jansonMots(rer, t0 - 0.05, n, fin), []);
+    const vus = new Set();
+    for (let t = t0; t < fin; t += 0.02) for (const m of SX.jansonMots(rer, t, n, fin)) vus.add(m.i);
+    assert.strictEqual(vus.size, n);
+    assert.deepStrictEqual(SX.jansonMots(rer, fin - 0.01, n, fin), []);
+  }
+});
