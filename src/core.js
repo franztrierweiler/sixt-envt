@@ -5,6 +5,10 @@ globalThis.SX = globalThis.SX || {};
   CAM.H = 180;
 
   CAM.clampDt = (dt) => Math.min(dt, 0.1);
+  // Bouton REJOUER de l'écran de fin, en bas à droite (hors du texte de fin).
+  CAM.REPLAY_BTN = { x: 232, y: 158, w: 80, h: 18 };
+  // Le son n'est débloqué que lorsque le contexte audio tourne vraiment (sinon, on réessaie au geste suivant).
+  CAM.audioRunning = (a) => !!(a.ctx && a.ctx.state === 'running');
 
   // Mise à l'échelle : scène 16:9 entière dans la fenêtre (bandes noires), canevas à la densité de l'écran, plafonné à 1920×1080.
   CAM.fit = (vw, vh, dpr = 1) => {

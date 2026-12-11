@@ -329,3 +329,26 @@ test('plan ENVT (9 s) et logo pixel (lignes de même longueur, au plus 48 × 24)
   assert.ok(L.every((r) => r.length === L[0].length));
   assert.ok(L.join('').split('').every((c) => c === '.' || c in SX.LOGO_ENVT.pal));
 });
+
+test('écran de fin figé : pas de flot de cœurs ni de confettis répétés à la même image', () => {
+  let bursts = 0;
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() { bursts++; } }, fired: new Set(), still: false, assets: {} };
+  const fin = SX.scenes.find((s) => s.id === 'fin'), envt = SX.scenes.find((s) => s.id === 'envt');
+  for (let i = 0; i < 30; i++) fin.draw(ctx, 4, api);
+  assert.strictEqual(bursts, 0, 'à la fin du film (local = durée), plus de cœurs');
+  for (let i = 0; i < 30; i++) fin.draw(ctx, 2, api);
+  assert.ok(bursts <= 1, `cœurs à la même image : ${bursts}`);
+  bursts = 0;
+  for (let i = 0; i < 30; i++) envt.draw(ctx, 7, api);
+  assert.ok(bursts <= 1, `confettis à la même image : ${bursts}`);
+});
+
+test('bouton REJOUER hors du texte de fin ; son débloqué seulement quand le contexte tourne', () => {
+  const b = SX.REPLAY_BTN;
+  assert.ok(b.y >= 136 && b.x >= 225, 'sous « Bravo Sixtine ! » et à droite de « Future docteure vétérinaire »');
+  assert.strictEqual(SX.audioRunning({ ctx: null }), false);
+  assert.strictEqual(SX.audioRunning({ ctx: { state: 'suspended' } }), false);
+  assert.strictEqual(SX.audioRunning({ ctx: { state: 'running' } }), true);
+  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  assert.match(main, /document\.addEventListener\('pointerdown'/, 'tout toucher sur la page débloque le son');
+});

@@ -22,7 +22,7 @@
   let vignette = null;
   window.addEventListener('resize', fit);
 
-  const BTN = { x: W / 2 - 40, y: 118, w: 80, h: 18 };
+  const BTN = SX.REPLAY_BTN;
   function drawButton(label, t) {
     const pulse = Math.floor(t * 2) % 2;
     g.fillStyle = '#000000aa'; g.fillRect(BTN.x - 2, BTN.y - 2, BTN.w + 4, BTN.h + 4);
@@ -40,11 +40,12 @@
   }
 
   let sound = false, track = null;
-  function enableSound() { // premier geste : le son démarre sur la piste du plan en cours
+  function enableSound() { // geste : (re)tente de débloquer le son ; il ne compte qu'une fois le contexte en marche
     if (sound) return;
-    sound = true; audio.unlock(); track = null;
+    audio.unlock(); track = null;
   }
   function music() { // change de piste quand le plan en change
+    if (!sound && SX.audioRunning(audio)) sound = true;
     if (!sound || st.mode !== 'play') return;
     const m = tl.at(Math.min(st.t, tl.total)), id = SX.musicFor ? SX.musicFor(m.scene.id) : 'ouverture';
     if (id !== track) { track = id; if (id) audio.play(id); else audio.stop(); }
@@ -81,11 +82,11 @@
     return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
   }
   function tap(x, y) {
-    if (!sound) { enableSound(); music(); return; } // premier geste : le son
+    if (!sound) { enableSound(); music(); if (!(st.mode === 'end' && inBtn(x, y))) return; } // premier geste : le son
     if (st.mode === 'end' && inBtn(x, y)) { audio.stop(); start(); return; }
     particles.burst(x, y, 10, { colors: ['#ffd34e', '#ff9fb8', '#7fd6ff'] }); audio.sfx('meow');
   }
-  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = toLogical(e); tap(x, y); });
+  document.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = toLogical(e); tap(x, y); }); // toute la page, bandes noires comprises
   document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { audio.resume(); last = performance.now(); } });

@@ -78,7 +78,8 @@
         const l = t - 6.4;
         famille(g, l);
         cue(api, 'famille', t, 6.45, 'win');
-        if (!api.still && Math.floor(l * 8) !== Math.floor((l - 1 / 30) * 8)) api.particles.burst(40 + SX.hash(Math.floor(l * 8)) * 240, 10, 6, { colors: ['#ff6b6b', '#ffd34e', '#4ade80', '#7fd6ff'], speed: 30, gravity: 40, life: 1.4 });
+        const kc = 'confetti' + Math.floor(l * 8);
+        if (!api.still && !api.fired.has(kc)) api.fired.add(kc), api.particles.burst(40 + SX.hash(Math.floor(l * 8)) * 240, 10, 6, { colors: ['#ff6b6b', '#ffd34e', '#4ade80', '#7fd6ff'], speed: 30, gravity: 40, life: 1.4 });
         SX.caption(g, SX.copy.famille, l, { delay: 0.1 });
       }
       SX.fade(g, t, this.duration);

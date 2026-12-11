@@ -26,7 +26,8 @@
       if (t > 1.1) SX.text(g, SX.copy.docteure.slice(0, Math.floor((t - 1.1) * 30)), SX.W / 2 - SX.measure(g, SX.copy.docteure) / 2, 140, { color: '#ffffff' });
       if (t > 1.9) SX.text(g, SX.copy.signature, SX.W / 2, 158, { align: 'center', color: '#ff9fb8' });
       cue(api, 'bravo', t, 0.6, 'win');
-      if (!api.still && t > 0.6 && Math.floor(t * 5) !== Math.floor((t - 1 / 30) * 5)) api.particles.burst(SX.W / 2 + (SX.hash(Math.floor(t * 5)) - 0.5) * 200, 170, 1, { colors: ['#ff6b8b'], speed: 8, gravity: -25, life: 2.5, size: 2 });
+      const kc = 'coeur' + Math.floor(t * 5); // un cœur par cinquième de seconde, une seule fois, et plus rien une fois le film fini
+      if (!api.still && t > 0.6 && t < this.duration && !api.fired.has(kc)) api.fired.add(kc), api.particles.burst(SX.W / 2 + (SX.hash(Math.floor(t * 5)) - 0.5) * 200, 170, 1, { colors: ['#ff6b8b'], speed: 8, gravity: -25, life: 2.5, size: 2 });
       if (t < 0.3) SX.fade(g, t, 99);
     },
   });
