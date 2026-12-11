@@ -15,11 +15,17 @@
     P.box([-6, 0, -3.1], [6, 0.02, 4], '#8a6a48'), // parquet
     P.box([-1.4, 0, -1.6], [1.4, 0.75, -1], '#6b4a2a')); // bureau du professeur
 
-  // Dessine la salle (caméra qui s'approche doucement) et renvoie le repère du tableau.
-  SX.tableau = function (g, t) {
-    const k = Math.min(1, t / 4), cam = P.camera([0.2 - 0.2 * k, 1.55, 3.2 - 1.1 * k], [0, 1.65, BZ], 50);
+  // Le professeur, devant le tableau à gauche : il écrit (bras levé), puis se tourne vers la classe.
+  const PROF = [-1.15, 0, -2.55];
+  const profPose = (t) => { const k = Math.max(0, Math.min(1, (t - 0.2) / 0.4)); return { ry: -0.9 + 1.25 * k, geste: 0.9 * (1 - k) + 0.35 * Math.max(0, Math.sin(t * 3)) * k }; };
+  let camCourante = null;
+  SX.tableauCam = () => camCourante;
+  // Dessine la salle (caméra qui s'approche doucement) et le professeur ; renvoie le repère du tableau.
+  SX.tableau = function (g, t, o = {}) {
+    const k = Math.min(1, t / 5), cam = camCourante = P.camera([0.4 - 0.2 * k, 1.55, 3.2 - 1.0 * k], [-0.2, 1.6, BZ], 50);
     g.fillStyle = '#2a2420'; g.fillRect(0, 0, SX.W, SX.H);
-    P.render(g, [room], cam, { light: [-0.3, 0.8, 0.6], ambient: 0.55 });
+    const pose = profPose(t);
+    P.render(g, [room, ...(o.prof === false ? [] : [P.transform(SX.M.prof(pose.geste), { ry: pose.ry, t: PROF })])], cam, { light: [-0.3, 0.8, 0.6], ambient: 0.55 });
     const q = (x, y) => P.project([x, y, BZ + 0.001], cam);
     const tl = q(-BW / 2, BY + BH), tr = q(BW / 2, BY + BH), bl = q(-BW / 2, BY), br = q(BW / 2, BY);
     for (let i = 0; i < 50; i++) { // poussière de craie
@@ -36,7 +42,25 @@
   // Texte à la craie à (u, v) du tableau, taille s dans le repère du tableau.
   SX.craie = (g, at, str, u, v, s, color = CHALK, alpha = 1) => {
     const [x, y, k] = at(u, v);
-    g.save(); g.globalAlpha = alpha; SX.text(g, str, x, y, { scale: s * k, font: 'math', color }); g.restore();
+    g.save(); g.globalAlpha = (g.globalAlpha ?? 1) * alpha; SX.text(g, str, x, y, { scale: s * k, font: 'math', color }); g.restore();
+  };
+  // L'intégrale ne s'écrit plus au tableau : elle flotte devant le professeur, en léger transparent, et dérive
+  // doucement. Même repère que le tableau (u de 0 à 320, v de -10 à 80), pour réutiliser craie et signeIntegrale.
+  SX.INTEGRALE_ALPHA = 0.55;
+  SX.integraleFlot = (t) => (u, v) => {
+    const x0 = 150 + 12 * Math.sin(t * 0.9), y0 = 92 + 6 * Math.sin(t * 1.3 + 1), k = 1.1 + 0.06 * Math.sin(t * 0.7);
+    return [x0 + (u - 160) * k + 1.2 * Math.sin(t * 2 + v * 0.05), y0 + (v - 30) * k, k];
+  };
+  // Bulle du professeur, pointée sur sa bouche.
+  SX.profDit = (g, s, n) => {
+    const q = P.project([PROF[0], 1.6, PROF[2] + 0.1], camCourante);
+    if (q) SX.bulle(g, s, q[0] + 40, q[1] - 30, q[0] + 4, q[1] - 6, n);
+  };
+  // Le cours du professeur, au tableau (à la craie) : quelques lignes et un graphe, pour le décor.
+  SX.coursAuTableau = (g, at) => {
+    SX.craie(g, at, 'f(x) = x', 150, 8, 1.2); SX.craie(g, at, 'F(x) = x²/2', 150, 30, 1.2);
+    const [ax, ay, k] = at(230, 90), [bx] = at(300, 90), [, cy] = at(230, 20);
+    g.strokeStyle = 'rgba(232,239,230,0.8)'; g.lineWidth = 0.8 * k * 1.6; g.beginPath(); g.moveTo(ax, cy); g.lineTo(ax, ay); g.lineTo(bx, ay); g.moveTo(ax, ay); g.lineTo(bx - 4, cy + 8); g.stroke();
   };
 
   // Signe d'intégrale tracé à la craie (p de 0 à 1), dans le repère du tableau.

@@ -7,6 +7,8 @@ SX.copy = {
   son: '🔊 Touchez pour le son',
   matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2',
   rejouer: 'REJOUER',
+  bienvenue32: 'Bienvenue en 3/2 !',
+  bienvenue52: 'Bienvenue en 5/2 !',
   integrale: [
     "Les 3/2 intègrent l'X entre la 1re et la 2e année",
     'Les 5/2, entre la 2e et la 3e année...',

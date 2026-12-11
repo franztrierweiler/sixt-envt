@@ -446,5 +446,29 @@ globalThis.SX = globalThis.SX || {};
     return { kind, mesh: P.merge(...parts), H, floors, bays, lit };
   }
 
-  SX.M = { arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  // Professeur de maths (personnage inventé) : costume sombre trois-pièces, chemise blanche, grande lavallière
+  // bordeaux, broche dorée au revers, cheveux mi-longs ondulés. Face à +z ; geste ∈ [0, 1] lève le bras droit (la craie).
+  function prof(geste = 0) {
+    const SUIT = '#26304a', SKIN_P = '#e8c4a0', HAIR_P = '#6b5a4a', parts = [];
+    for (const s of [-1, 1]) parts.push(ecyl(s * 0.09, 0, 0.07, 0.065, 0.06, 0.9, SUIT, 1, 1, 6), P.box([s * 0.09 - 0.06, 0, -0.05], [s * 0.09 + 0.06, 0.06, 0.13], '#1a1418')); // jambes, chaussures
+    parts.push(ecyl(0, 0, 0.17, 0.2, 0.88, 1.42, SUIT, 1, 0.7, 8)); // veste
+    parts.push(P.prism([[-0.07, 1.42], [0.07, 1.42], [0, 1.12]], 0.135, 0.15, '#f4f2ec')); // plastron de chemise
+    parts.push(P.transform(P.prism([[0, 0], [0.11, 0.06], [0.11, -0.06]], -0.025, 0.025, '#8a1f3a'), { ry: Math.PI / 2, t: [0, 1.38, 0.16] })); // lavallière : deux ailes et un nœud
+    parts.push(P.transform(P.prism([[0, 0], [0.11, 0.06], [0.11, -0.06]], -0.025, 0.025, '#8a1f3a'), { ry: -Math.PI / 2, t: [0, 1.38, 0.16] }));
+    parts.push(ell([0, 1.38, 0.175], 0.03, 0.03, 0.02, '#6e1830', 6), P.box([-0.02, 1.22, 0.16], [0.02, 1.36, 0.17], '#8a1f3a'));
+    parts.push(ell([0.1, 1.3, 0.165], 0.03, 0.03, 0.012, '#ffd34e', 6)); // broche dorée au revers
+    for (const s of [-1, 1]) {
+      const raised = s > 0 ? geste : 0;
+      const arm = P.merge(ecyl(0, 0, 0.05, 0.055, -0.5, 0, SUIT, 1, 1, 6), ell([0, -0.55, 0], 0.04, 0.05, 0.04, SKIN_P, 6));
+      parts.push(P.transform(arm, { rx: -raised * 2.2, rz: s * (0.12 + raised * 0.3), t: [s * 0.22, 1.4, 0] }));
+    }
+    parts.push(ecyl(0, 0, 0.045, 0.045, 1.42, 1.5, SKIN_P, 1, 1, 6)); // cou
+    parts.push(ell([0, 1.6, 0.01], 0.09, 0.11, 0.1, SKIN_P, 8)); // tête
+    parts.push(ell([0, 1.66, -0.02], 0.12, 0.09, 0.11, HAIR_P, 8)); // cheveux mi-longs, ondulés, jusqu'aux mâchoires
+    for (const s of [-1, 1]) parts.push(ell([s * 0.1, 1.55, -0.02], 0.045, 0.1, 0.08, HAIR_P, 6));
+    parts.push(ell([0, 1.56, -0.08], 0.1, 0.11, 0.05, HAIR_P, 6));
+    return P.merge(...parts);
+  }
+
+  SX.M = { prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);

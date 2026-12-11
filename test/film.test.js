@@ -295,15 +295,26 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (16 s) ; le 5 est au tableau à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 16]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 16]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   sc('integrale52').draw(g, 3.5, api);
   assert.ok(texts.includes('5'), texts.join('|'));
+  texts.length = 0; sc('integrale32').draw(g, 1.2, api);
+  assert.ok(texts.join('').includes('Bienvenue en 3/2'), texts.join('|'));
+  texts.length = 0; sc('integrale52').draw(g, 1.2, api);
+  assert.ok(texts.join('').includes('Bienvenue en 5/2'), texts.join('|'));
+  // l'intégrale n'est plus écrite au tableau : elle flotte devant le prof, et bouge
+  const a = SX.integraleFlot(1)(160, 30), b = SX.integraleFlot(3)(160, 30);
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2, 'elle bouge');
+  // le professeur : personnage inventé, costume sombre, lavallière, broche dorée
+  const prof = SX.M.prof(0), cols = new Set(prof.faces.map((f) => f.c));
+  assert.ok(cols.has('#8a1f3a') && cols.has('#ffd34e') && cols.has('#26304a'), [...cols].join());
+  assert.ok(prof.faces.length < 450, `${prof.faces.length} faces`);
 });
 
 test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive le cassoulet ! » à 8 s', () => {
