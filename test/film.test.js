@@ -26,14 +26,14 @@ test('ordre des plans', () => {
 
 test('le film dure entre 174 et 184 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 178 && total <= 192, `durée : ${total} s`); // 3 min 4 s environ
+  assert.ok(total >= 185 && total <= 200, `durée : ${total} s`); // 3 min 12 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
   const all = [];
   const walk = (v) => { if (typeof v === 'string') all.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(SX.copy);
-  const bulles = new Set([SX.copy.planB]); // répliques longues, réparties sur plusieurs lignes dans leur bulle
+  const bulles = new Set([SX.copy.planB, SX.copy.amisReves]); // répliques longues, réparties sur plusieurs lignes dans leur bulle
   for (const s of all) {
     if (bulles.has(s)) for (const l of SX.bulleLignes(s, 120)) assert.ok(SX.textWidth(l) <= SX.W, `ligne trop longue : ${l}`);
     else assert.ok(SX.textWidth(s) <= SX.W, `trop long : ${s}`);
@@ -327,9 +327,9 @@ test('Blagnac (6 s), puis la Garonne à vélo (7 s)', () => {
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
-test('plan ENVT (19 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+test('plan ENVT (24,4 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
   const sc = SX.scenes.find((s) => s.id === 'envt');
-  assert.deepStrictEqual([sc.duration, sc.order], [19, 11]);
+  assert.deepStrictEqual([sc.duration, sc.order], [24.4, 11]);
   const L = SX.LOGO_ENVT.map;
   assert.ok(L.length <= 24 && L[0].length <= 48);
   assert.ok(L.every((r) => r.length === L[0].length));
@@ -669,13 +669,13 @@ test('ENVT : sur la photo de famille arrivent vache, moutons, chiens, serpents e
   for (const k of ['vache', 'mouton', 'chien', 'serpent', 'hibou', 'nash', 'bridget', 'bebe']) assert.ok(kinds.has(k), k);
   const debut = SX.envtAnimaux(0), fin = SX.envtAnimaux(3);
   debut.forEach((a, i) => { assert.ok(Math.abs(a.p[0]) > 3 || a.p[1] > 2, `${a.k} hors de la photo au début`); assert.ok(Math.abs(fin[i].p[0] - a.x) < 1e-6, `${a.k} en place`); });
-  assert.ok(SX.ENVT_BRAVO > 12.5 + 2 && SX.ENVT_BRAVO < 19 - 3);
+  assert.ok(SX.ENVT_BRAVO > 12 + 2 && SX.ENVT_BRAVO < SX.scenes.find((x) => x.id === 'envt').duration - 3);
   assert.strictEqual(SX.copy.signature, 'Papa ♥');
   for (const k of ['sheep', 'snake', 'owl']) assert.ok(SX.M[k]().faces.length <= 200, k);
 });
 
 test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
-  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 19);
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 24.4);
   assert.deepStrictEqual([1, 3, 6, 11, 14].map(SX.envtPhase), ['logo', 'drone', 'accueil', 'amphi', 'famille']);
   const ang = (t) => { const p = SX.envtDroneCamera(t).pos; return Math.atan2(p[2], p[0]); };
   assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
@@ -737,7 +737,7 @@ test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue
     const g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
     const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
     const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'src', 'scenes');
-    const parlantes = new Set(['agro', 'veto', 'carte', 'integrale32', 'integrale52']);
+    const parlantes = new Set(['agro', 'veto', 'carte', 'integrale32', 'integrale52', 'envt']);
     const dits = new Set();
     for (const sc of SX.scenes.filter((x) => parlantes.has(x.id))) {
       const fenetres = {}; let avant = new Set();
@@ -748,7 +748,7 @@ test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue
       }
       for (const [s, fs2] of Object.entries(fenetres)) for (const [a, b] of fs2) assert.ok(b - a >= SX.lecture(s) - 0.06, `${sc.id} : « ${s} » ${(b - a).toFixed(2)} s < ${SX.lecture(s).toFixed(2)} s`);
     }
-    for (const k of ['bienvenue32', 'planB', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
+    for (const k of ['amisReves', 'amisOui', 'amisTravail', 'bienvenue32', 'planB', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
   } finally { SX.bulle = vraie; }
 });
 

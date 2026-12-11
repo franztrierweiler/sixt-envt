@@ -339,6 +339,11 @@ globalThis.SX = globalThis.SX || {};
         case 'bell': this._tone('triangle', 2093, 2093, t, 0.35, 0.18); this._tone('triangle', 2637, 2637, t + 0.12, 0.35, 0.15); break;
         case 'pin': this._tone('triangle', 1568, 1568, t, 0.12, 0.25); this._arp(['G5', 'C6', 'E6'], t + 0.1, 0.06, 'triangle', 0.2); break;
         case 'clic': this._tone('square', 1200, 1200, t, 0.03, 0.12); break;
+        case 'bravos': { // applaudissements (claquements de bruit filtré, denses puis clairsemés) et « ouais ! » de la foule
+          for (let i = 0; i < 70; i++) { const d = 2.2 * Math.pow(SX.hash(i * 1.7 + 0.3), 1.6), v = 0.05 + 0.1 * (1 - d / 2.2); this._noise(t + d, 0.04, v, 2200 + 2600 * SX.hash(i * 3.1)); }
+          for (let i = 0; i < 5; i++) { const f = 260 + 90 * i + 40 * SX.hash(i * 5.3), d = 0.05 * i; this._tone('sawtooth', f, f * 1.5, t + d, 0.28, 0.025); this._tone('triangle', f * 1.5, f * 1.15, t + d + 0.28, 0.45, 0.03); }
+          break;
+        }
       }
     }
     play(id) {
