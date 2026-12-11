@@ -99,7 +99,8 @@ globalThis.SX = globalThis.SX || {};
     const extra = [];
     if (o.band) extra.push(P.box([-0.074, 0.262, -0.025], [0.074, 0.284, 0.108], '#f6f6f2')); // bandeau de karaté
     if (o.pose === 'paws') for (const sd of [-1, 1]) extra.push(P.transform(ecyl(sd * 0.05, 0.05, 0.022, 0.018, 0.12, 0.33, p.c, 1, 1, 6), { rz: -sd * 0.25, pivot: [sd * 0.05, 0.15, 0.05] }));
-    return P.merge(...extra,
+    const rich = !!SX.catPal[who]; // Bridget et Bébé-chat : détaillées ; chats génériques : plus simples
+    const parts = [...extra,
       ell([0, 0.1, -0.02], 0.085, 0.1, 0.1, p.c, n), // corps
       ell([0, 0.12, 0.05], 0.055, 0.075, 0.04, p.w, 6), // poitrail
       ell([0, 0.24, 0.04], 0.07, 0.062, 0.065, p.c, n), // tête
@@ -107,7 +108,27 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.04, 0.245, 0.095], [-0.018, 0.262, 0.105], p.E), P.box([0.018, 0.245, 0.095], [0.04, 0.262, 0.105], p.E), // yeux
       P.box([-0.008, 0.225, 0.1], [0.008, 0.235, 0.11], p.p), // nez
       P.box([-0.03, 0.29, 0.0], [-0.012, 0.3, 0.06], p.t), P.box([0.012, 0.29, 0.0], [0.03, 0.3, 0.06], p.t), // rayures du front
-      P.transform(P.cyl(0, 0, 0.018, 0.012, 0, 0.18, p.t, 6), { rx: 1.45 + Math.sin(tail) * 0.15, ry: 0.5, t: [0.05, 0.02, -0.1] })); // queue au sol
+    ];
+    if (!rich) parts.push(P.transform(P.cyl(0, 0, 0.018, 0.012, 0, 0.18, p.t, 6), { rx: 1.45 + Math.sin(tail) * 0.15, ry: 0.5, t: [0.05, 0.02, -0.1] })); // queue au sol
+    else {
+      parts.push(tri(-0.066, -0.03, 0.275, -0.057, 0.318, 0.036, 0.04, '#e9a0a0'), tri(0.03, 0.066, 0.275, 0.057, 0.318, 0.036, 0.04, '#e9a0a0')); // intérieur rose des oreilles
+      for (const sd of [-1, 1]) {
+        parts.push(P.box([sd * 0.029 - 0.003, 0.247, 0.104], [sd * 0.029 + 0.003, 0.26, 0.107], '#111111')); // pupille en fente
+        parts.push(P.box([sd * 0.034 - 0.002, 0.257, 0.106], [sd * 0.034 + 0.002, 0.26, 0.108], '#ffffff')); // reflet
+        parts.push(ell([sd * 0.018, 0.222, 0.095], 0.022, 0.017, 0.02, p.w, 5)); // babines blanches
+        for (const k of [0, 1]) parts.push(P.transform(P.box([0, -0.0015, -0.0015], [0.09, 0.0015, 0.0015], '#f4f2ea'), { rz: (k ? -0.15 : 0.12), ry: sd < 0 ? Math.PI : 0, t: [sd * 0.03, 0.222 + k * 0.006, 0.105] })); // moustaches
+        parts.push(ell([sd * 0.068, 0.07, -0.05], 0.04, 0.065, 0.075, p.c, 6)); // cuisse
+        parts.push(ecyl(sd * 0.035, 0.07, 0.017, 0.016, 0.015, 0.12, p.c, 1, 1, 5), ell([sd * 0.035, 0.012, 0.085], 0.02, 0.013, 0.026, p.w, 5)); // patte avant et chausson blanc
+      }
+      parts.push(ell([0, 0.17, 0.065], 0.05, 0.04, 0.025, p.w, 6)); // jabot
+      for (const y of [0.13, 0.17]) parts.push(P.box([-0.087, y, -0.06], [-0.083, y + 0.012, 0.02], p.t), P.box([0.083, y, -0.06], [0.087, y + 0.012, 0.02], p.t)); // rayures des flancs
+      const segs = 6; let q = [0.04, 0.02, -0.1]; // queue en anneaux, qui ondule et se relève au bout
+      for (let k = 0; k < segs; k++) {
+        const a = 0.5 + k * 0.25 + Math.sin(tail + k * 0.7) * 0.25, nq = [q[0] + Math.cos(a) * 0.035, q[1] + (k > 3 ? 0.02 : 0.002), q[2] - Math.sin(a) * 0.03 + 0.01];
+        parts.push(P.sphere(nq, 0.017 - k * 0.0012, k % 2 ? p.t : p.c, 5)); q = nq;
+      }
+    }
+    return P.merge(...parts);
   }
 
   // Nash, berger fauve, museau noir, collier rouge ; o.run : phase de course, o.wag : phase de la queue.
@@ -123,17 +144,31 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.045, 0.655, 0.41], [-0.025, 0.67, 0.42], '#4a2c12'), P.box([0.025, 0.655, 0.41], [0.045, 0.67, 0.42], '#4a2c12'), // yeux
       P.transform(P.cyl(0, 0, 0.025, 0.015, 0, 0.28, C, 6), { rx: -0.6, ry: Math.sin(o.wag || 0) * 0.6, t: [0, 0.5, -0.28] }), // queue
     ];
-    if (o.kungfu) { // Nash en héros de kung-fu : bandeau blanc noué (deux rubans) et ceinture noire
-      parts.push(ecyl(0, 0.33, 0.086, 0.086, 0.665, 0.695, '#f6f6f2', 1, 1, 8));
-      for (const s of [-1, 1]) parts.push(P.transform(P.box([-0.012, -0.004, -0.14], [0.012, 0.004, 0], '#f6f6f2'), { rx: 0.4 + 0.15 * Math.sin((o.wag || 0) * 2 + s), ry: s * 0.25, t: [s * 0.02, 0.68, 0.25] }));
-      parts.push(P.transform(ecyl(0, 0, 0.128, 0.128, -0.035, 0.035, '#141414', 1, 1.05, 8), { rx: Math.PI / 2, t: [0, 0.45, 0.02] }));
-      parts.push(P.box([-0.02, 0.28, 0.0], [0.02, 0.34, 0.03], '#141414'));
+    const debout = !!o.debout, tete = parts.splice(2, 7).concat(parts.splice(-1)); // tête, museau, oreilles, collier, yeux ; et la queue
+    const queue = tete.pop();
+    if (o.kungfu) { // Nash en héros de kung-fu : bandeau blanc noué (deux rubans), veste croisée blanche et ceinture noire
+      const W = '#f6f6f2';
+      tete.push(ecyl(0, 0.33, 0.086, 0.086, 0.665, 0.695, W, 1, 1, 8));
+      for (const s of [-1, 1]) tete.push(P.transform(P.box([-0.012, -0.004, -0.14], [0.012, 0.004, 0], W), { rx: 0.4 + 0.15 * Math.sin((o.wag || 0) * 2 + s), ry: s * 0.25, t: [s * 0.02, 0.68, 0.25] }));
+      parts.push(ell([0, 0.45, 0.04], 0.135, 0.145, 0.24, W, 8)); // veste (kimono)
+      for (const sd of [-1, 1]) parts.push(P.transform(P.box([-0.008, -0.004, -0.12], [0.008, 0.004, 0.12], '#d9d6cc'), { rx: 0.5, rz: sd * 0.6, t: [sd * 0.05, 0.56, 0.2] })); // revers croisés
+      const zb = debout ? -0.12 : 0.02;
+      parts.push(P.transform(ecyl(0, 0, 0.142, 0.142, -0.035, 0.035, '#141414', 1, 1.05, 8), { rx: Math.PI / 2, t: [0, 0.45, zb] })); // ceinture noire
+      parts.push(P.box([-0.02, 0.28, zb - 0.02], [0.02, 0.34, zb + 0.01], '#141414'), P.box([0.02, 0.27, zb - 0.02], [0.05, 0.32, zb + 0.01], '#141414')); // nœud et pans
     }
+    const avant = [], arriere = [];
     [[-0.07, 0.2, 0], [0.07, 0.2, Math.PI], [-0.07, -0.2, Math.PI], [0.07, -0.2, 0]].forEach(([x, z, ph]) => {
-      const leg = ecyl(x, z, 0.035, 0.03, 0, 0.36, C, 1, 1, 6);
-      parts.push(run === undefined ? leg : P.transform(leg, { rx: Math.sin(run + ph) * 0.5, pivot: [x, 0.36, z] }));
+      const leg = P.merge(ecyl(x, z, 0.035, 0.03, 0, 0.36, C, 1, 1, 6), ...(o.kungfu && debout && z > 0 ? [ecyl(x, z, 0.05, 0.045, 0.2, 0.36, '#f6f6f2', 1, 1, 6)] : [])); // manches du kimono
+      (z > 0 ? avant : arriere).push(run === undefined ? leg : P.transform(leg, { rx: Math.sin(run + ph) * 0.5, pivot: [x, 0.36, z] }));
     });
-    return P.merge(...parts);
+    if (!debout) return P.merge(...parts, ...tete, queue, ...avant, ...arriere);
+    // Debout sur les pattes arrière : le corps pivote à la hanche jusqu'à la verticale, la tête reste droite (elle tourne
+    // en sens inverse autour du cou), les pattes avant se lèvent en garde de kung-fu ; les pattes arrière, plus longues, marchent.
+    const HIP = [0, 0.42, -0.22], A = -1.35;
+    const haut = P.merge(...parts, P.transform(P.merge(...tete), { rx: -A, pivot: [0, 0.6, 0.28] }), P.transform(queue, { rx: 1.2, pivot: [0, 0.5, -0.28] }),
+      ...avant.map((m) => P.transform(m, { rx: 1.1 + 0.25 * Math.sin((o.wag || 0) * 1.5), pivot: [0, 0.38, 0.2] })));
+    const pas = o.walk || 0, jambes = arriere.map((m, i) => P.transform(P.transform(m, { s: 1, t: [0, 0, 0.22] }), { rx: Math.sin(pas + i * Math.PI) * 0.45, pivot: [0, 0.4, 0] }));
+    return P.merge(P.transform(haut, { rx: A, pivot: HIP, t: [0, 0, 0.22] }), ...jambes, P.box([-0.1, 0, -0.01], [-0.04, 0.025, 0.08], '#1e1a18'), P.box([0.04, 0, -0.01], [0.1, 0.025, 0.08], '#1e1a18')); // pieds
   }
 
   // Silhouette générique, sans visage : peau, cheveux et vêtements tirés de la graine.

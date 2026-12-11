@@ -31,11 +31,11 @@ test('Sixtine en marche, assise, à vélo, tenant le t-shirt : modèles valides'
   }
 });
 
-test('les chattes assises mesurent 0,25 à 0,35 m, en 150 faces au plus, à leurs couleurs', () => {
+test('les chattes assises mesurent 0,25 à 0,35 m, en 450 faces au plus (détaillées), à leurs couleurs', () => {
   for (const who of ['bridget', 'bebe']) {
     const m = M.cat(who, { sit: true });
     assert.ok(height(m) >= 0.25 && height(m) <= 0.35, `${who} : ${height(m)}`);
-    assert.ok(m.faces.length <= 150, `${who} : ${m.faces.length} faces`);
+    assert.ok(m.faces.length <= 450, `${who} : ${m.faces.length} faces`);
     assert.ok(colors(m).includes(SX.catPal[who].c));
   }
 });
@@ -106,4 +106,14 @@ test('marche de Sixtine : le genou se plie quand la jambe revient vers l\'avant'
   const straight = M.sixtine({}), bent = minY(Math.PI); // cos(π) = −1 : la jambe droite oscille vers l'avant
   const shoe = (m) => m.faces.filter((f) => f.c === '#ffffff').flatMap((f) => f.i.map((k) => m.verts[k][1]));
   assert.ok(Math.max(...shoe(bent)) > Math.max(...shoe(straight)) + 0.08, 'un pied se lève, genou plié');
+});
+
+test('Nash debout en kung-fu : plus haut qu\'à quatre pattes, kimono blanc, ceinture noire ; chattes détaillées (moustaches, queue en anneaux)', () => {
+  const h = (m) => Math.max(...m.verts.map((v) => v[1]));
+  const d = M.nash({ kungfu: true, debout: true, walk: 1 }), q = M.nash({ kungfu: true });
+  assert.ok(h(d) > h(q) * 1.3, `${h(d)} contre ${h(q)}`);
+  const cols = new Set(d.faces.map((f) => f.c));
+  for (const c of ['#f6f6f2', '#141414']) assert.ok(cols.has(c), c);
+  assert.ok(M.cat('bridget').faces.length > M.cat(3).faces.length * 2);
+  assert.ok(new Set(M.cat('bebe').faces.map((f) => f.c)).has('#f4f2ea'), 'moustaches');
 });

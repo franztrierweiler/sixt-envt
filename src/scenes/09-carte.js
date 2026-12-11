@@ -1,6 +1,6 @@
 // Plan 9 — Carte de France (13 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
 // (tink, tink…), Toulouse en doré. Bridget et Bébé-chat passent la tête : « Maisons-Alfort serait mieux ! ». Nash
-// surgit en héros de kung-fu (bandeau blanc, ceinture noire) : « Non, vive le cassoulet ! », « Mon nom est Nash ! »,
+// surgit debout sur ses pattes arrière, en héros de kung-fu (bandeau blanc, kimono, ceinture noire), pour mater les chattes : « Non, vive le cassoulet ! », « Mon nom est Nash ! »,
 // et d'un coup de patte éjecte les deux chattes hors de l'écran (sans mal). La caméra plonge vers Toulouse.
 (function (SX) {
   const P = SX.P3, M = SX.M, GOLD = '#ffd34e', GREEN = '#3ecf5a';
@@ -32,7 +32,7 @@
     if (t > 7.6) {
       const k = ease((t - 7.6) / 0.45), hop = Math.sin(Math.min(1, (t - 7.6) / 0.45) * Math.PI) * 0.35; // saut d'entrée
       const lunge = t > COUP - 0.15 ? Math.sin(Math.min(1, (t - COUP + 0.15) / 0.5) * Math.PI) : 0; // fente vers les chattes
-      nash = { x: -1.6 + 1.25 * k + 0.3 * lunge, y: -0.42 + hop, tilt: t < 8.05 ? 0.1 : 0.35 * (1 - lunge) - 0.1 * lunge }; // dressé : posture de kung-fu
+      nash = { x: -1.6 + 1.25 * k + 0.3 * lunge, y: -0.42 + hop, tilt: 0.04 - 0.25 * lunge, marche: t < 8.05 || lunge > 0 }; // debout : il avance, se campe, puis se fend
     }
     return { chats, nash };
   };
@@ -72,7 +72,7 @@
       if (t > 5 && t < 7.6) SX.text(g, SX.copy.quatreSurQuatre, SX.W / 2, 12, { align: 'center', scale: 1.6, color: GOLD, shadow: '#000' });
       // les chattes, puis Nash kung-fu
       const A = SX.carteActeurs(t), acteurs = A.chats.map((c) => P.transform(M.cat(c.who, { tail: t * 3 }), { rz: c.rz, t: [c.x, c.y, 0] }));
-      if (A.nash) { const N = A.nash; acteurs.push(P.transform(P.transform(M.nash({ kungfu: true, wag: t * 8 }), { s: 0.6, ry: Math.PI / 2, t: [N.x, N.y, -0.2] }), { rz: N.tilt, pivot: [N.x - 0.12, N.y, -0.2] })); }
+      if (A.nash) { const N = A.nash; acteurs.push(P.transform(P.transform(M.nash({ kungfu: true, debout: true, wag: t * 8, walk: N.marche ? t * 9 : 0 }), { s: 0.6, ry: Math.PI / 2, t: [N.x, N.y, -0.2] }), { rz: N.tilt, pivot: [N.x - 0.12, N.y, -0.2] })); }
       if (acteurs.length) P.render(g, acteurs, CATCAM, { light: [0.3, 0.8, 0.7], ambient: 0.65 });
       const ecran = (x, y) => P.project([x, y, 0], CATCAM);
       if (t > 6.3 && t < 7.6) { const q = ecran(0.4, -0.15); SX.bulle(g, SX.copy.maisonsAlfort, q[0] - 20, q[1] - 34, q[0], q[1] - 6, Math.floor((t - 6.3) * 30)); }
