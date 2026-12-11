@@ -193,6 +193,10 @@ globalThis.SX = globalThis.SX || {};
           }
           for (const n of ['E4', 'G4']) { const f = SX.noteFreq(n); this._tone('sawtooth', f, f, t + 0.45, 0.7, 0.08); }
           break;
+        case 'jet': { // grondement de réacteurs qui monte puis s'éloigne (2,5 s)
+          for (let k = 0; k < 10; k++) { const d = k * 0.25, v = 0.08 + 0.3 * Math.sin(Math.PI * k / 9); this._noise(t + d, 0.3, v, 500 + 300 * Math.sin(Math.PI * k / 9)); }
+          this._tone('sawtooth', 90, 55, t, 2.4, 0.08); this._tone('sine', 1800, 1200, t + 0.3, 1.8, 0.03); break;
+        }
         case 'riff': { // riff de guitare saturée (original) : accords de puissance en mi
           const seq = [['E2', 0, 0.18], ['E2', 0.2, 0.1], ['G2', 0.32, 0.18], ['A2', 0.52, 0.3], ['E2', 0.9, 0.1], ['Bb2', 1.02, 0.18], ['A2', 1.22, 0.4]];
           for (const [n, d, l] of seq) { const f = SX.noteFreq(n); for (const m of [1, 1.5, 2]) { this._tone('sawtooth', f * m, f * m, t + d, l, 0.07); this._tone('square', f * m * 1.005, f * m, t + d, l, 0.04); } }

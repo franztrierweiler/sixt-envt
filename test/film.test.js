@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
 test('le film dure entre 100 et 115 s (cible ~108 s)', () => {
@@ -313,4 +313,10 @@ test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive
   assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
   const g8 = spyCtx(); carte.draw(g8, 8, api);
   assert.ok(g8.texts.includes('Vive le cassoulet !'));
+});
+
+test('Bienvenue à Toulouse (7 s)', () => {
+  const sc = SX.scenes.find((s) => s.id === 'toulouse');
+  assert.deepStrictEqual([sc.duration, sc.order], [7, 10]);
+  assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });

@@ -270,5 +270,47 @@ globalThis.SX = globalThis.SX || {};
     return P.transform(P.merge(...parts), { ry: turn, rx: 0.4 });
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule };
+  // Vélo de ville (avance vers +z) : roues à rayons (wheelRot), cadre, guidon, selle, panier à l'avant.
+  function bike(wheelRot = 0) {
+    const R = 0.34, parts = [];
+    const bar = (a, b, w, c) => { // tube de a à b, dans le plan yz
+      const dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dy, dz);
+      return P.transform(P.box([-w, -w, 0], [w, w, L], c), { rx: -Math.atan2(dy, dz), t: a });
+    };
+    for (const z of [-0.52, 0.52]) {
+      parts.push(P.transform(P.cyl(0, 0, R, R, -0.02, 0.02, '#1d1d22', 12), { rz: Math.PI / 2, t: [0, R, z] })); // pneu
+      parts.push(P.transform(P.cyl(0, 0, R - 0.04, R - 0.04, -0.021, 0.021, '#c9ced6', 12), { rz: Math.PI / 2, t: [0, R, z] })); // jante
+      for (let k = 0; k < 3; k++) parts.push(P.transform(P.box([-0.005, -R + 0.05, -0.006], [0.005, R - 0.05, 0.006], '#8a9099'), { rx: wheelRot + k * Math.PI / 3, t: [0, R, z] }));
+    }
+    const F = '#2e7d6b', crank = [0, 0.3, 0], seat = [0, 0.86, -0.18], head = [0, 0.82, 0.38];
+    parts.push(bar(crank, seat, 0.018, F), bar(crank, head, 0.02, F), bar(seat, head, 0.016, F), bar([0, R, -0.52], crank, 0.012, F), bar([0, R, -0.52], seat, 0.012, F));
+    parts.push(bar([0, R, 0.52], head, 0.015, F), bar(head, [0, 1.0, 0.32], 0.015, '#3a3a40'));
+    parts.push(P.box([-0.25, 0.99, 0.3], [0.25, 1.02, 0.34], '#3a3a40'), P.box([-0.07, 0.86, -0.3], [0.07, 0.9, -0.1], '#3a2a20')); // guidon, selle
+    parts.push(P.transform(P.cyl(0, 0, 0.1, 0.1, -0.02, 0.02, '#555', 8), { rz: Math.PI / 2, t: [0.03, 0.3, 0] })); // pédalier
+    const B = '#b08a52'; // panier en osier
+    parts.push(P.box([-0.17, 0.82, 0.46], [0.17, 0.84, 0.74], B), P.box([-0.17, 0.84, 0.72], [0.17, 1.02, 0.74], B), P.box([-0.17, 0.84, 0.46], [-0.15, 1.0, 0.74], B), P.box([0.15, 0.84, 0.46], [0.17, 1.0, 0.74], B));
+    return P.merge(...parts);
+  }
+
+  // Avion de ligne générique, blanc, sans nom ni logo (avance vers +z) : 'a380' (gros porteur à deux ponts,
+  // quatre moteurs) ou 'beluga' (cargo à bosse géante). Longueur ~7,4 unités.
+  function plane(kind) {
+    const W = '#eef2f5', G = '#b9c2cc', parts = [];
+    if (kind === 'beluga') {
+      parts.push(ell([0, 0, 0], 0.36, 0.36, 3.5, W, 8), ell([0, 0.55, 0.5], 0.62, 0.85, 2.9, W, 8), ell([0, -0.05, 3.35], 0.2, 0.16, 0.25, '#20262e', 6));
+    } else {
+      parts.push(ell([0, 0, 0], 0.42, 0.52, 3.7, W, 8), ell([0, 0.08, 3.4], 0.22, 0.12, 0.2, '#20262e', 6));
+    }
+    const wing = [[0, 0.9], [3.6, -0.9], [3.6, -1.4], [0, -0.6]];
+    for (const sd of [-1, 1]) {
+      parts.push(P.transform(P.prism(wing.map(([x, z]) => [x * sd, z]), -0.04, 0.04, W), { rx: Math.PI / 2, t: [0, -0.15, 0] }));
+      for (const x of kind === 'beluga' ? [1.3] : [1.2, 2.4]) parts.push(P.transform(P.cyl(0, 0, 0.17, 0.15, -0.55, 0.4, G, 8), { rx: Math.PI / 2, t: [x * sd, -0.38, 0.4 - x * 0.45] }));
+      parts.push(P.transform(P.prism([[0, -2.9], [1.3 * sd, -3.6], [1.3 * sd, -3.8], [0, -3.5]], -0.03, 0.03, W), { rx: Math.PI / 2, t: [0, 0.15, 0] })); // empennage
+    }
+    const fin = kind === 'beluga' ? 1.75 : 1.25;
+    parts.push(P.transform(P.prism([[-2.6, 0.2], [-3.7, fin], [-3.95, fin], [-3.6, 0.2]], -0.03, 0.03, W), { ry: -Math.PI / 2 })); // dérive, à l'arrière
+    return P.merge(...parts);
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane };
 })(globalThis.SX);

@@ -53,48 +53,7 @@ globalThis.SX = globalThis.SX || {};
   // ---------- 5. Concours de 5/2 : les quatre écoles, puis Toulouse ----------
 
   // ---------- 6. Toulouse à vélo ----------
-  const velo = {
-    id: 'velo', duration: 3,
-    draw(g, t, api) {
-      for (let y = 0; y < 100; y++) { g.fillStyle = y < 50 ? '#f6c59a' : '#fcdcb8'; if (y % 2 === 0 || y > 50) g.fillRect(0, y, W, 1); }
-      g.fillStyle = '#fff2d0'; g.fillRect(250, 18, 14, 14);
-      // toits et façades de brique rose (plan lointain)
-      const off1 = (t * 18) % 64;
-      for (let i = -1; i < 7; i++) {
-        const x = Math.round(i * 64 - off1), hgt = 40 + (((i % 3) + 3) % 3) * 8;
-        g.fillStyle = i % 2 ? '#d07a5e' : '#c56d53'; g.fillRect(x, 100 - hgt, 62, hgt);
-        g.fillStyle = '#a2523d'; g.fillRect(x, 100 - hgt, 62, 3);
-        g.fillStyle = '#f3dcc4'; for (let wx = x + 6; wx < x + 58; wx += 12) for (let wy = 100 - hgt + 8; wy < 92; wy += 12) { g.fillRect(wx, wy, 5, 7); g.fillRect(wx, wy - 1, 5, 1); }
-      }
-      // Garonne et pont de brique à arches
-      g.fillStyle = '#4f86a0'; g.fillRect(0, 108, W, 22);
-      for (let i = 0; i < 18; i++) { g.fillStyle = '#7fb0c6'; g.fillRect(Math.round((SX.hash(i) * W + t * 30) % W), 112 + Math.round(SX.hash(i + 5) * 14), 6, 1); }
-      const off2 = (t * 40) % 48;
-      g.fillStyle = '#c0644a'; g.fillRect(0, 100, W, 8);
-      for (let i = -1; i < 8; i++) { const ax = Math.round(i * 48 - off2); g.fillRect(ax, 108, 10, 14); g.fillStyle = '#8f4734'; g.fillRect(ax + 3, 102, 4, 4); g.fillStyle = '#c0644a'; }
-      // quai et chaussée
-      g.fillStyle = '#e1ad93'; g.fillRect(0, 130, W, 50);
-      g.fillStyle = '#c99580'; g.fillRect(0, 130, W, 3);
-      const off3 = (t * 120) % 24; g.fillStyle = '#f5e6d8'; for (let x = -24; x < W + 24; x += 24) g.fillRect(Math.round(x - off3), 168, 12, 2);
-      // Sixtine pédale, les deux chattes dans le panier
-      const bx = 120, gr = 162, bob = Math.floor(t * 8) % 2;
-      const crank = t * 10, hip = [bx + 8, gr - 20];
-      for (const ph of [0, Math.PI]) {
-        const px = bx + 10 + Math.cos(crank + ph) * 3, py = gr - 7 + Math.sin(crank + ph) * 3;
-        g.strokeStyle = ph ? '#2f4569' : '#47648f'; g.lineWidth = 2; g.beginPath(); g.moveTo(hip[0], hip[1]); g.lineTo((hip[0] + px) / 2 + 3, (hip[1] + py) / 2 - 1); g.lineTo(px, py); g.stroke();
-      }
-      SX.drawBike(g, bx, gr, t);
-      SX.drawSixtine(g, bx + 9, gr - 19 - bob, { upper: true });
-      for (const [i, who] of [[0, 'bridget'], [1, 'bebe']]) {
-        const p = SX.catPal[who], cx = bx + 24 + i * 4;
-        g.fillStyle = p.k; g.fillRect(cx, gr - 27, 1, 1); g.fillRect(cx + 3, gr - 27, 1, 1);
-        g.fillStyle = p.c; g.fillRect(cx, gr - 26, 4, 4); g.fillStyle = p.E; g.fillRect(cx + 1, gr - 25, 1, 1); g.fillRect(cx + 3, gr - 25, 1, 1);
-      }
-      cue(api, 'bell', t, 0.9);
-      SX.caption(g, SX.copy.velo, t, { delay: 0.2, y: 4 });
-      SX.fade(g, t, this.duration);
-    },
-  };
+
 
   // ---------- 7. La vie à l'ENVT : rentrée, TP, Nash, la famille ----------
   function amphi(g, t) {
@@ -171,5 +130,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  [[travail, 5], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
+  [[travail, 5], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);
