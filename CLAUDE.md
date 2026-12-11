@@ -12,7 +12,7 @@ Film d'animation 3D stylisée de 108 s (cadeau d'un père à sa fille) : le parc
 - `pics/` (photos d'origine, avec des tiers) reste hors git. Seuls les PNG pixelisés de `assets/` sont publiés, et seulement de Sixtine et des animaux : les autres personnes sont des personnages génériques non reconnaissables (`SX.M.person`).
 - Aucun logo ni marque, sauf le logo de l'ENVT redessiné en pixels (`SX.LOGO_ENVT`) ; son fichier d'origine n'est jamais publié. Musiques originales.
 - Pas d'étape de build : `index.html` charge les scripts par des balises `<script>` (core → text → copy → audio → formules → sprites → overlay → poly3d → models → scenes/registry → scenes/* → main). Un nouveau fichier doit y être ajouté ; `tools/load.js` lit cette liste pour les tests.
-- Les navigateurs bloquent le son avant un geste : le film attend sur un écran de lancement, et le clic (ou une touche) sur « Lancer le film » démarre l'image et la musique ensemble. Si le son reste bloqué, un bandeau invite à toucher l'écran.
+- Les navigateurs bloquent le son avant un geste : le film attend sur un écran de lancement, et le clic (ou une touche) sur « Démarrer le film » démarre l'image et la musique ensemble. Si le son reste bloqué, un bandeau invite à toucher l'écran.
 
 ## Commandes
 

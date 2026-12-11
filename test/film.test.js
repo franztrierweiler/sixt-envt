@@ -251,10 +251,11 @@ test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tour
   assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
 });
 
-test('écran de lancement : le film et le son partent ensemble au clic sur « Lancer le film »', () => {
+test('écran de lancement : le film et le son partent ensemble au clic sur « Démarrer le film »', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
   assert.strictEqual(SX.autoStart, false);
-  assert.strictEqual(SX.copy.lancer, 'LANCER LE FILM');
+  assert.strictEqual(SX.copy.lancer, 'Démarrer le film');
+  assert.doesNotMatch(src.slice(src.indexOf('function drawLaunch'), src.indexOf('function launch')), /copy\.(titre|sousTitre)/, 'juste le bouton');
   const B = SX.LAUNCH_BTN;
   assert.ok(Math.abs(B.x + B.w / 2 - SX.W / 2) <= 1 && B.y + B.h < SX.H && B.w >= SX.textWidth(SX.copy.lancer) + 24, JSON.stringify(B));
   assert.match(src, /function drawLaunch/);

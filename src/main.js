@@ -1,4 +1,4 @@
-// Boucle principale : écran de lancement (le clic sur « Lancer le film » démarre l'image et le son ensemble, les
+// Boucle principale : écran de lancement (le clic sur « Démarrer le film » démarre l'image et le son ensemble, les
 // navigateurs refusant le son avant un geste), film, écran de fin. Bandeau de secours si le son reste bloqué.
 (function (SX) {
   const W = SX.W, H = SX.H;
@@ -32,11 +32,9 @@
     SX.text(g, label, B.x + 22, B.y + 6, { color: '#1a1423' });
   }
   const inBtn = (x, y) => x >= BTN.x && x <= BTN.x + BTN.w && y >= BTN.y && y <= BTN.y + BTN.h;
-  // Écran de lancement : titre, sous-titre et bouton sur la nuit de la station.
+  // Écran de lancement : juste le bouton « Démarrer le film », sur fond noir.
   function drawLaunch(t) {
     g.fillStyle = '#08080b'; g.fillRect(0, 0, W, H);
-    SX.text(g, SX.copy.titre, W / 2, 48, { align: 'center', scale: 3, color: '#ffe27a', shadow: '#3a2a10' });
-    SX.text(g, SX.copy.sousTitre, W / 2, 84, { align: 'center', color: '#d9dde2' });
     drawButton(SX.copy.lancer, t, LB);
   }
   function launch() { st.mode = 'play'; enableSound(); start(); music(); }
