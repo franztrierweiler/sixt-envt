@@ -341,18 +341,23 @@ globalThis.SX = globalThis.SX || {};
   }
 
   // Avion de ligne générique, blanc, sans nom ni logo (avance vers +z) : 'a380' (gros porteur à deux ponts,
-  // quatre moteurs) ou 'beluga' (cargo à bosse géante). Longueur ~7,4 unités.
+  // quatre moteurs), 'a350' (long-courrier bi-réacteur : fuselage fin, deux gros moteurs, ailettes relevées, masque
+  // noir du poste de pilotage) ou 'beluga' (cargo à bosse géante). Longueur ~7,4 unités.
   function plane(kind) {
     const W = '#eef2f5', G = '#b9c2cc', parts = [];
     if (kind === 'beluga') {
       parts.push(ell([0, 0, 0], 0.36, 0.36, 3.5, W, 8), ell([0, 0.55, 0.5], 0.62, 0.85, 2.9, W, 8), ell([0, -0.05, 3.35], 0.2, 0.16, 0.25, '#20262e', 6));
+    } else if (kind === 'a350') {
+      parts.push(ell([0, 0, 0], 0.4, 0.42, 3.8, W, 8), ell([0, 0.1, 3.45], 0.24, 0.1, 0.22, '#20262e', 6));
+      for (const sd of [-1, 1]) parts.push(P.transform(P.prism([[0, 0], [0.05, 0.5], [0.2, 0.55], [0.3, 0]], -0.02, 0.02, W), { ry: Math.PI / 2, t: [3.6 * sd, -0.15, -1.15] })); // ailettes relevées
     } else {
       parts.push(ell([0, 0, 0], 0.42, 0.52, 3.7, W, 8), ell([0, 0.08, 3.4], 0.22, 0.12, 0.2, '#20262e', 6));
     }
     const wing = [[0, 0.9], [3.6, -0.9], [3.6, -1.4], [0, -0.6]];
     for (const sd of [-1, 1]) {
       parts.push(P.transform(P.prism(wing.map(([x, z]) => [x * sd, z]), -0.04, 0.04, W), { rx: Math.PI / 2, t: [0, -0.15, 0] }));
-      for (const x of kind === 'beluga' ? [1.3] : [1.2, 2.4]) parts.push(P.transform(P.cyl(0, 0, 0.17, 0.15, -0.55, 0.4, G, 8), { rx: Math.PI / 2, t: [x * sd, -0.38, 0.4 - x * 0.45] }));
+      const r = kind === 'a350' ? 0.24 : 0.17; // deux gros moteurs pour l'A350
+      for (const x of kind === 'a380' ? [1.2, 2.4] : [1.3]) parts.push(P.transform(P.cyl(0, 0, r, r - 0.02, -0.55, 0.4, G, 8), { rx: Math.PI / 2, t: [x * sd, -0.38, 0.4 - x * 0.45] }));
       parts.push(P.transform(P.prism([[0, -2.9], [1.3 * sd, -3.6], [1.3 * sd, -3.8], [0, -3.5]], -0.03, 0.03, W), { rx: Math.PI / 2, t: [0, 0.15, 0] })); // empennage
     }
     const fin = kind === 'beluga' ? 1.75 : 1.25;

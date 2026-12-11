@@ -84,10 +84,12 @@ test('chats génériques (robe tirée de la graine), poses, batterie et guitare'
   assert.ok(M.guitar().faces.length <= 60);
 });
 
-test('vélo et avions : légers ; le Beluga a une bosse plus haute que l\'A380', () => {
+test('vélo et avions : légers ; le Beluga a une bosse plus haute que l\'A380 ; l\'A350 a deux réacteurs', () => {
   assert.ok(M.bike(0).faces.length <= 250);
-  const a = M.plane('a380'), b = M.plane('beluga');
-  assert.ok(a.faces.length <= 200 && b.faces.length <= 200);
+  const a = M.plane('a380'), b = M.plane('beluga'), c = M.plane('a350');
+  assert.ok(a.faces.length <= 200 && b.faces.length <= 200 && c.faces.length <= 200);
+  const nacelles = (m) => m.faces.filter((f) => f.c === '#b9c2cc').length;
+  assert.strictEqual(nacelles(a), 2 * nacelles(c));
   const top = (m) => Math.max(...m.verts.map((v) => v[1])), len = (m) => { const z = m.verts.map((v) => v[2]); return Math.max(...z) - Math.min(...z); };
   assert.ok(top(b) / len(b) > top(a) / len(a));
 });

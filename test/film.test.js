@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 144 et 156 s', () => {
+test('le film dure entre 150 et 162 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 144 && total <= 156, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 150 && total <= 162, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -342,9 +342,9 @@ test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfè
   assert.ok(cols.has('#f6f6f2') && cols.has('#141414'), 'bandeau blanc et ceinture noire');
 });
 
-test('Bienvenue à Toulouse (7 s)', () => {
-  const sc = SX.scenes.find((s) => s.id === 'toulouse');
-  assert.deepStrictEqual([sc.duration, sc.order], [7, 10]);
+test('Blagnac (6 s), puis la Garonne à vélo (7 s)', () => {
+  const b = SX.scenes.find((s) => s.id === 'blagnac'), sc = SX.scenes.find((s) => s.id === 'toulouse');
+  assert.deepStrictEqual([b.duration, b.order, sc.duration, sc.order], [6, 9.8, 7, 10]);
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
@@ -639,17 +639,31 @@ test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et
   }
 });
 
-test('Toulouse : la Garonne occupe le cadre, les Airbus traversent le ciel lentement, en 3D', () => {
-  for (const t of [0.5, 3.5, 6.5]) {
-    const cam = SX.toulouseCamera(t), x0 = t * 3.2;
-    const pres = SX.P3.project([x0 - 1, -1, -1.5], cam), loin = SX.P3.project([x0 - 1, -1, -40], cam);
-    assert.ok(pres && loin && pres[1] - loin[1] >= 45, `Garonne : ${pres} ${loin}`);
+test('Blagnac : l\'A350 descend, touche la piste au moment prévu, freine, et reste dans le cadre', () => {
+  const T = SX.BLAGNAC_TOUCHER;
+  assert.ok(SX.blagnacAvion(0).y > SX.blagnacAvion(T - 1).y && SX.blagnacAvion(T - 1).y > SX.blagnacAvion(T).y, 'descente');
+  assert.ok(Math.abs(SX.blagnacAvion(T + 1).y - SX.blagnacAvion(T).y) < 1e-9, 'roule sur la piste');
+  const v = (t) => SX.blagnacAvion(t + 0.1).x - SX.blagnacAvion(t).x;
+  assert.ok(v(T + 2.5) < v(T + 0.2), 'freine');
+  for (let t = 0; t <= 6; t += 0.25) {
+    const q = SX.P3.project([SX.blagnacAvion(t).x, SX.blagnacAvion(t).y, 0], SX.blagnacCamera(t));
+    assert.ok(q && q[0] > 15 && q[0] < 305 && q[1] > 10 && q[1] < 170, `avion à ${t} s : ${q}`);
   }
-  for (const i of [0, 1]) {
-    let vu = 0;
-    for (let t = 0; t < 7; t += 0.1) { const q = SX.P3.project(SX.toulouseAvion(t, i), SX.toulouseCamera(t)); if (q && q[0] > 10 && q[0] < 310 && q[1] > 8 && q[1] < 95) vu += 0.1; }
-    assert.ok(vu >= 3, `avion ${i} visible ${vu.toFixed(1)} s`);
+});
+
+test('Garonne : Sixtine reste dans le cadre en traversant un pont détaillé (arches, oculi, avant-becs, balustres, lampadaires)', () => {
+  for (let t = 0; t <= 7; t += 0.25) {
+    const q = SX.P3.project([SX.toulouseX(t), 1, 0.9], SX.toulouseCamera(t));
+    assert.ok(q && q[0] > 60 && q[0] < 260 && q[1] > 30 && q[1] < 150, `Sixtine à ${t} s : ${q}`);
   }
+  const tr = SX.toulouseTroncons()[3], cols = (m) => new Set(m.faces.map((f) => f.c));
+  assert.ok(cols(tr.detail).has('#3a2420'), 'oculus');
+  assert.ok(tr.pres.faces.some((f) => f.c === '#ffe7a0' && f.e), 'lanternes allumées');
+  assert.ok(tr.pres.faces.filter((f) => f.c === '#ead9bf').length >= 6 * 22, 'balustres');
+  // la Garonne remplit le bas du cadre, sous le pont
+  const cam = SX.toulouseCamera(0), pied = (x) => SX.P3.project([x, SX.TOULOUSE_PONT.WY, SX.TOULOUSE_PONT.ZF], cam);
+  assert.ok(pied(SX.toulouseX(0)) && pied(SX.toulouseX(0))[1] < 160, 'pied du pont et Garonne dans le cadre');
+  assert.ok([-28, -17, 0].every((p) => { const q = pied(p); return q && q[0] > -10 && q[0] < 330; }), 'piles dans le plan large');
 });
 
 test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
