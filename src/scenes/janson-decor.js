@@ -2,7 +2,8 @@
 // Dessiné d'après les photos de la façade (Wikimedia Commons, référence seulement) : rez-de-chaussée en arcades,
 // étage à fenêtres sur allèges ajourées et bustes, toit d'ardoise à lucarnes, avant-corps central (portes cintrées,
 // statues des Lettres et des Sciences, devise, « LYCÉE JANSON », horloge), grille à lances sur mur bahut.
-// Le quartier est stylisé : l'avenue Henri-Martin, sa bouche de RER et l'immeuble d'en face sont des repères, pas un plan exact.
+// Le quartier est stylisé : l'avenue Henri-Martin, la bouche de métro (ligne 9, Rue de la Pompe) et l'immeuble d'en face sont des
+// repères, pas un plan exact.
 // Repère : façade de la rue de la Pompe dans le plan z = FZ, rue vers +z ; avenue le long de z, à l'ouest (x < XW).
 (function (SX) {
   const P = SX.P3, M = SX.M;
@@ -33,6 +34,18 @@
   // profil (z, y) extrudé le long de x
   const alongX = (pts, x0, x1, c) => P.transform(P.prism(pts.map(([z, y]) => [-z, y]), x0, x1, c), { ry: Math.PI / 2 });
   const glow = (m) => { m.faces.forEach((f) => { f.e = true; }); return m; };
+  // Tube lisse le long d'une ligne brisée (points [x, y, z] dans un plan z constant) : un cylindre par segment.
+  const tube = (pts, r, c, n = 5) => P.merge(...pts.slice(1).map((b, k) => {
+    const a = pts[k], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz);
+    return P.transform(P.cyl(0, 0, r, r, 0, L * 1.04, c, n), { rx: Math.atan2(dz, Math.hypot(dx, dy)), rz: Math.atan2(-dx, dy), t: a });
+  }));
+  // Entrée de métro : profil d'une tige (u : distance vers l'intérieur depuis le pied, y : hauteur), segments de 15 cm au plus.
+  SX.metroEntree = () => {
+    const tige = [];
+    for (let k = 0; k <= 20; k++) tige.push([0, 2.9 * k / 20]);
+    for (let k = 1; k <= 14; k++) { const a = k * 2.5 / 14; tige.push([0.42 - 0.42 * Math.cos(a), 2.9 + 0.42 * Math.sin(a)]); }
+    return { tige };
+  };
   const tree = (x, z, s = 1) => P.merge(P.cyl(x, z, 0.15 * s, 0.11 * s, 0, 3.4 * s, '#6b4f3a', 6), M.ell([x, 4.6 * s, z], 1.9 * s, 1.5 * s, 1.9 * s, '#5d8a4a', 6), M.ell([x + 0.6 * s, 5.5 * s, z + 0.4], 1.2 * s, 1.0 * s, 1.2 * s, '#6f9c56', 6));
 
   // Travées des ailes du lycée.
@@ -45,21 +58,33 @@
   let LAYERS = null;
   SX.jansonLayers = function () {
     if (LAYERS) return LAYERS;
-    const G = [], W = [], D = [[], [], [], []], RW = [], A = [], DA = [[], [], [], []], R = [];
+    const G = [], W = [], D = [[], [], [], []], RW = [], A = [], DA = [[], [], [], []], R = [], MT = [], MU = []; // MT : détails de la bouche de métro ; MU : sous le trottoir
 
     // --- sol ---
     G.push(ground(XW, FZ, XE, FENCE, '#7d7666')); // jardinet
-    G.push(ground(AV1, FENCE, XE, 6, '#8f8a82'), ground(AV1, ZB, XW, FENCE, '#8f8a82')); // trottoirs du lycée (rue, avenue)
+    G.push(ground(AV1, FENCE, XE, 6, '#8f8a82'), ground(AV1, ZB, -12.4, FENCE, '#8f8a82'), ground(-10.6, ZB, XW, FENCE, '#8f8a82'), // trottoirs du lycée (rue, avenue),
+      ground(-12.4, ZB, -10.6, -7.45, '#8f8a82'), ground(-12.4, -3.85, -10.6, FENCE, '#8f8a82')); // percés par la trémie du métro
     G.push(ground(-40, FENCE, AV0, 6, '#8f8a82'), ground(AV0 - 4, ZB, AV0, FENCE, '#8f8a82')); // trottoirs d'en face
     G.push(ground(-40, 6.15, XE, 18, '#3a3c42'), ground(AV0, ZB, AV1, 6.15, '#3a3c42')); // chaussées
     G.push(flat(-1.3, AZ, 1.3, FENCE, '#c9c1b2', 0.008)); // allée d'entrée
     for (let k = 0; k < 6; k++) G.push(flat(-8.5 + k * 0.9, 6.6, -8.05 + k * 0.9, 17.6, '#e8e8e4', 0.008)); // passage piéton, rue de la Pompe
     for (let k = 0; k < 7; k++) G.push(flat(AV0 + 0.4, 7.2 - 4.4 + k * 0.9 - 4, AV1 - 0.4, 7.65 - 4.4 + k * 0.9 - 4, '#e8e8e4', 0.008)); // passage piéton, avenue
     R.push(cut(AV1, XE, 8, (a, b) => P.box([a, 0, 5.95], [b, 0.12, 6.15], '#a8a296')), cut(ZB, 6.15, 8, (a, b) => P.box([AV1, 0, a], [AV1 + 0.2, 0.12, b], '#a8a296')));
-    // bouche du RER « Avenue Henri-Martin » : trémie, escalier, garde-corps, totem
-    G.push(flat(-12.4, -7.5, -10.6, -3.8, '#2b2b31', 0.008));
+    // bouche de métro « Rue de la Pompe » : trémie, escalier qui descend, murs carrelés, main courante
     G.push(face([...Array(12).keys()].map((k) => [-12.4 + 1.4 * Math.cos(k * Math.PI / 6), 0.006, -5.6 + 1.9 * Math.sin(k * Math.PI / 6)]), '#9a8f72')); // flaque de lumière du lampadaire
-    for (let k = 0; k < 6; k++) G.push(flat(-12.3, -7.4 + k * 0.6, -10.7, -7.25 + k * 0.6, '#55555e', 0.012));
+    for (let k = 0; k < 11; k++) { // marches (contremarche, giron, nez de marche clair), dessinées sous le trottoir
+      const y = -0.17 * (k + 1), z0 = -3.85 - 0.32 * k, z1 = z0 - 0.32;
+      MU.push(face([[-12.4, y + 0.17, z0], [-10.6, y + 0.17, z0], [-10.6, y, z0], [-12.4, y, z0]], '#5e5a55'));
+      MU.push(face([[-12.4, y, z0], [-10.6, y, z0], [-10.6, y, z1], [-12.4, y, z1]], '#76726b'));
+      MU.push(face([[-12.4, y + 0.005, z0], [-10.6, y + 0.005, z0], [-10.6, y + 0.005, z0 - 0.05], [-12.4, y + 0.005, z0 - 0.05]], '#c9c4b8'));
+    }
+    for (const x of [-12.4, -10.6]) { // murs de la trémie, carrelés de blanc, joints ; main courante qui suit l'escalier
+      MU.push(face([[x, 0, -3.85], [x, 0, -7.45], [x, -1.9, -7.45], [x, -0.17, -3.85]], '#d8d4ca'));
+      for (let y = -0.3; y > -1.9; y -= 0.3) { const zt = Math.max(-7.45, -3.85 - (Math.abs(y) - 0.17) / 0.53); MU.push(face([[x, y, zt], [x, y, -7.45], [x, y + 0.02, -7.45], [x, y + 0.02, zt]], '#b9b4a9')); }
+      const hx = x + (x < -11 ? 0.08 : -0.08);
+      MT.push(tube([[hx, 0.9, -3.6], [hx, 0.2, -3.85 - 0.32 * 2], [hx, -0.97, -7.45]], 0.025, '#8a8f94', 4));
+    }
+    MU.push(face([[-12.4, 0, -7.45], [-10.6, 0, -7.45], [-10.6, -1.9, -7.45], [-12.4, -1.9, -7.45]], '#cfcabd')); // mur du fond
     // entrée de style Guimard : balustrade en fonte verte à cartouches, deux tiges recourbées en brin de muguet
     // terminées par une lanterne orangée, et l'enseigne METROPOLITAIN entre elles
     const GV = '#3d5a45';
@@ -70,18 +95,27 @@
     }
     R.push(P.box([-12.5, 0.85, -7.64], [-10.5, 0.95, -7.56], GV), P.box([-12.5, 0.12, -7.64], [-10.5, 0.2, -7.56], GV));
     for (let x = -12.2; x < -10.6; x += 0.5) R.push(face([[x - 0.18, 0.3, -7.6], [x + 0.18, 0.3, -7.6], [x + 0.24, 0.62, -7.6], [x, 0.78, -7.6], [x - 0.24, 0.62, -7.6]], GV));
-    for (const sd of [-1, 1]) { // tiges : montée droite, puis courbe vers l'intérieur, lanterne au bout
-      const x0 = sd < 0 ? -12.5 : -10.5, inward = -sd;
-      let px = x0, py = 0;
-      for (let k = 0; k < 14; k++) {
-        const a = k < 7 ? 0 : (k - 6) * 0.16, nx = px + inward * Math.sin(a) * 0.32, ny = py + (k < 7 ? 0.38 : Math.cos(a) * 0.3);
-        R.push(P.box([Math.min(px, nx) - 0.045, py, -3.85], [Math.max(px, nx) + 0.045, ny + 0.02, -3.75], GV));
-        px = nx; py = ny;
-      }
-      R.push(glow(M.ell([px + inward * 0.08, py - 0.12, -3.8], 0.1, 0.2, 0.1, '#ff8a3c', 6)));
+    // cartouches : écusson intérieur plus sombre et médaillon, sur les trois côtés de la balustrade
+    for (const x of [-12.5, -10.5]) for (let z = -7.2; z < -3.9; z += 0.62) {
+      const o = x < -11 ? -0.012 : 0.012;
+      MT.push(face([[x + o, 0.36, z - 0.12], [x + o, 0.36, z + 0.12], [x + o, 0.6, z + 0.17], [x + o, 0.71, z], [x + o, 0.6, z - 0.17]], '#2f4636'), face([[x + 2 * o, 0.48, z - 0.05], [x + 2 * o, 0.48, z + 0.05], [x + 2 * o, 0.58, z + 0.05], [x + 2 * o, 0.58, z - 0.05]], '#6f8f72'));
     }
-    R.push(P.box([-12.15, 2.45, -3.84], [-10.85, 2.85, -3.76], GV), P.box([-12.08, 2.5, -3.86], [-10.92, 2.8, -3.85], '#e9d58f')); // enseigne
-    R.push(P.box([-12.5, 0.97, -3.84], [-12.05, 1.3, -3.78], '#22408f')); // plaque du nom de la station
+    for (const sd of [-1, 1]) { // tiges en brin de muguet : tube lisse qui monte puis s'enroule vers l'intérieur, lanterne en goutte
+      const pts = SX.metroEntree().tige.map(([u, y]) => [sd < 0 ? -12.5 + u : -10.5 - u, y, -3.8]), end = pts[pts.length - 1];
+      MT.push(tube(pts, 0.045, GV, 5));
+      MT.push(glow(M.ell([end[0], end[1] - 0.16, -3.8], 0.09, 0.17, 0.09, '#ff8a3c', 8)), M.ell([end[0], end[1] - 0.01, -3.8], 0.06, 0.04, 0.06, GV, 6));
+    }
+    // enseigne émaillée METROPOLITAIN, cadre en fonte, entre les deux tiges
+    MT.push(face([[-12.42, 2.3, -3.9], [-10.58, 2.3, -3.9], [-10.58, 2.72, -3.9], [-12.42, 2.72, -3.9]], GV), face([[-12.37, 2.34, -3.79], [-10.63, 2.34, -3.79], [-10.63, 2.68, -3.79], [-12.37, 2.68, -3.79]], '#e9dcae'));
+    // à côté, sur pied : plan du quartier sous verre et plaque bleue émaillée au nom de la station
+    for (const x of [-9.95, -8.85]) MT.push(P.box([x - 0.03, 0, -4.62], [x + 0.03, 2.05, -4.56], GV));
+    MT.push(P.box([-10.0, 0.9, -4.64], [-8.8, 1.75, -4.58], '#2a2d31'), face([[-9.94, 0.96, -4.57], [-8.86, 0.96, -4.57], [-8.86, 1.69, -4.57], [-9.94, 1.69, -4.57]], '#f1ede0'));
+    for (const [a, b, c] of [[[-9.9, 1.1], [-8.9, 1.55], '#c9b27a'], [[-9.9, 1.4], [-8.9, 1.2], '#d8d2c0'], [[-9.5, 0.98], [-9.3, 1.67], '#d8d2c0']]) {
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy), nx = -dy / L * 0.02, ny = dx / L * 0.02;
+      MT.push(face([[a[0] - nx, a[1] - ny, -4.565], [b[0] - nx, b[1] - ny, -4.565], [b[0] + nx, b[1] + ny, -4.565], [a[0] + nx, a[1] + ny, -4.565]], c)); // rues
+    }
+    MT.push(face([[-9.42, 1.3, -4.563], [-9.36, 1.3, -4.563], [-9.36, 1.36, -4.563], [-9.42, 1.36, -4.563]], '#c0392b')); // « vous êtes ici »
+    MT.push(P.box([-10.0, 1.8, -4.64], [-8.8, 2.05, -4.58], '#22408f'));
 
     // --- murs du lycée ---
     W.push(band(XW, XE, 0, H1, FZ, STONE, 4), band(XW, XE, H1, H2 + 0.6, FZ, STONE, 4));
@@ -198,10 +232,10 @@
     R.push(P.transform(P.prism([[0, 17], [HX - (-40), 17], [HX - (-40), 20], [1.4, 20]].map(([u, y]) => [u, y]), ZB, FZ, SLATE), { t: [-40, 0, 0] }));
 
     const merge = (arr) => P.merge(...arr);
-    LAYERS = { back: [merge(G), merge(W), ...D.map(merge), merge(RW), merge(A), ...DA.map(merge)], relief: merge(R) };
+    LAYERS = { back: [merge(MU), merge(G), merge(W), ...D.map(merge), merge(RW), merge(A), ...DA.map(merge)], relief: merge(R), metro: merge(MT) };
     return LAYERS;
   };
-  SX.jansonDecor = () => { const L = SX.jansonLayers(); return P.merge(...L.back, L.relief); };
+  SX.jansonDecor = () => { const L = SX.jansonLayers(); return P.merge(...L.back, L.relief, L.metro); };
 
   // Trajet de Sixtine. Avec `rer` (rentrée 2023) : elle monte l'escalier de la bouche de RER, remonte l'avenue,
   // tourne dans la rue de la Pompe, puis passe le portail. Sinon : arrivée par le trottoir de la rue de la Pompe.
@@ -259,7 +293,7 @@
     const pose = (u) => SX.jansonPose(Math.max(0, u), o.rer);
     const s = pose(t), b = pose(t - 0.45), e = pose(t - 0.8), L = SX.jansonLayers();
     const at = (p, dx, dz) => [p.x + dx * Math.cos(p.ry) + dz * Math.sin(p.ry), p.y, p.z - dx * Math.sin(p.ry) + dz * Math.cos(p.ry)];
-    const meshes = [L.relief,
+    const meshes = [L.relief, ...(o.rer ? [L.metro] : []),
       aboveGround(P.transform(M.sixtine({ outfit: 'chemise', walk: s.walk, conf: o.conf, beast: o.beast }), { ry: s.ry, t: [s.x, s.y, s.z] })),
       aboveGround(P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: at(b, -0.35, -0.3) })),
       aboveGround(P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: at(e, 0.3, -0.35) }))]
@@ -284,7 +318,8 @@
     engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);
     engrave(g, cam, SX.copy.jansonNumero, -0.3, 0.3, 3.75, AZ + 0.04, '#e2bd57', 3);
     engrave(g, cam, SX.copy.jansonPorte, -0.95, 0.95, 3.33, AZ + 0.04, '#e2bd57', 17); // au-dessus de la porte, comme sur la photo
-    engrave(g, cam, SX.copy.metroEnseigne, -12.05, -10.95, 2.65, -3.87, '#2c4a35', 13);
+    engrave(g, cam, SX.copy.metroEnseigne, -12.3, -10.7, 2.51, -3.77, '#2c4a35', 13);
+    if (o.rer) engrave(g, cam, SX.copy.stationNom, -9.98, -8.82, 1.925, -4.57, '#ffffff', 15);
     // lampadaire encore allumé près de la bouche de métro : halo
     const lamp = o.rer && P.project([-13.6, 4.07, -5.6], cam);
     if (lamp) {

@@ -433,3 +433,12 @@ test('quai : station Rue de la Pompe, panneau de la ligne 9 (terminus Pont de S�
   assert.ok(['Pont de Sèvres', 'Mairie de Montreuil'].includes(SX.copy.quaiTerminus));
   assert.ok(I.direction.includes(SX.copy.quaiTerminus.split(' ').pop()));
 });
+
+test('sortie du métro détaillée : tiges lisses, enseigne émaillée, escalier à nez de marche, plaque de la station, plan du quartier', () => {
+  const E = SX.metroEntree();
+  assert.ok(E.tige.length >= 30, `segments de tige : ${E.tige.length}`);
+  for (let k = 1; k < E.tige.length; k++) { const [a, b] = [E.tige[k - 1], E.tige[k]]; assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 0.15, 'tige lisse'); }
+  const cs = new Set(SX.jansonDecor().faces.map((f) => f.c));
+  for (const c of ['#e9dcae', '#c9c4b8', '#22408f', '#f1ede0']) assert.ok(cs.has(c), `couleur ${c} (enseigne, nez de marche, plaque, plan)`);
+  assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
+});
