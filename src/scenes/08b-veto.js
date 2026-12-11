@@ -14,6 +14,8 @@
         id: 'veto', concours: SX.copy.concours5, ecole: SX.copy.veto, admise: SX.copy.admiseVeto, stamp: '#2e9e4a',
         spot: E.rock ? LIGHTS[beat % 3] : undefined,
         humeur: (i) => SX.resultatHumeur('veto', t, i),
+        sixtine: M.sixtine({ outfit: 'sweat', conf: t < 3.1 ? 0.5 : 1, beast: SX.BETE.veto }), // la bête à concours, au sommet
+        extra: (g2) => { if (t >= 3.1) { const c = P.project([0, 0.9, 0], SX.RESULTAT_CAM), top = P.project([0, 1.8, 0], SX.RESULTAT_CAM); SX.beteAura(g2, t, c, c[1] - top[1], SX.BETE.veto); } },
         meshes: (u) => {
           if (!E.rock) return [];
           const k = ease((u - 3.6) / 0.4), jump = Math.abs(Math.sin(u * 8)) * 0.08, x = 1.15 + (1 - k) * 2;

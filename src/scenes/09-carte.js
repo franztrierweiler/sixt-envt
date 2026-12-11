@@ -1,6 +1,7 @@
-// Plan 9 — Carte de France (10 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
-// (tink, tink…), Toulouse en doré. Bébé-chat passe la tête, surprise ; Bridget, bandeau blanc, lui fait une prise
-// de karaté (elle roule hors champ, sans mal) : « Vive le cassoulet ! ». La caméra plonge vers Toulouse.
+// Plan 9 — Carte de France (13 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
+// (tink, tink…), Toulouse en doré. Bridget et Bébé-chat passent la tête : « Maisons-Alfort serait mieux ! ». Nash
+// surgit en héros de kung-fu (bandeau blanc, ceinture noire) : « Non, vive le cassoulet ! », « Mon nom est Nash ! »,
+// et d'un coup de patte éjecte les deux chattes hors de l'écran (sans mal). La caméra plonge vers Toulouse.
 (function (SX) {
   const P = SX.P3, M = SX.M, GOLD = '#ffd34e', GREEN = '#3ecf5a';
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -17,14 +18,27 @@
   const RELIEF = P.merge(...MASSIFS.map(([lo, la, h]) => { const q = L([lo, la]); return P.cyl(q[0], q[2], 0.2, 0.02, 0.1, 0.1 + h * 0.8, '#a08a62', 6); }));
 
   const camAt = (t) => {
-    const tl = L([1.44, 43.6]), k = ease((t - 7.6) / 2.4), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+    const tl = L([1.44, 43.6]), k = ease((t - 10.6) / 2.4), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
     return P.camera(lerp([0.2, 11, 8.5], [tl[0], 2.4, tl[2] + 2.6]), lerp([0.2, 0, -0.4], [tl[0], 0, tl[2]]), 50);
   };
-  // Les chats, au premier plan, avec leur propre caméra.
+  // Les chats et Nash, au premier plan, avec leur propre caméra.
   const CATCAM = P.camera([0, 0.25, 1.6], [0, 0.2, 0], 50);
+  const COUP = 10.2; // le coup de patte de Nash
+  // Positions des acteurs à l'instant t (repère de CATCAM) : chattes { who, x, y, rz }, Nash { x, y, tilt } ou null.
+  SX.carteActeurs = (t) => {
+    const chats = [], up = ease((t - 6) / 0.4), u = Math.max(0, t - COUP);
+    if (t > 6) [['bridget', 0.22], ['bebe', 0.58]].forEach(([who, x0], i) => chats.push({ who, x: x0 + u * (3 + i), y: -0.55 + 0.2 * up + u * (2.2 - i * 0.6) - u * u * 1.2, rz: -u * (10 + 3 * i) }));
+    let nash = null;
+    if (t > 7.6) {
+      const k = ease((t - 7.6) / 0.45), hop = Math.sin(Math.min(1, (t - 7.6) / 0.45) * Math.PI) * 0.35; // saut d'entrée
+      const lunge = t > COUP - 0.15 ? Math.sin(Math.min(1, (t - COUP + 0.15) / 0.5) * Math.PI) : 0; // fente vers les chattes
+      nash = { x: -1.6 + 1.25 * k + 0.3 * lunge, y: -0.42 + hop, tilt: t < 8.05 ? 0.1 : 0.35 * (1 - lunge) - 0.1 * lunge }; // dressé : posture de kung-fu
+    }
+    return { chats, nash };
+  };
 
   SX.defineScene({
-    id: 'carte', order: 9, duration: 10,
+    id: 'carte', order: 9, duration: 13,
     draw(g, t, api) {
       g.fillStyle = '#16314a'; g.fillRect(0, 0, SX.W, SX.H);
       const cam = camAt(t);
@@ -56,37 +70,33 @@
         }
       });
       if (t > 5 && t < 7.6) SX.text(g, SX.copy.quatreSurQuatre, SX.W / 2, 12, { align: 'center', scale: 1.6, color: GOLD, shadow: '#000' });
-      // les chats
-      const cats = [];
-      if (t > 6) { // Bébé-chat passe la tête ; à 7,1 s, elle roule hors champ
-        const up = ease((t - 6) / 0.4), roll = Math.max(0, t - 7.1);
-        cats.push(P.transform(M.cat('bebe', { tail: t * 3 }), { rz: -roll * 9, t: [0.55 + roll * 2.2, -0.55 + 0.2 * up + (roll > 0 ? Math.sin(Math.min(roll, 0.5) * 6) * 0.06 : 0), 0] }));
-        if (t < 7.1) SX.text(g, SX.copy.surprise, 268, 108, { scale: 1.6, align: 'center', color: '#ffffff', shadow: '#000' });
+      // les chattes, puis Nash kung-fu
+      const A = SX.carteActeurs(t), acteurs = A.chats.map((c) => P.transform(M.cat(c.who, { tail: t * 3 }), { rz: c.rz, t: [c.x, c.y, 0] }));
+      if (A.nash) { const N = A.nash; acteurs.push(P.transform(P.transform(M.nash({ kungfu: true, wag: t * 8 }), { s: 0.6, ry: Math.PI / 2, t: [N.x, N.y, -0.2] }), { rz: N.tilt, pivot: [N.x - 0.12, N.y, -0.2] })); }
+      if (acteurs.length) P.render(g, acteurs, CATCAM, { light: [0.3, 0.8, 0.7], ambient: 0.65 });
+      const ecran = (x, y) => P.project([x, y, 0], CATCAM);
+      if (t > 6.3 && t < 7.6) { const q = ecran(0.4, -0.15); SX.bulle(g, SX.copy.maisonsAlfort, q[0] - 20, q[1] - 34, q[0], q[1] - 6, Math.floor((t - 6.3) * 30)); }
+      if (A.nash && t > 8.1 && t < COUP) {
+        const q = ecran(A.nash.x + 0.12, A.nash.y + 0.55), s = t < 9.1 ? SX.copy.cassoulet : SX.copy.monNom;
+        SX.bulle(g, s, q[0] + 30, q[1] - 26, q[0] + 2, q[1] - 2, Math.floor((t - (t < 9.1 ? 8.1 : 9.1)) * 30));
       }
-      if (t > 6.8) { // Bridget, bandeau blanc, coup de pied sauté
-        const k = ease((t - 6.8) / 0.3), kick = t < 7.3 ? 0.6 : 0;
-        cats.push(P.transform(M.cat('bridget', { tail: t * 3, band: true }), { rz: -kick, t: [-1.2 + 1.45 * k, -0.34 + kick * 0.08, 0] }));
-        cue(api, 'karate', t, 6.95);
-      }
-      if (cats.length) P.render(g, cats, CATCAM, { light: [0.3, 0.8, 0.7], ambient: 0.65 });
-      if (t > 7.05 && t < 7.45) { // étoile d'impact
-        const r = 6 + (t - 7.05) * 30;
+      cue(api, 'carte:miaou', t, 6.3, 'meow');
+      cue(api, 'carte:hop', t, 7.6, 'whoosh');
+      cue(api, 'fanfare', t, 8.1);
+      cue(api, 'carte:woof', t, 9.1, 'woof');
+      cue(api, 'karate', t, COUP);
+      if (t > COUP && t < COUP + 0.4) { // étoile d'impact
+        const r = 6 + (t - COUP) * 30, c = ecran(0.35, -0.2);
         g.fillStyle = '#fff3a0'; g.beginPath();
-        for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r * 0.4 : r; g.lineTo(255 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); }
+        for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, rr = i % 2 ? r * 0.4 : r; g.lineTo(c[0] + Math.cos(a) * rr, c[1] + Math.sin(a) * rr); }
         g.closePath(); g.fill();
-      }
-      if (t > 7.5) { // « Vive le cassoulet ! »
-        const s = SX.copy.cassoulet, w = SX.measure(g, s) + 10;
-        g.fillStyle = '#ffffff'; g.fillRect(150 - w / 2, 96, w, 13); g.fillRect(166, 109, 5, 4);
-        SX.text(g, s, 150, 99, { align: 'center', color: '#1a1423' });
-        cue(api, 'fanfare', t, 7.55);
       }
       if (t < 1.8) { // le rang, en grand
         g.save(); g.globalAlpha = 1 - ease((t - 1.3) / 0.5);
         g.fillStyle = '#0b1a2b'; g.fillRect(0, 0, SX.W, SX.H);
         SX.text(g, SX.copy.rang, SX.W / 2, 80, { align: 'center', scale: 1.15, color: GOLD, shadow: '#000' });
         g.restore();
-      } else SX.caption(g, SX.copy.classement, t - 1.8, { y: SX.H - 16 });
+      } else if (t < 6) SX.caption(g, SX.copy.classement, t - 1.8, { y: SX.H - 16 }); // puis place aux animaux
       SX.fade(g, t, this.duration);
     },
   });

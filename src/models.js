@@ -43,11 +43,12 @@ globalThis.SX = globalThis.SX || {};
     parts.push(up(ecyl(0, 0, 0.16, 0.15, 0.84, 0.98, C.pant, 1.05, 0.7))); // bassin
     parts.push(up(ecyl(0, 0, 0.14, 0.18, 0.98, 1.32, C.top, 1.05, 0.62))); // buste
     parts.push(up(ecyl(0, 0, 0.18, 0.11, 1.32, 1.4, C.top, 0.95, 0.6))); // épaules arrondies
+    const bete = o.beast === true ? 0.4 : o.beast || 0; // bête à concours, de plus en plus : bandeau, rubans, poignets dorés
     for (const side of [-1, 1]) { // bras et mains
       const ax = side * 0.2, glove = side > 0 && C.glove;
       const arm = P.merge(
         ecyl(ax, 0, 0.045, 0.05, 1.1, 1.38, C.top), ecyl(ax, 0, 0.038, 0.045, 0.86, 1.1, C.top),
-        ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6));
+        ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6), ...(bete >= 0.9 ? [ecyl(ax, 0, 0.05, 0.05, 0.88, 0.95, '#ffd34e')] : []));
       const rx = o.holdShirt ? -1.0 : o.pedal !== undefined ? -1.1 : o.sit ? -0.9 : -sw * side * 1.2;
       parts.push(up(P.transform(arm, { rx, pivot: [side * 0.19, 1.36, 0] })));
     }
@@ -58,7 +59,8 @@ globalThis.SX = globalThis.SX || {};
     parts.push(up(P.box([-0.105, 1.16, -0.11], [0.105, 1.6, -0.045], HAIR))); // cheveux longs dans le dos
     parts.push(up(P.box([-0.03, 1.2, -0.115], [0.03, 1.58, -0.108], HAIR2))); // reflet
     for (const side of [-1, 1]) head.push(P.box([side > 0 ? 0.07 : -0.1, 1.24, -0.06], [side > 0 ? 0.1 : -0.07, 1.58, 0.06], HAIR)); // mèches qui encadrent le visage
-    if (o.beast) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
+    if (bete) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
+    if (bete >= 0.6) for (const s of [-1, 1]) head.push(P.transform(P.box([-0.018, -0.16, -0.004], [0.018, 0, 0.004], '#c0392b'), { rx: -0.5, rz: s * 0.25, t: [s * 0.03, 1.6, -0.1] })); // rubans du bandeau, dans le dos
     parts.push(up(P.transform(P.merge(...head), { rx: bow, pivot: [0, 1.4, 0] })));
     if (o.holdShirt) { // t-shirt d'intégration tenu devant elle
       parts.push(up(P.box([-0.16, 0.95, 0.15], [0.16, 1.3, 0.165], '#121014')));
@@ -115,6 +117,12 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.045, 0.655, 0.41], [-0.025, 0.67, 0.42], '#4a2c12'), P.box([0.025, 0.655, 0.41], [0.045, 0.67, 0.42], '#4a2c12'), // yeux
       P.transform(P.cyl(0, 0, 0.025, 0.015, 0, 0.28, C, 6), { rx: -0.6, ry: Math.sin(o.wag || 0) * 0.6, t: [0, 0.5, -0.28] }), // queue
     ];
+    if (o.kungfu) { // Nash en héros de kung-fu : bandeau blanc noué (deux rubans) et ceinture noire
+      parts.push(ecyl(0, 0.33, 0.086, 0.086, 0.665, 0.695, '#f6f6f2', 1, 1, 8));
+      for (const s of [-1, 1]) parts.push(P.transform(P.box([-0.012, -0.004, -0.14], [0.012, 0.004, 0], '#f6f6f2'), { rx: 0.4 + 0.15 * Math.sin((o.wag || 0) * 2 + s), ry: s * 0.25, t: [s * 0.02, 0.68, 0.25] }));
+      parts.push(P.transform(ecyl(0, 0, 0.128, 0.128, -0.035, 0.035, '#141414', 1, 1.05, 8), { rx: Math.PI / 2, t: [0, 0.45, 0.02] }));
+      parts.push(P.box([-0.02, 0.28, 0.0], [0.02, 0.34, 0.03], '#141414'));
+    }
     [[-0.07, 0.2, 0], [0.07, 0.2, Math.PI], [-0.07, -0.2, Math.PI], [0.07, -0.2, 0]].forEach(([x, z, ph]) => {
       const leg = ecyl(x, z, 0.035, 0.03, 0, 0.36, C, 1, 1, 6);
       parts.push(run === undefined ? leg : P.transform(leg, { rx: Math.sin(run + ph) * 0.5, pivot: [x, 0.36, z] }));
@@ -444,5 +452,29 @@ globalThis.SX = globalThis.SX || {};
     return { kind, mesh: P.merge(...parts), H, floors, bays, lit };
   }
 
-  SX.M = { arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  // Professeur de maths (personnage inventé) : costume sombre trois-pièces, chemise blanche, grande lavallière
+  // bordeaux, broche dorée au revers, cheveux mi-longs ondulés. Face à +z ; geste ∈ [0, 1] lève le bras droit (la craie).
+  function prof(geste = 0) {
+    const SUIT = '#26304a', SKIN_P = '#e8c4a0', HAIR_P = '#6b5a4a', parts = [];
+    for (const s of [-1, 1]) parts.push(ecyl(s * 0.09, 0, 0.07, 0.065, 0.06, 0.9, SUIT, 1, 1, 6), P.box([s * 0.09 - 0.06, 0, -0.05], [s * 0.09 + 0.06, 0.06, 0.13], '#1a1418')); // jambes, chaussures
+    parts.push(ecyl(0, 0, 0.17, 0.2, 0.88, 1.42, SUIT, 1, 0.7, 8)); // veste
+    parts.push(P.prism([[-0.07, 1.42], [0.07, 1.42], [0, 1.12]], 0.135, 0.15, '#f4f2ec')); // plastron de chemise
+    parts.push(P.transform(P.prism([[0, 0], [0.11, 0.06], [0.11, -0.06]], -0.025, 0.025, '#8a1f3a'), { ry: Math.PI / 2, t: [0, 1.38, 0.16] })); // lavallière : deux ailes et un nœud
+    parts.push(P.transform(P.prism([[0, 0], [0.11, 0.06], [0.11, -0.06]], -0.025, 0.025, '#8a1f3a'), { ry: -Math.PI / 2, t: [0, 1.38, 0.16] }));
+    parts.push(ell([0, 1.38, 0.175], 0.03, 0.03, 0.02, '#6e1830', 6), P.box([-0.02, 1.22, 0.16], [0.02, 1.36, 0.17], '#8a1f3a'));
+    parts.push(ell([0.1, 1.3, 0.165], 0.03, 0.03, 0.012, '#ffd34e', 6)); // broche dorée au revers
+    for (const s of [-1, 1]) {
+      const raised = s > 0 ? geste : 0;
+      const arm = P.merge(ecyl(0, 0, 0.05, 0.055, -0.5, 0, SUIT, 1, 1, 6), ell([0, -0.55, 0], 0.04, 0.05, 0.04, SKIN_P, 6));
+      parts.push(P.transform(arm, { rx: -raised * 2.2, rz: s * (0.12 + raised * 0.3), t: [s * 0.22, 1.4, 0] }));
+    }
+    parts.push(ecyl(0, 0, 0.045, 0.045, 1.42, 1.5, SKIN_P, 1, 1, 6)); // cou
+    parts.push(ell([0, 1.6, 0.01], 0.09, 0.11, 0.1, SKIN_P, 8)); // tête
+    parts.push(ell([0, 1.66, -0.02], 0.12, 0.09, 0.11, HAIR_P, 8)); // cheveux mi-longs, ondulés, jusqu'aux mâchoires
+    for (const s of [-1, 1]) parts.push(ell([s * 0.1, 1.55, -0.02], 0.045, 0.1, 0.08, HAIR_P, 6));
+    parts.push(ell([0, 1.56, -0.08], 0.1, 0.11, 0.05, HAIR_P, 6));
+    return P.merge(...parts);
+  }
+
+  SX.M = { prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);

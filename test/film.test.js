@@ -24,9 +24,9 @@ test('ordre des plans', () => {
   assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 140 et 146 s', () => {
+test('le film dure entre 144 et 156 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 140 && total <= 146, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 144 && total <= 156, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -295,20 +295,31 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (12 s) ; le 5 est au tableau à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 12]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 16]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   sc('integrale52').draw(g, 3.5, api);
   assert.ok(texts.includes('5'), texts.join('|'));
+  texts.length = 0; sc('integrale32').draw(g, 1.2, api);
+  assert.ok(texts.join('').includes('Bienvenue en 3/2'), texts.join('|'));
+  texts.length = 0; sc('integrale52').draw(g, 1.2, api);
+  assert.ok(texts.join('').includes('Bienvenue en 5/2'), texts.join('|'));
+  // l'intégrale n'est plus écrite au tableau : elle flotte devant le prof, et bouge
+  const a = SX.integraleFlot(1)(160, 30), b = SX.integraleFlot(3)(160, 30);
+  assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2, 'elle bouge');
+  // le professeur : personnage inventé, costume sombre, lavallière, broche dorée
+  const prof = SX.M.prof(0), cols = new Set(prof.faces.map((f) => f.c));
+  assert.ok(cols.has('#8a1f3a') && cols.has('#ffd34e') && cols.has('#26304a'), [...cols].join());
+  assert.ok(prof.faces.length < 450, `${prof.faces.length} faces`);
 });
 
-test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive le cassoulet ! » à 8 s', () => {
+test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
   const carte = SX.scenes.find((s) => s.id === 'carte');
-  assert.deepStrictEqual([carte.duration, carte.order], [10, 9]);
+  assert.deepStrictEqual([carte.duration, carte.order], [13, 9]);
   const tls = SX.lonlat(1.44, 43.6), paris = SX.lonlat(2.43, 48.8);
   assert.ok(tls[0] < paris[0] && tls[2] > paris[2], 'Toulouse au sud-ouest de Maisons-Alfort');
   assert.ok(SX.FRANCE.length >= 60);
@@ -319,8 +330,16 @@ test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   const g5 = spyCtx(); carte.draw(g5, 5, api);
   assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
-  const g8 = spyCtx(); carte.draw(g8, 8, api);
-  assert.ok(g8.texts.includes('Vive le cassoulet !'));
+  const dit = (t) => { const g = spyCtx(); carte.draw(g, t, api); return g.texts.join(' ').replace(/\s+/g, ' '); }; // bulles tapées lettre à lettre, sur plusieurs lignes
+  assert.ok(dit(7.5).includes('Maisons-Alfort serait mieux !'), dit(7.5));
+  assert.ok(dit(9.05).includes('Non, vive le cassoulet !'), dit(9.05));
+  assert.ok(dit(10.1).includes('Mon nom est Nash !'), dit(10.1));
+  const A = SX.carteActeurs;
+  assert.ok(A(7).chats.length === 2 && A(7).chats.every((c) => Math.abs(c.x) < 0.8), 'les deux chattes à l\'écran');
+  assert.ok(!A(7).nash && A(8.6).nash, 'Nash arrive après leur réplique');
+  assert.ok(A(11.2).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
+  const n = SX.M.nash({ kungfu: true }), cols = new Set(n.faces.map((f) => f.c));
+  assert.ok(cols.has('#f6f6f2') && cols.has('#141414'), 'bandeau blanc et ceinture noire');
 });
 
 test('Bienvenue à Toulouse (7 s)', () => {
@@ -465,12 +484,12 @@ test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la va
   assert.strictEqual(E(1).humeur, 'attente');
   const moods = SX.resultatTetes().map((h, i) => SX.resultatHumeur('agro', 5, i));
   assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
-  assert.ok(E(6.5).vache && E(6.5).bulle === SX.copy.agroVache);
-  assert.ok(E(9).bulle === SX.copy.petitChat);
-  assert.ok(E(11.5).reparti);
+  assert.ok(E(7).vache && E(7).bulle === SX.copy.agroVache);
+  assert.ok(E(12).bulle === SX.copy.petitChat);
+  assert.ok(!E(14).reparti && E(15).reparti);
   assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
   assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
-  const sfx = runScene('agro', [0.2, 3.1, 5.2, 8.1, 10.6]);
+  const sfx = runScene('agro', [0.2, 3.1, 5.8, 11.3, 12.9, 14.8]);
   for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
 });
 
@@ -600,7 +619,13 @@ test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres
     assert.ok(SX.chambreHeure(5.5, annee) - SX.chambreHeure(0.5, annee) >= 3, 'les heures défilent');
   }
   assert.ok(SX.chambrePile(3, '52') > SX.chambrePile(3, 'spe'), 'plus de livres en 5/2');
-  assert.notStrictEqual(SX.chambreSaison(0.5, '52'), SX.chambreSaison(5.5, '52'), 'les saisons défilent à la fenêtre en 5/2');
+  // bureau dans l'angle de la pièce, Sixtine vue de dos, en vue isométrique (caméra lointaine, focale longue), sans fenêtre
+  const cam = SX.chambreCamera(3), six = SX.CHAMBRE_SIXTINE;
+  assert.ok(cam.pos[2] > six[2] + 3 && cam.pos[0] > six[0] + 3 && cam.pos[1] > 4, `caméra ${cam.pos}`);
+  assert.ok(cam.f > 600, 'focale longue (presque isométrique)');
+  const cols = new Set(SX.chambreDecor().faces.map((f) => f.c));
+  assert.ok(!cols.has('#1c2640') && !cols.has('#f2efe6'), 'pas de fenêtre');
+  assert.deepStrictEqual(SX.CHAMBRE_CHATS.map((c) => c.surBureau), [true, true], 'les deux chattes sur le bureau');
   assert.strictEqual(SX.musicFor('chambre', 1), 'rock');
   assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
 });
@@ -636,4 +661,30 @@ test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant 
   assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
   const cols = new Set(SX.envtCampus().faces.map((f) => f.c));
   for (const c of ['#b1543d', '#a8452e', '#f2efe6']) assert.ok(cols.has(c), c);
+});
+
+test('bête à concours : de plus en plus, de la rentrée 2025 aux résultats de véto (bandeau, puis rubans, puis poignets dorés)', () => {
+  const B = SX.BETE;
+  assert.ok(B.rentree25 > 0 && B.rentree25 < B.chambre52 && B.chambre52 < B.veto, JSON.stringify(B));
+  const faces = (k) => SX.M.sixtine({ outfit: 'sweat', beast: k }).faces.length;
+  assert.ok(faces(0) < faces(B.rentree25) && faces(B.rentree25) < faces(B.chambre52) && faces(B.chambre52) < faces(B.veto));
+  const cols = new Set(SX.M.sixtine({ outfit: 'sweat', beast: B.veto }).faces.map((f) => f.c));
+  assert.ok(cols.has('#ffd34e'), 'poignets dorés');
+});
+
+test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le chat rockeur, en gros plan, active les DaftCat', () => {
+  const T = SX.resultatTetes(), B = (t) => SX.resultatBulles('agro', t), E = (t) => SX.resultatEtat('agro', t);
+  assert.strictEqual(SX.copy.poilDeChat, 'Il a manqué d\'un poil de chat pour avoir véto !');
+  assert.strictEqual(SX.copy.agroSuper, 'C\'est super bien d\'avoir eu Agro en 3/2');
+  assert.strictEqual(SX.copy.dejaBete, 'C\'est déjà une bête à concours !');
+  assert.strictEqual(SX.copy.daftCat, 'Il est temps d\'activer le groupe DaftCat !');
+  const dit = (t) => B(t).map((b) => b.texte());
+  assert.deepStrictEqual(dit(4.5), [SX.copy.poilDeChat]);
+  assert.deepStrictEqual(dit(9), [SX.copy.agroSuper]);
+  assert.deepStrictEqual(dit(10.5), [SX.copy.dejaBete]);
+  assert.strictEqual(B(9)[0].tete, B(10.5)[0].tete, 'le même chat');
+  for (const b of [...B(4.5), ...B(9)]) assert.strictEqual(T[b.tete].kind, 'chat');
+  assert.ok(!E(12.5).rockeur && E(13.5).rockeur && !E(15).rockeur);
+  for (let t = 0; t < 16; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
+  assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
 });
