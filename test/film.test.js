@@ -600,7 +600,13 @@ test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres
     assert.ok(SX.chambreHeure(5.5, annee) - SX.chambreHeure(0.5, annee) >= 3, 'les heures défilent');
   }
   assert.ok(SX.chambrePile(3, '52') > SX.chambrePile(3, 'spe'), 'plus de livres en 5/2');
-  assert.notStrictEqual(SX.chambreSaison(0.5, '52'), SX.chambreSaison(5.5, '52'), 'les saisons défilent à la fenêtre en 5/2');
+  // bureau dans l'angle de la pièce, Sixtine vue de dos, en vue isométrique (caméra lointaine, focale longue), sans fenêtre
+  const cam = SX.chambreCamera(3), six = SX.CHAMBRE_SIXTINE;
+  assert.ok(cam.pos[2] > six[2] + 3 && cam.pos[0] > six[0] + 3 && cam.pos[1] > 4, `caméra ${cam.pos}`);
+  assert.ok(cam.f > 600, 'focale longue (presque isométrique)');
+  const cols = new Set(SX.chambreDecor().faces.map((f) => f.c));
+  assert.ok(!cols.has('#1c2640') && !cols.has('#f2efe6'), 'pas de fenêtre');
+  assert.deepStrictEqual(SX.CHAMBRE_CHATS.map((c) => c.surBureau), [true, true], 'les deux chattes sur le bureau');
   assert.strictEqual(SX.musicFor('chambre', 1), 'rock');
   assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
 });
