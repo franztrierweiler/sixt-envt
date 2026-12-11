@@ -251,12 +251,15 @@ test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tour
   assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
 });
 
-test('démarrage direct : pas d\'écran titre, bandeau pour le son', () => {
+test('écran de lancement : le film et le son partent ensemble au clic sur « Lancer le film »', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
-  assert.strictEqual(SX.autoStart, true);
-  assert.ok(!src.includes('drawTitle'), 'plus d\'écran titre');
-  assert.ok(src.includes('SX.copy.son'));
-  assert.strictEqual(SX.copy.son, '🔊 Touchez pour le son');
+  assert.strictEqual(SX.autoStart, false);
+  assert.strictEqual(SX.copy.lancer, 'LANCER LE FILM');
+  const B = SX.LAUNCH_BTN;
+  assert.ok(Math.abs(B.x + B.w / 2 - SX.W / 2) <= 1 && B.y + B.h < SX.H && B.w >= SX.textWidth(SX.copy.lancer) + 24, JSON.stringify(B));
+  assert.match(src, /function drawLaunch/);
+  assert.match(src, /st\.mode === 'wait'/);
+  assert.ok(src.includes('SX.copy.son'), 'bandeau de secours si le son reste bloqué');
 });
 
 test('matrice : chats DJ (4 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
@@ -385,13 +388,6 @@ test('quai : station plus sombre, carrelage biseauté en quinconce sur la voûte
   const zs = (y) => J.verticaux.filter((s) => Math.abs(s[0][1] - y) < 1e-6 && s[0][0] > 0).map((s) => s[0][2]).sort((a, b) => a - b);
   const r0 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1]), r1 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1] + 0.15);
   assert.ok(Math.abs(Math.abs(r0[0] - r1[0]) - 0.15) < 1e-6, 'rangs décalés d\'un demi-carreau');
-});
-
-test('le son tente de démarrer seul au chargement, et tout geste (toucher, clic, touche) le débloque sinon', () => {
-  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
-  const ready = main.slice(main.indexOf('function ready()'));
-  assert.match(ready, /audio\.unlock\(\)/, 'essai de lecture automatique dans ready()');
-  for (const ev of ['touchend', 'click', 'keydown']) assert.match(main, new RegExp(`'${ev}'`), ev);
 });
 
 test('pas de légendes descriptives sur la sup et la spé', () => {

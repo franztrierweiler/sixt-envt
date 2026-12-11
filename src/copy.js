@@ -3,7 +3,7 @@ globalThis.SX = globalThis.SX || {};
 SX.copy = {
   titre: 'SIXTINE',
   sousTitre: "De Janson-de-Sailly à l'ENVT",
-  lancer: 'LANCER',
+  lancer: 'LANCER LE FILM',
   son: '🔊 Touchez pour le son',
   matrice: 'Faisons entrer Sixtine dans la matrice de la 5/2',
   rejouer: 'REJOUER',

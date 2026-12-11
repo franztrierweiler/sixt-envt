@@ -1,5 +1,5 @@
-// Boucle principale : le film démarre seul, comme au cinéma ; le son aussi si le navigateur l'autorise, sinon au
-// premier geste (bandeau) ; écran de fin.
+// Boucle principale : écran de lancement (le clic sur « Lancer le film » démarre l'image et le son ensemble, les
+// navigateurs refusant le son avant un geste), film, écran de fin. Bandeau de secours si le son reste bloqué.
 (function (SX) {
   const W = SX.W, H = SX.H;
   const cv = document.getElementById('c');
@@ -23,15 +23,23 @@
   let vignette = null;
   window.addEventListener('resize', fit);
 
-  const BTN = SX.REPLAY_BTN;
-  function drawButton(label, t) {
+  const BTN = SX.REPLAY_BTN, LB = SX.LAUNCH_BTN;
+  function drawButton(label, t, B = BTN) {
     const pulse = Math.floor(t * 2) % 2;
-    g.fillStyle = '#000000aa'; g.fillRect(BTN.x - 2, BTN.y - 2, BTN.w + 4, BTN.h + 4);
-    g.fillStyle = pulse ? '#ffd34e' : '#ffe27a'; g.fillRect(BTN.x, BTN.y, BTN.w, BTN.h);
-    g.fillStyle = '#1a1423'; g.beginPath(); g.moveTo(BTN.x + 10, BTN.y + 4); g.lineTo(BTN.x + 10, BTN.y + 14); g.lineTo(BTN.x + 18, BTN.y + 9); g.closePath(); g.fill();
-    SX.text(g, label, BTN.x + 22, BTN.y + 6, { color: '#1a1423' });
+    g.fillStyle = '#000000aa'; g.fillRect(B.x - 2, B.y - 2, B.w + 4, B.h + 4);
+    g.fillStyle = pulse ? '#ffd34e' : '#ffe27a'; g.fillRect(B.x, B.y, B.w, B.h);
+    g.fillStyle = '#1a1423'; g.beginPath(); g.moveTo(B.x + 10, B.y + 4); g.lineTo(B.x + 10, B.y + 14); g.lineTo(B.x + 18, B.y + 9); g.closePath(); g.fill();
+    SX.text(g, label, B.x + 22, B.y + 6, { color: '#1a1423' });
   }
   const inBtn = (x, y) => x >= BTN.x && x <= BTN.x + BTN.w && y >= BTN.y && y <= BTN.y + BTN.h;
+  // Écran de lancement : titre, sous-titre et bouton sur la nuit de la station.
+  function drawLaunch(t) {
+    g.fillStyle = '#08080b'; g.fillRect(0, 0, W, H);
+    SX.text(g, SX.copy.titre, W / 2, 48, { align: 'center', scale: 3, color: '#ffe27a', shadow: '#3a2a10' });
+    SX.text(g, SX.copy.sousTitre, W / 2, 84, { align: 'center', color: '#d9dde2' });
+    drawButton(SX.copy.lancer, t, LB);
+  }
+  function launch() { st.mode = 'play'; enableSound(); start(); music(); }
 
   // Bandeau qui invite à toucher l'écran pour avoir le son (les navigateurs l'exigent).
   function drawSoundBanner(t) {
@@ -69,6 +77,7 @@
     g.setTransform(SC, 0, 0, SC, 0, 0);
     g.imageSmoothingEnabled = true;
     if (st.mode === 'loading') { g.fillStyle = '#14122a'; g.fillRect(0, 0, W, H); return; }
+    if (st.mode === 'wait') { drawLaunch(performance.now() / 1000); return; }
     const m = tl.at(Math.min(st.t, tl.total));
     m.scene.draw(g, m.local, api);
     if (!vignette) { vignette = g.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.62); vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,0,0,0.35)'); }
@@ -83,12 +92,13 @@
     return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height];
   }
   function tap(x, y) {
+    if (st.mode === 'wait') { launch(); return; } // tout l'écran lance le film
     if (!sound) { enableSound(); music(); if (!(st.mode === 'end' && inBtn(x, y))) return; } // premier geste : le son
     if (st.mode === 'end' && inBtn(x, y)) { audio.stop(); start(); return; }
     particles.burst(x, y, 10, { colors: ['#ffd34e', '#ff9fb8', '#7fd6ff'] }); audio.sfx('meow');
   }
   document.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = toLogical(e); tap(x, y); }); // toute la page, bandes noires comprises
-  document.addEventListener('keydown', (e) => { if (!sound) enableSound(); if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
+  document.addEventListener('keydown', (e) => { if (st.mode === 'wait') { e.preventDefault(); launch(); return; } if (!sound) enableSound(); if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
   for (const ev of ['touchend', 'click']) document.addEventListener(ev, () => { if (!sound) enableSound(); }); // iOS ne compte que ces gestes comme activation
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { audio.resume(); last = performance.now(); } });
@@ -112,8 +122,7 @@
       st.mode = 'play'; st.t = Math.min(Math.max(0, still), tl.total);
       draw(); document.title = 'ready'; return;
     }
-    if (SX.autoStart) start(); // comme au cinéma : le film commence tout de suite
-    audio.unlock(); // le son démarre seul si le navigateur l'autorise ; sinon, au premier geste (bandeau)
+    if (SX.autoStart) start(); else st.mode = 'wait'; // écran de lancement : le clic démarre l'image et le son
     requestAnimationFrame(loop);
   }
 })(globalThis.SX);
