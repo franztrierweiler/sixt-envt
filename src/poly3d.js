@@ -81,7 +81,7 @@ globalThis.SX = globalThis.SX || {};
   }
   // Sphère à n méridiens et n/2 parallèles (pôles en triangles).
   function sphere(ctr, r, c, n = 8) {
-    const m = n / 2, verts = [], faces = [];
+    const m = Math.ceil(n / 2), verts = [], faces = []; // nombre entier de rangées, même si n est impair
     for (let j = 0; j <= m; j++) { const ph = Math.PI * j / m; for (let i = 0; i < n; i++) { const th = 2 * Math.PI * i / n; verts.push([ctr[0] + r * Math.sin(ph) * Math.cos(th), ctr[1] + r * Math.cos(ph), ctr[2] + r * Math.sin(ph) * Math.sin(th)]); } }
     const ci = verts.length; verts.push(ctr.slice());
     const at = (j, i) => j * n + (i % n);

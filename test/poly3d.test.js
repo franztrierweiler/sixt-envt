@@ -59,3 +59,11 @@ test('brouillard : un maillage qui passe derrière la caméra et se perd au loin
   const n = SX.P3.render(g, [SX.P3.merge(floor, { verts: [[0, 0, -150], [0, 0, 15]], faces: [] })], SX.P3.camera([0, 0, 0], [0, 0, -1], 60), { fog: '#000000', fogFar: 40 });
   assert.ok(n >= 1, `${n} face(s)`);
 });
+
+test('sphère : chaque face pointe vers des sommets existants, n pair ou impair', () => {
+  for (let n = 4; n <= 12; n++) {
+    const s = SX.P3.sphere([0, 0, 0], 1, '#fff', n);
+    assert.ok(s.faces.every((f) => f.i.every((k) => s.verts[k])), `n = ${n}`);
+    assert.ok(s.verts.every((v) => Math.abs(Math.hypot(...v) - 1) < 1e-9 || v.every((c) => c === 0)), `n = ${n} : sommets sur la sphère`);
+  }
+});
