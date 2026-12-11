@@ -264,8 +264,8 @@ test('matrice : chats DJ (4 s) avant la rentrée 2025, contre-plongée, phrase e
   assert.strictEqual(m.duration, 4);
   assert.ok(m.order > 6 && m.order < 7);
   assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
-  assert.ok(SX.M.djCat('argent').faces.length <= 250);
-  assert.ok(SX.M.djCat('or').faces.length <= 250);
+  assert.ok(SX.M.djCat('argent').faces.length <= 500);
+  assert.ok(SX.M.djCat('or').faces.length <= 500);
   assert.ok(SX.M.mixer().faces.length <= 200);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -418,4 +418,13 @@ test('quai : panneau d\'information détaillé (deux prochains trains, direction
   assert.ok(p.trains[0].min < p.trains[1].min);
   assert.ok(p.direction.length > 5 && /^\d\d:\d\d$/.test(p.heure), JSON.stringify(p));
   assert.strictEqual(SX.quaiInfo(5.5).trains[0].min, 0, 'le train arrive : 0 min, à quai');
+});
+
+test('chats DJ mieux dessinés : visière bordée, LED, col et revers, ceinture, gants, queue', () => {
+  for (const h of ['argent', 'or']) {
+    const m = SX.M.djCat(h), cs = new Set(m.faces.map((f) => f.c));
+    assert.ok(m.faces.length <= 500, `${h} : ${m.faces.length} faces`);
+    assert.ok(m.faces.some((f) => f.e), `${h} : LED lumineuses`);
+    for (const c of ['#e89aa8', '#2a2a30', '#8a7040']) assert.ok(cs.has(c), `${h} : ${c} (oreille, revers, boucle)`);
+  }
 });

@@ -199,26 +199,52 @@ globalThis.SX = globalThis.SX || {};
   // (sans inscription ni logo), oreilles de chat sur le casque, queue. helmet : 'argent' (visière en bandeau)
   // ou 'or' (visière noire pleine).
   function djCat(helmet) {
-    const FUR = helmet === 'or' ? '#2b2b2e' : '#c98b4a', JACKET = '#141416', SHINE = helmet === 'or' ? '#d9b44a' : '#c9ced6';
+    const gold = helmet === 'or', FUR = gold ? '#2b2b2e' : '#c98b4a', FUR_L = gold ? '#4a4a50' : '#e8b07a', JACKET = '#141416', LAPEL = '#2a2a30';
+    const SHINE = gold ? '#d9b44a' : '#c9ced6', RIM = gold ? '#9c7a24' : '#8f969f', GLOVE = '#0e0e10';
+    const glow = (m) => { m.faces.forEach((f) => { f.e = true; }); return m; };
     const parts = [
-      ecyl(-0.09, 0, 0.06, 0.05, 0.05, 0.5, '#1c1c20', 1, 1, 6), ecyl(0.09, 0, 0.06, 0.05, 0.05, 0.5, '#1c1c20', 1, 1, 6), // jambes
-      P.box([-0.15, 0, -0.04], [-0.03, 0.06, 0.12], '#0c0c0e'), P.box([0.03, 0, -0.04], [0.15, 0.06, 0.12], '#0c0c0e'), // bottines
-      ecyl(0, 0, 0.17, 0.2, 0.48, 0.88, JACKET, 1, 0.7), // blouson
-      P.box([-0.012, 0.5, 0.135], [0.012, 0.86, 0.145], '#3a3a40'), // fermeture
-      ecyl(0, 0, 0.2, 0.08, 0.88, 0.94, JACKET, 1, 0.7), // épaules
-      ecyl(0, 0, 0.05, 0.05, 0.93, 0.98, FUR, 1, 1, 6), // cou
-      // bras croisés : haut des bras le long du corps, avant-bras croisés devant la poitrine, pattes
-      P.box([-0.25, 0.66, -0.06], [-0.17, 0.92, 0.06], JACKET), P.box([0.17, 0.66, -0.06], [0.25, 0.92, 0.06], JACKET),
-      P.transform(P.box([-0.24, 0.64, 0.1], [0.16, 0.72, 0.18], JACKET), { rz: 0.12, pivot: [0, 0.68, 0] }),
-      P.transform(P.box([-0.16, 0.7, 0.16], [0.24, 0.78, 0.24], JACKET), { rz: -0.12, pivot: [0, 0.74, 0] }),
-      ell([0.2, 0.73, 0.15], 0.045, 0.04, 0.045, FUR, 6), ell([-0.2, 0.75, 0.21], 0.045, 0.04, 0.045, FUR, 6),
-      // casque intégral, visière, oreilles de chat
-      ell([0, 1.12, 0.01], 0.15, 0.16, 0.15, SHINE, 10),
-      helmet === 'or' ? ell([0, 1.1, 0.06], 0.135, 0.11, 0.11, '#050506', 8) : P.box([-0.13, 1.1, 0.1], [0.13, 1.15, 0.16], '#050506'),
-      tri(-0.14, -0.04, 1.22, -0.11, 1.36, -0.02, 0.02, SHINE), tri(0.04, 0.14, 1.22, 0.11, 1.36, -0.02, 0.02, SHINE),
-      tri(-0.12, -0.06, 1.24, -0.105, 1.32, 0.021, 0.025, '#e89aa8'), tri(0.06, 0.12, 1.24, 0.105, 1.32, 0.021, 0.025, '#e89aa8'),
-      P.transform(P.cyl(0, 0, 0.03, 0.02, 0, 0.5, FUR, 6), { rx: -0.5, rz: 0.4, t: [0.08, 0.5, -0.12] }), // queue
+      // jambes (pantalon ajusté), bottines à semelle et bout arrondi
+      ecyl(-0.085, 0, 0.065, 0.05, 0.07, 0.5, '#1c1c20', 1, 1, 6), ecyl(0.085, 0, 0.065, 0.05, 0.07, 0.5, '#1c1c20', 1, 1, 6),
+      P.box([-0.15, 0, -0.06], [-0.03, 0.025, 0.12], '#2a2a2e'), P.box([0.03, 0, -0.06], [0.15, 0.025, 0.12], '#2a2a2e'),
+      ecyl(-0.09, 0.01, 0.06, 0.055, 0.025, 0.13, GLOVE, 1, 1.3, 6), ecyl(0.09, 0.01, 0.06, 0.055, 0.025, 0.13, GLOVE, 1, 1.3, 6),
+      ell([-0.09, 0.045, 0.08], 0.055, 0.04, 0.05, GLOVE, 5), ell([0.09, 0.045, 0.08], 0.055, 0.04, 0.05, GLOVE, 5),
+      // ceinture et boucle
+      ecyl(0, 0, 0.165, 0.165, 0.47, 0.52, '#1a1a1c', 1, 0.72, 8), P.box([-0.035, 0.475, 0.115], [0.035, 0.515, 0.13], '#8a7040'),
+      // blouson de cuir : buste, épaules arrondies, col montant, revers, fermeture, poches
+      ecyl(0, 0, 0.17, 0.2, 0.52, 0.86, JACKET, 1, 0.7, 8),
+      ecyl(0, 0, 0.2, 0.1, 0.86, 0.93, JACKET, 1, 0.7, 8),
+      ell([-0.19, 0.87, 0], 0.07, 0.06, 0.08, JACKET, 5), ell([0.19, 0.87, 0], 0.07, 0.06, 0.08, JACKET, 5),
+      ecyl(0, 0, 0.075, 0.09, 0.9, 1.0, LAPEL, 1, 1, 8), // col montant
+      P.transform(P.box([-0.1, 0.74, 0.13], [-0.03, 0.9, 0.145], LAPEL), { rz: -0.25, pivot: [-0.03, 0.9, 0] }),
+      P.transform(P.box([0.03, 0.74, 0.13], [0.1, 0.9, 0.145], LAPEL), { rz: 0.25, pivot: [0.03, 0.9, 0] }),
+      P.box([-0.01, 0.52, 0.138], [0.01, 0.9, 0.146], '#5a5a62'), // fermeture éclair
+      P.box([-0.15, 0.56, 0.12], [-0.07, 0.58, 0.135], LAPEL), P.box([0.07, 0.56, 0.12], [0.15, 0.58, 0.135], LAPEL), // rabats de poches
+      // bras croisés : bras le long du buste, avant-bras croisés devant la poitrine, gants de cuir
+      ecyl(-0.22, 0.02, 0.05, 0.055, 0.66, 0.9, JACKET, 1, 1, 6), ecyl(0.22, 0.02, 0.05, 0.055, 0.66, 0.9, JACKET, 1, 1, 6),
+      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, JACKET, 6), { rz: Math.PI / 2 + 0.15, t: [-0.02, 0.7, 0.15] }),
+      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, JACKET, 6), { rz: Math.PI / 2 - 0.15, t: [0.02, 0.76, 0.2] }),
+      ell([0.21, 0.73, 0.15], 0.05, 0.045, 0.05, GLOVE, 6), ell([-0.21, 0.79, 0.2], 0.05, 0.045, 0.05, GLOVE, 6),
+      ecyl(0.18, 0.15, 0.052, 0.052, 0.7, 0.75, FUR_L, 1, 1, 6), ecyl(-0.18, 0.2, 0.052, 0.052, 0.76, 0.81, FUR_L, 1, 1, 6), // fourrure au poignet
+      // casque intégral à facettes
+      ell([0, 1.13, 0.01], 0.155, 0.165, 0.155, SHINE, 9),
+      ecyl(0, 0.01, 0.12, 0.13, 0.98, 1.02, RIM, 1, 1, 8), // bas du casque
     ];
+    if (gold) parts.push( // visière noire pleine, bordée d'or plus sombre, fine ligne de LED au menton
+      ell([0, 1.1, 0.065], 0.14, 0.125, 0.11, RIM, 9), ell([0, 1.1, 0.075], 0.125, 0.11, 0.105, '#050506', 9),
+      glow(P.box([-0.07, 1.02, 0.155], [0.07, 1.03, 0.165], '#ff5ad1')));
+    else { // visière en bandeau, bordée, avec une rangée de LED
+      parts.push(ecyl(0, 0.01, 0.159, 0.159, 1.085, 1.165, '#050506', 1, 1, 9), ecyl(0, 0.01, 0.162, 0.162, 1.075, 1.085, RIM, 1, 1, 9), ecyl(0, 0.01, 0.161, 0.156, 1.165, 1.175, RIM, 1, 1, 9));
+      ['#ff3b30', '#ffd34e', '#3ecf5a', '#7fd6ff', '#ff5ad1'].forEach((c, k) => parts.push(glow(P.box([-0.085 + k * 0.04 - 0.012, 1.118, 0.168], [-0.085 + k * 0.04 + 0.012, 1.13, 0.172], c))));
+    }
+    parts.push(
+      // oreilles de chat (intérieur rose, touffe de poils)
+      tri(-0.14, -0.04, 1.22, -0.11, 1.38, -0.02, 0.02, SHINE), tri(0.04, 0.14, 1.22, 0.11, 1.38, -0.02, 0.02, SHINE),
+      tri(-0.12, -0.06, 1.24, -0.105, 1.33, 0.021, 0.025, '#e89aa8'), tri(0.06, 0.12, 1.24, 0.105, 1.33, 0.021, 0.025, '#e89aa8'),
+      tri(-0.105, -0.085, 1.24, -0.1, 1.29, 0.026, 0.03, FUR_L), tri(0.085, 0.105, 1.24, 0.1, 1.29, 0.026, 0.03, FUR_L),
+      // queue en trois segments qui se recourbe, bout plus clair
+      P.transform(P.cyl(0, 0, 0.032, 0.03, 0, 0.22, FUR, 6), { rx: -0.9, t: [0.06, 0.5, -0.12] }),
+      P.transform(P.cyl(0, 0, 0.03, 0.026, 0, 0.2, FUR, 6), { rx: -0.2, rz: -0.5, t: [0.06, 0.63, -0.3] }),
+      P.transform(P.cyl(0, 0, 0.026, 0.012, 0, 0.12, FUR_L, 6), { rx: 0.4, rz: -0.9, t: [0.15, 0.8, -0.34] }));
     return P.merge(...parts);
   }
 
