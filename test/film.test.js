@@ -482,7 +482,7 @@ test('véto : même scène, puis un chat rockeur fait un riff et chats et chiens
   assert.ok(E(5).rock && E(5).humeur === 'danse');
   assert.ok(SX.resultatTetes().every((h, i) => SX.resultatHumeur('veto', 6, i) === 'danse'));
   const sfx = runScene('veto', [0.2, 3.1, 4.1]);
-  for (const n of ['roulement', 'stamp', 'riff']) assert.ok(sfx.includes(n), n);
+  for (const n of ['roulement', 'stamp', 'daftriff']) assert.ok(sfx.includes(n), n);
 });
 
 test('matrice : la techno French house commence avec les chats DJ (grosse caisse à chaque temps, filtre qui s\'ouvre, pompe)', () => {
