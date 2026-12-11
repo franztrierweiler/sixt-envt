@@ -366,7 +366,7 @@ test('JANSON DE SAILLY est écrit au-dessus de la porte du lycée', () => {
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   SX.scenes.find((s) => s.id === 'janson').draw(g, 16.5, api);
-  assert.ok(texts.includes('JANSON DE SAILLY'), texts.join('|'));
+  assert.ok(texts.join('').includes('JANSONDESAILLY'), texts.join('|')); // lettre par lettre, en perspective
 });
 
 test('toits en 3D : survol d\'îlots haussmanniens détaillés (zinc, lucarnes, mitrons, fenêtres allumées)', () => {

@@ -280,7 +280,10 @@
     const l = P.project([x0, y, z], cam), r = P.project([x1, y, z], cam);
     if (!l || !r) return;
     const sc = Math.abs(r[0] - l[0]) / (chars * 6);
-    if (sc > 0.12) SX.text(g, str, (l[0] + r[0]) / 2, (l[1] + r[1]) / 2 - 4 * sc, { scale: sc, align: 'center', color });
+    if (sc <= 0.12) return;
+    // lettres en perspective sur le plan de la façade (z constant), centrées sur la ligne y
+    const h = (x1 - x0) / chars * 8 / 6, n = [...str].length, w = (x1 - x0) * n / chars, xa = (x0 + x1) / 2 - w / 2;
+    SX.textPlane(g, str, (u, v) => P.project([xa + w * u, y + h * (0.5 - v), z], cam), { color });
   }
 
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
