@@ -100,7 +100,7 @@
   for (const k of keys) {
     const im = new Image();
     im.onload = im.onerror = () => { if (--pending === 0) ready(); };
-    im.src = 'assets/' + k + '.jpg';
+    im.src = 'assets/' + k + '.png';
     api.assets[k] = im;
   }
   function ready() {

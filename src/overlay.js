@@ -30,7 +30,8 @@ globalThis.SX = globalThis.SX || {};
     const w = o.w, h = w * img.naturalHeight / img.naturalWidth;
     if (o.polaroid) { g.fillStyle = '#00000055'; g.fillRect(x - 2, y - 2, w + 8, h + 18); g.fillStyle = '#f7f3ea'; g.fillRect(x - 4, y - 4, w + 8, h + 18); }
     else if (o.frame) { g.fillStyle = o.frame; g.fillRect(x - 2, y - 2, w + 4, h + 4); }
-    g.drawImage(img, x, y, w, h);
+    const smooth = g.imageSmoothingEnabled;
+    g.imageSmoothingEnabled = false; g.drawImage(img, x, y, w, h); g.imageSmoothingEnabled = smooth !== false; // pixels francs
     if (o.polaroid && o.label) SX.text(g, o.label, x + w / 2, y + h + 4, { align: 'center', color: '#2a2430' });
     return { w, h };
   };

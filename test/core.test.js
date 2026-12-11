@@ -37,12 +37,26 @@ test('resetRun : REJOUER rejoue les bruitages et vide les particules', () => {
   assert.strictEqual(cleared, 1);
 });
 
-test('les photos nettes de Sixtine sont publiées en JPEG', () => {
-  for (const k of ['portrait', 'oraux', 'tp', 'nash']) assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', k + '.jpg')), k + '.jpg');
-});
-
 test('sceneStart : début d\'un plan nommé (?scene=), 0 si le nom est inconnu', () => {
   const scenes = [{ id: 'a', duration: 6 }, { id: 'b', duration: 7 }, { id: 'c', duration: 9 }];
   assert.strictEqual(SX.sceneStart(scenes, 'c'), 13);
   assert.strictEqual(SX.sceneStart(scenes, 'zzz'), 0);
+});
+
+test('photos : pixelisations PNG d\'au plus 64 px de large, plus aucun JPEG', () => {
+  const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'assets');
+  for (const k of ['portrait', 'oraux', 'tp', 'nash']) {
+    const buf = fs.readFileSync(path.join(dir, k + '.png'));
+    assert.ok(buf.readUInt32BE(16) <= 64, `${k} : ${buf.readUInt32BE(16)} px`);
+  }
+  assert.deepStrictEqual(fs.readdirSync(dir).filter((f) => /\.jpe?g$/i.test(f)), []);
+  assert.match(fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'utf8'), /'\.png'/);
+});
+
+test('SX.photo dessine en pixels francs puis rétablit le lissage', () => {
+  require('../tools/load.js')();
+  const log = [];
+  const g = { set imageSmoothingEnabled(v) { log.push(v); }, get imageSmoothingEnabled() { return log.length ? log[log.length - 1] : true; }, fillRect() {}, drawImage() { log.push('draw'); } };
+  SX.photo(g, { naturalWidth: 48, naturalHeight: 60 }, 0, 0, { w: 48 });
+  assert.deepStrictEqual(log, [false, 'draw', true]);
 });
