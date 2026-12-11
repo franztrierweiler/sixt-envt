@@ -26,23 +26,176 @@ globalThis.SX = globalThis.SX || {};
   };
   SX.OUTFITS = OUTFITS;
 
+  // Tête de Sixtine : crâne modelé (front, pommettes, mâchoire, menton), yeux en amande, nez, bouche souriante,
+  // joues rosées, oreilles, cheveux châtain foncé en mèches, longs dans le dos et devant les épaules.
+  // Tri du peintre : chaque détail du visage est un polygone plat posé sur une facette du crâne, avec le même
+  // centre (moyenne des sommets) et décalé vers l'extérieur ; il est donc toujours dessiné après sa facette.
+  const FACE = { crease: '#e3b4a0', blush: '#eeada0', white: '#fbf8f3', iris: '#6e4b2a', pupil: '#1b110d', shine: '#fffdf6',
+    lash: '#22150e', brow: '#4a2c1e', lip: '#c96f78', mouth: '#7c2f3a', nostril: '#a86a5e', ear: '#ecc2ad' };
+  const HAIR3 = '#472a1b';
+  // Profil du crâne, de haut en bas : [y, demi-largeur, profondeur avant, profondeur arrière, avancée].
+  const CRANE = [[1.62, 0.05, 0.046, 0.058, 0], [1.592, 0.074, 0.074, 0.087, 0], [1.572, 0.079, 0.086, 0.093, 0], [1.552, 0.081, 0.083, 0.093, 0],
+    [1.528, 0.081, 0.081, 0.09, 0], [1.508, 0.079, 0.086, 0.084, 0.002], [1.49, 0.071, 0.09, 0.074, 0.004], [1.462, 0.056, 0.087, 0.058, 0.006],
+    [1.444, 0.032, 0.082, 0.042, 0.008]];
+  // Méridiens en degrés (0 = face, vers +x) : facettes fines sur le visage. Colonne 0 : œil gauche, 13 : milieu.
+  const LONG = [10, 34, 55, 78, 100, 130, 160, 200, 230, 260, 282, 305, 326, 350];
+  const TC = [0, 1.535, 0.005]; // centre de la tête
+  const pw = (v, e) => Math.sign(v) * Math.abs(v) ** e;
+  // Point du crâne au méridien th (degrés) et à la hauteur y ; k > 1 : coque écartée du centre (cheveux).
+  function crane(th, y, k = 1) {
+    let j = 0; while (j < CRANE.length - 2 && y < CRANE[j + 1][0]) j++;
+    const a = CRANE[j], b = CRANE[j + 1], u = Math.max(0, Math.min(1, (a[0] - y) / (a[0] - b[0])));
+    const [w, df, db, zc] = [1, 2, 3, 4].map((i) => a[i] + (b[i] - a[i]) * u);
+    const r = th * Math.PI / 180, s = Math.sin(r), c = Math.cos(r);
+    const p = [w * pw(s, 0.85), y, TC[2] + zc + (c >= 0 ? df : db) * pw(c, 0.85)];
+    return [p[0] * k, TC[1] + (p[1] - TC[1]) * k, TC[2] + (p[2] - TC[2]) * k];
+  }
+  const VT = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]],
+    add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k],
+    dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    mean: (q) => [0, 1, 2].map((k) => q.reduce((s, p) => s + p[k], 0) / q.length),
+  };
+  // Ramène la moyenne des sommets d'un polygone 2D vers l'origine en doublant des sommets (forme inchangée).
+  // Les trois premiers sommets restent distincts : le moteur en tire la normale.
+  function centrer(pts) {
+    pts = pts.map((p) => p.slice());
+    for (let it = 0; it < 40; it++) {
+      const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n, now = Math.hypot(mx, my);
+      if (now < 1e-4) break;
+      let best = -1, bv = now;
+      for (let i = 2; i < n; i++) { const v = Math.hypot((mx * n + pts[i][0]) / (n + 1), (my * n + pts[i][1]) / (n + 1)); if (v < bv) { bv = v; best = i; } }
+      if (best < 0) break;
+      pts.splice(best + 1, 0, pts[best].slice());
+    }
+    return pts;
+  }
+
+  // o : options de sixtine (beast, lod) ; rx : inclinaison de la tête (pivot au cou) ; bete : niveau de bête à concours.
+  // Les mèches qui pendent sous la tête restent verticales.
+  function teteSixtine(o, rx, bete) {
+    const rot = (p) => P.transform({ verts: [p], faces: [] }, { rx, pivot: [0, 1.4, 0] }).verts[0];
+    const hc = rot(TC);
+    const m = { verts: [TC.slice()], faces: [] }; // sommet 0 : centre de la tête, pour éliminer les faces cachées
+    const add = (pts, c, ci = 0) => { const off = m.verts.length; m.verts.push(...pts); m.faces.push({ i: pts.map((_, k) => off + k), c, ci }); };
+    const nL = LONG.length, Y = CRANE.map((r) => r[0]);
+    const g = Y.map((y) => LONG.map((th) => crane(th, y)));
+    const cell = (i, j) => [g[j][i], g[j][(i + 1) % nL], g[j + 1][(i + 1) % nL], g[j + 1][i]];
+    // Cheveux : rangée où s'arrête la coque, par colonne (front dégagé, tempes, nuque).
+    const HB = [1, 2, 3, 3, 6, 8, 8, 8, 6, 3, 3, 2, 1, 1];
+    const lod = !!o.lod;
+    // crâne : les facettes entièrement sous la coque de cheveux sont omises
+    for (let i = 0; i < nL; i++) for (let j = Math.max(0, HB[i] - 1); j + 1 < Y.length; j++) add(cell(i, j), SKIN);
+    for (let i = 0; i < nL; i++) add([g[Y.length - 1][i], g[Y.length - 1][(i + 1) % nL], [0, 1.433, 0.045]], SKIN); // sous le menton
+    // détails posés sur une facette q : formes 2D [points, couleur, décalage], x vers l'extérieur (miroir mx)
+    const decal = (q, shapes, mx = 1) => {
+      const c = VT.mean(q);
+      let n = VT.norm(VT.cross(VT.sub(q[2], q[0]), VT.sub(q[q.length - 1], q[1 % q.length])));
+      if (VT.dot(n, VT.sub(c, TC)) < 0) n = n.map((v) => -v);
+      const t = VT.norm(VT.add([1, 0, 0], n, -n[0])), u = VT.cross(n, t);
+      for (const [pts, col, off] of shapes) add(centrer(pts).map(([x, y]) => VT.add(VT.add(VT.add(c, t, x * mx), u, y), n, off)), col);
+    };
+    const ring = (r, k, y0 = 0) => Array.from({ length: k }, (_, a) => [r * Math.cos(a / k * 2 * Math.PI + 0.3), y0 + r * Math.sin(a / k * 2 * Math.PI + 0.3)]);
+    const almond = [[-0.013, 0], [-0.0085, 0.0042], [-0.002, 0.006], [0.005, 0.0058], [0.0115, 0.0032], [0.0145, 0.0008], [0.0105, -0.0025], [0.004, -0.0042], [-0.003, -0.0042], [-0.009, -0.0025]];
+    // trait de cils : contour extérieur (épais en haut, petite virgule au coin externe), puis l'amande à rebours (trou)
+    const lash = [[-0.0138, 0], [-0.009, 0.0053], [-0.002, 0.0074], [0.005, 0.0072], [0.0122, 0.0048], [0.0182, 0.0032], [0.015, 0.0004], [0.0108, -0.0029], [0.004, -0.0047], [-0.003, -0.0047], [-0.0093, -0.0029], [-0.0138, 0],
+      [-0.013, 0], [-0.009, -0.0025], [-0.003, -0.0042], [0.004, -0.0042], [0.0105, -0.0025], [0.0145, 0.0008], [0.0115, 0.0025], [0.005, 0.005], [-0.002, 0.0052], [-0.0085, 0.0034]];
+    const socket = [[-0.015, 0], [-0.01, 0.0085], [0.004, 0.0105], [0.0155, 0.006], [0.017, 0.0005], [0.012, -0.005], [0, -0.0065], [-0.011, -0.0045]];
+    const brow = [[-0.0145, -0.0012], [-0.0145, 0.0022], [-0.006, 0.004], [0.004, 0.0052], [0.012, 0.0032], [0.0175, -0.0006], [0.0115, 0.0012], [0.004, 0.0028], [-0.006, 0.0012]];
+    for (const [i, mx] of [[0, 1], [12, -1]]) { // yeux : x vers l'extérieur du visage
+      if (lod) { decal(cell(i, 3), [[almond, FACE.white, 0.001], [ring(0.0045, 6), FACE.iris, 0.002], [lash, FACE.lash, 0.003]], mx); continue; }
+      decal(cell(i, 3), [[socket, FACE.crease, 0.0006], [almond, FACE.white, 0.0012], [ring(0.0045, 8), FACE.iris, 0.002], [ring(0.002, 6), FACE.pupil, 0.0026],
+        [[[0.0007, 0.0009], [0.0019, 0.0011], [0.0021, 0.0022], [0.0009, 0.0021]], FACE.shine, 0.0038], [lash, FACE.lash, 0.003]], mx);
+      decal(cell(i, 2), [[brow, FACE.brow, 0.0015]], mx);
+      decal(cell(i, 4), [[ring(0.0105, 8).map(([x, y]) => [x, y * 0.6]), FACE.blush, 0.0008]], mx); // joues
+    }
+    // bouche en léger sourire : lèvres, puis la commissure relevée
+    const lips = [[-0.0148, 0.0015], [-0.009, 0.004], [-0.0035, 0.0058], [0, 0.0045], [0.0035, 0.0058], [0.009, 0.004], [0.0148, 0.0015],
+      [0.011, -0.0025], [0.005, -0.0052], [-0.005, -0.0052], [-0.011, -0.0025]];
+    const smile = [[-0.0155, 0.0022], [-0.008, -0.0002], [0, -0.0009], [0.008, -0.0002], [0.0155, 0.0022], [0.008, 0.0006], [0, 0], [-0.008, 0.0006]];
+    decal(cell(13, 6), lod ? [[lips, FACE.lip, 0.0012]] : [[lips, FACE.lip, 0.0012], [smile, FACE.mouth, 0.0024]]);
+    // nez : arête, bout, ailes et narines
+    const zs = (y) => crane(0, y)[2];
+    const R = [0, 1.55, zs(1.55) + 0.002], T = [0, 1.504, zs(1.504) + 0.016], Cb = [0, 1.496, zs(1.496) + 0.007];
+    const side = (s) => ({ B: [s * 0.005, 1.527, zs(1.527) + 0.005], Ts: [s * 0.0075, 1.501, zs(1.501) + 0.01], W: VT.add(crane(s * 8, 1.497), [0, 0, 0.004]), S: crane(s * 7, 1.524) });
+    const L = side(-1), Rt = side(1);
+    add([R, Rt.B, T], SKIN); add([R, T, L.B], SKIN);
+    for (const q of [L, Rt]) {
+      add([R, q.S, q.B], SKIN); add([q.B, q.S, q.W, q.Ts], SKIN); add([q.B, q.Ts, T], SKIN); add([T, q.Ts, Cb], SKIN);
+      const nar = [q.Ts, q.W, Cb]; add(nar, SKIN);
+      if (!lod) decal(nar, [[ring(0.0022, 6).map(([x, y]) => [x, y * 0.55]), FACE.nostril, 0.0004]]);
+    }
+    // coque de cheveux, raie sur le côté ; mèches de couleur alternée
+    const top = crane(0, 1.637, 1.1);
+    const gh = Y.map((y) => LONG.map((th) => crane(th, y, 1.1)));
+    for (let i = 0; i < nL; i++) {
+      const col = i % 2 ? HAIR3 : HAIR, i2 = (i + 1) % nL;
+      add([top, gh[0][i2], gh[0][i]], col);
+      for (let j = 0; j < HB[i]; j++) add([gh[j][i], gh[j][i2], gh[j + 1][i2], gh[j + 1][i]], col);
+    }
+    const parts = [m];
+    // oreilles, en partie sous les cheveux
+    if (!lod) for (const s of [-1, 1]) parts.push(P.transform(ell([0, 0, 0], 0.008, 0.023, 0.014, FACE.ear, 4), { ry: s * 0.35, t: [s * 0.083, 1.528, -0.006] }));
+    parts.push(ecyl(0, -0.005, 0.038, 0.04, 1.38, 1.47, SKIN, 1, 1, lod ? 6 : 8)); // cou
+    if (bete) { // bandeau de bête à concours, sans fond ni dessus
+      const b = ecyl(0, -0.004, 0.101, 0.098, 1.59, 1.616, '#c0392b', 0.95, 1.07, 10);
+      parts.push({ verts: b.verts, faces: b.faces.slice(0, 10) });
+    }
+    if (bete >= 0.6) for (const s of [-1, 1]) parts.push(P.transform(P.box([-0.018, -0.16, -0.004], [0.018, 0, 0.004], '#c0392b'), { rx: -0.5, rz: s * 0.25, t: [s * 0.03, 1.6, -0.108] })); // rubans du bandeau, dans le dos
+    const head = P.transform(P.merge(...parts), { rx, pivot: [0, 1.4, 0] });
+    // mèches : section en losange qui s'amincit vers la pointe ; points de la tête (h) inclinés avec elle
+    const hair = { verts: [], faces: [] };
+    const tube = (path, wid, thick, c) => {
+      const n = path.length, rings = [];
+      path.forEach((p, k) => {
+        const tg = VT.norm(VT.sub(path[Math.min(n - 1, k + 1)], path[Math.max(0, k - 1)]));
+        let out = VT.sub(p, [hc[0], Math.min(p[1], hc[1]), hc[2]]);
+        out = VT.norm(VT.add(out, tg, -VT.dot(out, tg)));
+        const wd = VT.norm(VT.cross(tg, out)), f = k === n - 1 ? 0.15 : 1 - 0.4 * (k / (n - 1)) ** 1.5;
+        rings.push([VT.add(p, wd, wid * f), VT.add(p, out, thick * f), VT.add(p, wd, -wid * f), VT.add(p, out, -thick * f * 0.7)]);
+      });
+      for (let k = 0; k + 1 < n; k++) {
+        const off = hair.verts.length;
+        hair.verts.push(...rings[k], ...rings[k + 1], VT.mean([path[k], path[k + 1]]));
+        for (let a = 0; a < 4; a++) hair.faces.push({ i: [off + a, off + (a + 1) % 4, off + 4 + (a + 1) % 4, off + 4 + a], c: a === 0 && k === 1 ? HAIR2 : c, ci: off + 8 });
+      }
+    };
+    const h = (th, y, k) => rot(crane(th, y, k));
+    tube([h(32, 1.632, 1.08), h(8, 1.606, 1.13), h(-22, 1.585, 1.15), h(-52, 1.562, 1.16), h(-76, 1.532, 1.17)], 0.024, 0.009, HAIR); // mèche balayée sur le front
+    if (!lod) tube([h(28, 1.632, 1.08), h(52, 1.602, 1.14), h(70, 1.565, 1.16)], 0.016, 0.008, HAIR3);
+    for (const s of [-1, 1]) { // mèches qui encadrent le visage et tombent devant les épaules
+      tube([h(s * 62, 1.6, 1.12), h(s * 76, 1.54, 1.16), h(s * 82, 1.49, 1.19), [s * 0.088, 1.43, 0.045], [s * 0.102, 1.36, 0.088], [s * 0.104, 1.28, 0.122], [s * 0.098, 1.21, 0.126]], 0.021, 0.016, HAIR);
+      if (!lod) tube([h(s * 88, 1.6, 1.12), h(s * 98, 1.53, 1.17), [s * 0.1, 1.44, 0.008], [s * 0.127, 1.35, 0.062], [s * 0.12, 1.2, 0.102]], 0.023, 0.016, HAIR3);
+      tube([h(s * 112, 1.59, 1.12), h(s * 120, 1.5, 1.17), [s * 0.103, 1.42, -0.062], [s * 0.137, 1.35, -0.073], [s * 0.14, 1.26, -0.082], [s * 0.128, 1.18, -0.076]], 0.026, 0.016, HAIR);
+    }
+    for (const th of lod ? [155, 205] : [145, 168, 192, 215]) { // dans le dos, jusqu'au milieu du dos
+      const x = crane(th, 1.47, 1.17)[0];
+      tube([h(th, 1.6, 1.1), h(th, 1.5, 1.16), [x * 1.1, 1.4, -0.106], [x * 1.3, 1.3, -0.127], [x * 1.25, 1.15, -0.118]], lod ? 0.05 : 0.034, 0.016, th === 168 ? HAIR3 : HAIR);
+    }
+    return P.merge(head, hair);
+  }
+
   // Sixtine, 1,65 m. o : outfit, walk (phase), sit, pedal (phase), holdShirt.
   function sixtine(o = {}) {
     const C = OUTFITS[o.outfit || 'chemise'], parts = [];
     const conf = o.conf === undefined ? 1 : o.conf, bow = 0.35 * (1 - conf); // prise de confiance : tête basse et petits pas quand conf → 0
     const sw = o.walk !== undefined ? Math.sin(o.walk) * 0.5 * (0.5 + 0.5 * conf) : 0, dy = o.sit ? -0.42 : 0;
-    let bob = 0; const up = (m) => P.transform(m, { t: [0, dy + bob, 0] });
+    const pose = o.pedal !== undefined ? pedalPose(o.pedal) : null; // à vélo : cinématique inverse, voir pedalPose
+    let bob = 0; const up = (m) => P.transform(pose ? P.transform(m, pose.torso) : m, { t: [0, dy + bob, 0] });
     // Marche : la cuisse pivote à la hanche ; le genou se plie quand la jambe revient vers l'avant (phase d'oscillation)
     // et un peu à l'appui ; le corps monte et descend légèrement à chaque pas.
     const walking = o.walk !== undefined && !o.sit && o.pedal === undefined, amp = 0.5 + 0.5 * conf;
     const flex = (side) => (walking ? amp * (1.0 * Math.max(0, -side * Math.cos(o.walk)) + 0.12) : 0);
     bob = walking ? -0.025 * amp * Math.abs(Math.cos(o.walk)) : 0;
     for (const side of [-1, 1]) { // jambes : jean large, baskets
+      if (pose) { parts.push(pedalLeg(pose.legs[side > 0 ? 1 : 0], C)); continue; }
       const lx = side * 0.085;
       const thigh = ecyl(lx, 0, 0.075, 0.085, 0.42, 0.86, C.pant);
       const shin = P.merge(ecyl(lx, 0, 0.085, 0.075, 0.06, 0.43, C.pant), P.box([lx - 0.05, 0, -0.06], [lx + 0.05, 0.07, 0.12], C.shoe));
       const leg = P.merge(thigh, walking ? P.transform(shin, { rx: flex(side), pivot: [0, 0.43, 0] }) : shin);
-      const rx = o.sit ? -1.5 : o.pedal !== undefined ? -1.1 + Math.sin(o.pedal + (side > 0 ? 0 : Math.PI)) * 0.4 : sw * side;
+      const rx = o.sit ? -1.5 : sw * side;
       parts.push(P.transform(leg, { rx, pivot: [0, 0.86, 0], t: [0, dy + bob, 0] }));
     }
     parts.push(up(ecyl(0, 0, 0.16, 0.15, 0.84, 0.98, C.pant, 1.05, 0.7))); // bassin
@@ -50,23 +203,15 @@ globalThis.SX = globalThis.SX || {};
     parts.push(up(ecyl(0, 0, 0.18, 0.11, 1.32, 1.4, C.top, 0.95, 0.6))); // épaules arrondies
     const bete = o.beast === true ? 0.4 : o.beast || 0; // bête à concours, de plus en plus : bandeau, rubans, poignets dorés
     for (const side of [-1, 1]) { // bras et mains
+      if (pose) { parts.push(pedalArm(pose.arms[side > 0 ? 1 : 0], C)); continue; }
       const ax = side * 0.2, glove = side > 0 && C.glove;
       const avant = P.merge(ecyl(ax, 0, 0.038, 0.045, 0.86, 1.1, C.top), ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6), ...(bete >= 0.9 ? [ecyl(ax, 0, 0.05, 0.05, 0.88, 0.95, '#ffd34e')] : []));
       const coude = walking ? -0.25 - 0.25 * Math.max(0, side * Math.sin(o.walk)) : 0; // le coude se plie, surtout quand le bras va vers l'avant
       const arm = P.merge(ecyl(ax, 0, 0.045, 0.05, 1.1, 1.38, C.top), coude ? P.transform(avant, { rx: coude, pivot: [0, 1.1, 0] }) : avant);
-      const rx = o.holdShirt ? -1.0 : o.pedal !== undefined ? -1.1 : o.sit ? -0.9 : -sw * side * 1.2;
+      const rx = o.holdShirt ? -1.0 : o.sit ? -0.9 : -sw * side * 1.2;
       parts.push(up(P.transform(arm, { rx, pivot: [side * 0.19, 1.36, 0] })));
     }
-    const head = [];
-    head.push(ecyl(0, 0, 0.04, 0.04, 1.38, 1.46, SKIN)); // cou
-    head.push(ell([0, 1.535, 0.005], 0.085, 0.1, 0.09, SKIN, 10)); // tête, sans traits
-    head.push(ell([0, 1.565, -0.02], 0.094, 0.095, 0.095, HAIR, 10)); // calotte de cheveux
-    parts.push(up(P.box([-0.105, 1.16, -0.11], [0.105, 1.6, -0.045], HAIR))); // cheveux longs dans le dos
-    parts.push(up(P.box([-0.03, 1.2, -0.115], [0.03, 1.58, -0.108], HAIR2))); // reflet
-    for (const side of [-1, 1]) head.push(P.box([side > 0 ? 0.07 : -0.1, 1.24, -0.06], [side > 0 ? 0.1 : -0.07, 1.58, 0.06], HAIR)); // mèches qui encadrent le visage
-    if (bete) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
-    if (bete >= 0.6) for (const s of [-1, 1]) head.push(P.transform(P.box([-0.018, -0.16, -0.004], [0.018, 0, 0.004], '#c0392b'), { rx: -0.5, rz: s * 0.25, t: [s * 0.03, 1.6, -0.1] })); // rubans du bandeau, dans le dos
-    parts.push(up(P.transform(P.merge(...head), { rx: bow, pivot: [0, 1.4, 0] })));
+    parts.push(up(teteSixtine(o, bow - (pose ? pose.lean * 0.8 : 0), bete))); // tête et cheveux ; à vélo, le regard reste sur la route
     if (o.holdShirt) { // t-shirt d'intégration tenu devant elle
       parts.push(up(P.box([-0.16, 0.95, 0.15], [0.16, 1.3, 0.165], '#121014')));
       ['#ff6b6b', '#ffd34e', '#4ade80', '#7fd6ff'].forEach((c, k) => parts.push(up(P.box([-0.1 + k * 0.05, 1.16, 0.166], [-0.07 + k * 0.05, 1.2, 0.17], c))));
@@ -251,63 +396,150 @@ globalThis.SX = globalThis.SX || {};
     return { base: P.merge(...base), decals: P.merge(...decals), top: P.merge(...top) };
   }
 
-  // Chat DJ debout (1,1 m), bras croisés, fier et immobile : blouson noir, casque intégral inspiré du duo électro
-  // (sans inscription ni logo), oreilles de chat sur le casque, queue. helmet : 'argent' (visière en bandeau)
-  // ou 'or' (visière noire pleine).
+  // Chat DJ debout (1,1 m), bras croisés, fier et immobile : blouson de cuir, casque intégral lisse inspiré du duo
+  // électro (sans inscription ni logo), oreilles de chat sur le casque, queue. helmet : 'argent' (visière en bandeau,
+  // rangée de LED) ou 'or' (visière noire pleine, LED au menton).
   // o.nod : hochement de tête (rad, vers l'avant) ; o.led : décalage des couleurs des LED (animation).
+  // Le maillage porte casque(u, phi, k) : point du casque (azimut u depuis l'avant, colatitude phi, rayons × k),
+  // hochement compris, pour les liserés et reflets que la scène dessine en 2D.
   function djCat(helmet, o = {}) {
-    const gold = helmet === 'or', FUR = gold ? '#2b2b2e' : '#c98b4a', FUR_L = gold ? '#4a4a50' : '#e8b07a', JACKET = '#141416', SLEEVE = '#26262c', LAPEL = '#2a2a30';
-    const SHINE = gold ? '#d9b44a' : '#c9ced6', RIM = gold ? '#9c7a24' : '#8f969f', GLOVE = '#0e0e10';
-    const glow = (m) => { m.faces.forEach((f) => { f.e = true; }); return m; };
-    const parts = [
-      // jambes (pantalon ajusté), bottines à semelle et bout arrondi
-      ecyl(-0.085, 0, 0.065, 0.05, 0.07, 0.5, '#1c1c20', 1, 1, 6), ecyl(0.085, 0, 0.065, 0.05, 0.07, 0.5, '#1c1c20', 1, 1, 6),
-      P.box([-0.15, 0, -0.06], [-0.03, 0.025, 0.12], '#2a2a2e'), P.box([0.03, 0, -0.06], [0.15, 0.025, 0.12], '#2a2a2e'),
-      ecyl(-0.09, 0.01, 0.06, 0.055, 0.025, 0.13, GLOVE, 1, 1.3, 6), ecyl(0.09, 0.01, 0.06, 0.055, 0.025, 0.13, GLOVE, 1, 1.3, 6),
-      ell([-0.09, 0.045, 0.08], 0.055, 0.04, 0.05, GLOVE, 5), ell([0.09, 0.045, 0.08], 0.055, 0.04, 0.05, GLOVE, 5),
-      // ceinture et boucle
-      ecyl(0, 0, 0.165, 0.165, 0.47, 0.52, '#1a1a1c', 1, 0.72, 8), P.box([-0.035, 0.475, 0.115], [0.035, 0.515, 0.13], '#8a7040'),
-      // blouson de cuir : buste, épaules arrondies, col montant, revers, fermeture, poches
-      ecyl(0, 0, 0.17, 0.2, 0.52, 0.86, JACKET, 1, 0.7, 8),
-      ecyl(0, 0, 0.2, 0.1, 0.86, 0.93, JACKET, 1, 0.7, 8),
-      ell([-0.19, 0.87, 0], 0.07, 0.06, 0.08, JACKET, 5), ell([0.19, 0.87, 0], 0.07, 0.06, 0.08, JACKET, 5),
-      ecyl(0, 0, 0.075, 0.09, 0.9, 1.0, LAPEL, 1, 1, 8), // col montant
-      P.transform(P.box([-0.1, 0.74, 0.13], [-0.03, 0.9, 0.145], LAPEL), { rz: -0.25, pivot: [-0.03, 0.9, 0] }),
-      P.transform(P.box([0.03, 0.74, 0.13], [0.1, 0.9, 0.145], LAPEL), { rz: 0.25, pivot: [0.03, 0.9, 0] }),
-      P.box([-0.01, 0.52, 0.138], [0.01, 0.9, 0.146], '#5a5a62'), // fermeture éclair
-      P.box([-0.15, 0.56, 0.12], [-0.07, 0.58, 0.135], LAPEL), P.box([0.07, 0.56, 0.12], [0.15, 0.58, 0.135], LAPEL), // rabats de poches
-      // bras croisés : bras le long du buste, avant-bras croisés devant la poitrine, gants de cuir
-      ecyl(-0.22, 0.02, 0.05, 0.055, 0.66, 0.9, SLEEVE, 1, 1, 6), ecyl(0.22, 0.02, 0.05, 0.055, 0.66, 0.9, SLEEVE, 1, 1, 6),
-      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, SLEEVE, 6), { rz: Math.PI / 2 + 0.15, t: [-0.02, 0.7, 0.15] }),
-      P.transform(P.cyl(0, 0, 0.05, 0.045, -0.2, 0.2, '#303038', 6), { rz: Math.PI / 2 - 0.15, t: [0.02, 0.76, 0.2] }),
-      ell([0.21, 0.73, 0.15], 0.05, 0.045, 0.05, GLOVE, 6), ell([-0.21, 0.79, 0.2], 0.05, 0.045, 0.05, GLOVE, 6),
-      ecyl(0.18, 0.15, 0.052, 0.052, 0.7, 0.75, FUR_L, 1, 1, 6), ecyl(-0.18, 0.2, 0.052, 0.052, 0.76, 0.81, FUR_L, 1, 1, 6), // fourrure au poignet
-    ];
+    const gold = helmet === 'or', TAU = Math.PI * 2, D = Math.PI / 180;
+    const FUR = gold ? '#2b2b2e' : '#c98b4a', FUR_L = gold ? '#4a4a50' : '#e8b07a';
+    const SHINE = gold ? '#d9b44a' : '#c9ced6', LIGHT = gold ? '#ecd076' : '#e6eaef', RIM = gold ? '#9c7a24' : '#8f969f', VISOR = '#050506';
     const LEDS = ['#ff3b30', '#ffd34e', '#3ecf5a', '#7fd6ff', '#ff5ad1'], led = Math.floor(o.led || 0);
-    const head = [ // casque intégral à facettes (il hoche avec la tête)
-      ell([0, 1.13, 0.01], 0.155, 0.165, 0.155, SHINE, 12),
-      ecyl(0, 0.01, 0.12, 0.13, 0.98, 1.02, RIM, 1, 1, 8), // bas du casque
-    ];
-    if (gold) head.push( // visière noire pleine, bordée d'or plus sombre, fine ligne de LED au menton
-      ell([0, 1.1, 0.065], 0.14, 0.125, 0.11, RIM, 9), ell([0, 1.1, 0.075], 0.125, 0.11, 0.105, '#050506', 9),
-      glow(P.box([-0.07, 1.02, 0.155], [0.07, 1.03, 0.165], LEDS[(4 + led) % 5])));
-    else { // visière en bandeau, bordée, avec une rangée de LED
-      head.push(ecyl(0, 0.01, 0.159, 0.159, 1.085, 1.165, '#050506', 1, 1, 9), ecyl(0, 0.01, 0.162, 0.162, 1.075, 1.085, RIM, 1, 1, 9), ecyl(0, 0.01, 0.161, 0.156, 1.165, 1.175, RIM, 1, 1, 9));
-      LEDS.forEach((_, k) => head.push(glow(P.box([-0.085 + k * 0.04 - 0.012, 1.118, 0.168], [-0.085 + k * 0.04 + 0.012, 1.13, 0.172], LEDS[(k + led) % 5]))));
+    const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    const unit = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+    const face = (i, s, ci) => (typeof s === 'string' ? { i, c: s, ci } : { i, c: s.c, e: s.e, ci }); // s : couleur ou { c, e }
+    const colOf = (col, ...a) => (typeof col === 'function' ? col(...a) : col);
+    // Surface de révolution (axe y) : profil [[r, y]], n pans (le pan 0 face à +z), section elliptique (sx, sz) ;
+    // col(a, j, k) colore le pan k (azimut a) de la bande j ; cap0 / cap1 : couleur des fonds.
+    function lathe(prof, n, col, q = {}) {
+      const sx = q.sx || 1, sz = q.sz || 1, cx = q.cx || 0, cz = q.cz || 0, verts = [], faces = [], cis = [];
+      for (const [r, y] of prof) for (let k = 0; k < n; k++) { const a = (k - 0.5) / n * TAU; verts.push([cx + Math.sin(a) * r * sx, y, cz + Math.cos(a) * r * sz]); }
+      for (let j = 0; j + 1 < prof.length; j++) {
+        const ci = verts.push([cx, (prof[j][1] + prof[j + 1][1]) / 2, cz]) - 1; cis.push(ci);
+        for (let k = 0; k < n; k++) { const kk = k > n / 2 ? k - n : k; faces.push(face([j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k], colOf(col, kk / n * TAU, j, kk), ci)); }
+      }
+      const ring = (j) => [...Array(n).keys()].map((k) => j * n + k);
+      if (q.cap0) faces.push(face(ring(0), q.cap0, cis[0]));
+      if (q.cap1) faces.push(face(ring(prof.length - 1), q.cap1, cis[cis.length - 1]));
+      return { verts, faces };
     }
-    head.push( // oreilles de chat (intérieur rose, touffe de poils)
-      tri(-0.14, -0.04, 1.22, -0.11, 1.38, -0.02, 0.02, SHINE), tri(0.04, 0.14, 1.22, 0.11, 1.38, -0.02, 0.02, SHINE),
-      tri(-0.12, -0.06, 1.24, -0.105, 1.33, 0.021, 0.025, '#e89aa8'), tri(0.06, 0.12, 1.24, 0.105, 1.33, 0.021, 0.025, '#e89aa8'),
-      tri(-0.105, -0.085, 1.24, -0.1, 1.29, 0.026, 0.03, FUR_L), tri(0.085, 0.105, 1.24, 0.1, 1.29, 0.026, 0.03, FUR_L));
-    parts.push(
-      // queue en trois segments qui se recourbe, bout plus clair
-      P.transform(P.cyl(0, 0, 0.032, 0.03, 0, 0.22, FUR, 6), { rx: -0.9, t: [0.06, 0.5, -0.12] }),
-      P.transform(P.cyl(0, 0, 0.03, 0.026, 0, 0.2, FUR, 6), { rx: -0.2, rz: -0.5, t: [0.06, 0.63, -0.3] }),
-      P.transform(P.cyl(0, 0, 0.026, 0.012, 0, 0.12, FUR_L, 6), { rx: 0.4, rz: -0.9, t: [0.15, 0.8, -0.34] }),
-      P.transform(P.merge(...head), { rx: o.nod || 0, pivot: [0, 0.98, 0] }));
-    return P.merge(...parts);
-  }
+    // Tube lisse le long d'un chemin (repère transporté parallèlement), rayons radii, n pans ; col(i) colore le tronçon i.
+    function tube(path, radii, n, col) {
+      const verts = [], faces = [], m = path.length;
+      let N = null;
+      path.forEach((p, i) => {
+        const T = unit(sub(path[Math.min(m - 1, i + 1)], path[Math.max(0, i - 1)]));
+        if (!N) N = cross(T, Math.abs(T[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+        N = unit(sub(N, T.map((v) => v * dot(N, T))));
+        const B = cross(T, N), r = radii[i];
+        for (let k = 0; k < n; k++) { const c = Math.cos(k / n * TAU) * r, s = Math.sin(k / n * TAU) * r; verts.push([p[0] + c * N[0] + s * B[0], p[1] + c * N[1] + s * B[1], p[2] + c * N[2] + s * B[2]]); }
+      });
+      for (let i = 0; i + 1 < m; i++) {
+        const ci = verts.push(path[i].map((v, d) => (v + path[i + 1][d]) / 2)) - 1;
+        for (let k = 0; k < n; k++) faces.push(face([i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k], colOf(col, i), ci));
+      }
+      const c0 = verts.push(path[1].slice()) - 1, c1 = verts.push(path[m - 2].slice()) - 1;
+      faces.push(face([...Array(n).keys()], colOf(col, 0), c0), face([...Array(n).keys()].map((k) => (m - 1) * n + k), colOf(col, m - 2), c1));
+      return { verts, faces };
+    }
+    // Pièce mince posée sur le devant du blouson (revers, fermeture, poches) : contour [[x, y]], épousant le buste.
+    const TORSO = [[0.165, 0.5], [0.172, 0.53], [0.18, 0.6], [0.19, 0.68], [0.197, 0.76], [0.2, 0.815], [0.2, 0.825], [0.196, 0.86], [0.184, 0.893], [0.155, 0.922], [0.11, 0.942], [0.085, 0.95]], TSZ = 0.68;
+    const rAt = (y) => { for (let j = 0; j + 1 < TORSO.length; j++) { const [r0, y0] = TORSO[j], [r1, y1] = TORSO[j + 1]; if (y <= y1) return r0 + (r1 - r0) * Math.max(0, (y - y0) / (y1 - y0)); } return TORSO[TORSO.length - 1][0]; };
+    const zs = (x, y) => TSZ * Math.sqrt(Math.max(0, rAt(y) ** 2 - x * x));
+    function onChest(poly, c, dz = 0.007) {
+      const n = poly.length, verts = poly.map(([x, y]) => [x, y, zs(x, y) + dz]).concat(poly.map(([x, y]) => [x, y, zs(x, y) - 0.01]));
+      const cx = poly.reduce((s, p) => s + p[0], 0) / n, cy = poly.reduce((s, p) => s + p[1], 0) / n, ci = verts.push([cx, cy, zs(cx, cy) - 0.02]) - 1;
+      const faces = [face([...Array(n).keys()], c, ci)];
+      for (let k = 0; k < n; k++) faces.push(face([k, (k + 1) % n, n + (k + 1) % n, n + k], c, ci));
+      return { verts, faces };
+    }
+    const mirror = (m) => ({ faces: m.faces, verts: m.verts.map(([x, y, z]) => [-x, y, z]) });
 
+    // Casque : ellipsoïde lisse, couleur de chaque facette selon sa place (visière, bordures, joint, LED).
+    const HC = [0, 1.13, 0.01], HR = [0.155, 0.165, 0.16], NU = 28;
+    const surf = (u, ph, k = 1) => [HC[0] + Math.sin(ph) * Math.sin(u) * HR[0] * k, HC[1] + Math.cos(ph) * HR[1] * k, HC[2] + Math.sin(ph) * Math.cos(u) * HR[2] * k];
+    const silver = (u, ph, k) => {
+      const au = Math.abs(u) / D, d = ph / D;
+      if (au < 118 && d > 79 && d < 103) return d > 88 && d < 95 && au < 58 && k % 2 === 0 ? { c: LEDS[(k / 2 + 2 + led) % 5], e: true } : VISOR;
+      if (au < 118 && d > 76 && d < 106) return RIM;
+      if (d > 116 && d < 119) return RIM; // joint de la coque
+      return d < 50 ? LIGHT : SHINE;
+    };
+    const golden = (u, ph) => {
+      const au = Math.abs(u) / D, d = ph / D, e = (au / 60) ** 2 + ((d - 95) / 30) ** 2;
+      if (d > 124 && d < 132 && au < 32) return { c: LEDS[(4 + led) % 5], e: true }; // fine ligne de LED au menton
+      if (e < 1) return VISOR;
+      if (e < 1.32) return RIM;
+      if (d > 136) return RIM;
+      return d < 50 ? LIGHT : SHINE;
+    };
+    function shell(phis, col) {
+      const verts = [surf(0, 0)], faces = [], at = (j, k) => 1 + j * NU + ((k % NU) + NU) % NU;
+      for (const ph of phis) for (let k = 0; k < NU; k++) verts.push(surf((k - 0.5) / NU * TAU, ph));
+      const ci = verts.push(HC.slice()) - 1, kk = (k) => (k > NU / 2 ? k - NU : k);
+      for (let k = 0; k < NU; k++) faces.push(face([0, at(0, k), at(0, k + 1)], col(kk(k) / NU * TAU, phis[0] / 2, kk(k)), ci));
+      for (let j = 0; j + 1 < phis.length; j++) for (let k = 0; k < NU; k++) faces.push(face([at(j, k), at(j, k + 1), at(j + 1, k + 1), at(j + 1, k)], col(kk(k) / NU * TAU, (phis[j] + phis[j + 1]) / 2, kk(k)), ci));
+      faces.push(face([...Array(NU).keys()].map((k) => at(phis.length - 1, k)), RIM, ci));
+      return { verts, faces };
+    }
+    const PHIS = (gold ? [12, 24, 36, 48, 60, 68, 76, 84, 92, 100, 108, 116, 124, 132, 138, 144] : [12, 24, 36, 48, 60, 70, 76, 79, 88, 95, 103, 106, 112, 116, 119, 130, 144]).map((d) => d * D);
+    const ear = (s) => P.transform(P.merge( // oreille : cône aplati, intérieur rose, touffe de poils
+      lathe([[0.052, 0], [0.046, 0.05], [0.031, 0.1], [0.013, 0.14], [0.003, 0.156]], 8, SHINE, { sz: 0.42, cap0: SHINE }),
+      lathe([[0.034, 0.012], [0.028, 0.05], [0.017, 0.095], [0.004, 0.123]], 8, '#e89aa8', { sz: 0.22, cz: 0.016 }),
+      lathe([[0.012, 0.012], [0.003, 0.075]], 5, FUR_L, { sz: 0.5, cz: 0.026 })), { rz: -s * 0.32, t: [s * 0.095, 1.232, 0] });
+    const head = P.merge(
+      shell(PHIS, gold ? golden : silver),
+      lathe([[0.088, 0.962], [0.1, 0.972], [0.103, 0.988], [0.094, 0.999]], 20, RIM), // bague du cou
+      ear(-1), ear(1));
+    const cache = djCat.cache || (djCat.cache = {});
+    const body = cache[helmet] || (cache[helmet] = djCatBody());
+    const out = P.merge(body, P.transform(head, { rx: o.nod || 0, pivot: [0, 0.98, 0] }));
+    out.casque = (u, ph, k = 1) => P.transform({ verts: [surf(u, ph, k)], faces: [] }, { rx: o.nod || 0, pivot: [0, 0.98, 0] }).verts[0];
+    return out;
+
+    // Corps (fixe, mis en cache) : pantalon, bottines, ceinture, blouson, bras croisés gantés, queue.
+    function djCatBody() {
+      const JACKET = '#24242a', SEAM = '#0b0b0d', SLEEVE = '#2c2c33', LAPEL = '#2a2a30', ZIP = '#5a5a62', GLOVE = '#0e0e10', PANT = '#1c1c20';
+      const parts = [];
+      for (const s of [-1, 1]) {
+        const x = s * 0.087;
+        parts.push(
+          tube([[x, 0.5, 0], [s * 0.09, 0.31, 0.012], [x, 0.13, 0]], [0.068, 0.056, 0.046], 8, PANT), // jambe de pantalon
+          lathe([[0.047, 0.015], [0.048, 0.09], [0.045, 0.15]], 8, GLOVE, { cx: x, cz: 0.005, cap1: GLOVE }), // tige de bottine
+          ell([x, 0.036, 0.065], 0.043, 0.034, 0.068, GLOVE, 6), // bout arrondi
+          P.box([x - 0.047, 0, -0.05], [x + 0.047, 0.014, 0.13], '#2a2a2e')); // semelle
+      }
+      parts.push(
+        lathe([[0.168, 0.47], [0.168, 0.505]], 20, '#1a1a1c', { sz: 0.72 }), P.box([-0.03, 0.474, 0.112], [0.03, 0.501, 0.13], '#8a7040'), // ceinture, boucle
+        lathe(TORSO, 20, (a, j) => (j === 0 ? '#101012' : j === 5 ? SEAM : JACKET), { sz: TSZ, cap0: JACKET, cap1: JACKET }), // blouson : bas côtelé, couture d'empiècement
+        lathe([[0.086, 0.925], [0.092, 0.97], [0.1, 1.0], [0.097, 1.006]], 20, LAPEL), // col montant
+        onChest([[-0.012, 0.8], [-0.03, 0.928], [-0.078, 0.912], [-0.097, 0.868], [-0.062, 0.858], [-0.074, 0.83]], LAPEL), // revers
+        mirror(onChest([[-0.012, 0.8], [-0.03, 0.928], [-0.078, 0.912], [-0.097, 0.868], [-0.062, 0.858], [-0.074, 0.83]], LAPEL)),
+        onChest([[-0.006, 0.53], [0.006, 0.53], [0.006, 0.62], [0.006, 0.72], [0.006, 0.81], [0.006, 0.9], [-0.006, 0.9], [-0.006, 0.81], [-0.006, 0.72], [-0.006, 0.62]], ZIP, 0.01), // fermeture éclair
+        onChest([[-0.158, 0.6], [-0.08, 0.632], [-0.08, 0.646], [-0.158, 0.614]], LAPEL), mirror(onChest([[-0.158, 0.6], [-0.08, 0.632], [-0.08, 0.646], [-0.158, 0.614]], LAPEL)), // poches
+        onChest([[-0.15, 0.594], [-0.085, 0.621], [-0.085, 0.626], [-0.15, 0.599]], ZIP, 0.012), mirror(onChest([[-0.15, 0.594], [-0.085, 0.621], [-0.085, 0.626], [-0.15, 0.599]], ZIP, 0.012)));
+      // bras croisés : bras le long du buste, avant-bras croisés devant la poitrine (le gauche par-dessus)
+      for (const s of [-1, 1]) {
+        parts.push(ell([s * 0.2, 0.855, 0], 0.068, 0.06, 0.075, JACKET, 8), // épaule arrondie
+          tube([[s * 0.205, 0.875, 0], [s * 0.232, 0.78, 0], [s * 0.238, 0.69, 0.03], [s * 0.228, 0.645, 0.07]], [0.058, 0.056, 0.052, 0.05], 12, SLEEVE));
+        const top = s < 0, y0 = top ? 0.65 : 0.645, dy = top ? 0.04 : 0, z0 = top ? 0.04 : 0;
+        parts.push(tube([[s * 0.228, y0, 0.07], [s * 0.17, 0.67 + dy * 0.5, 0.15 + z0 * 0.5], [s * 0.05, 0.7 + dy, 0.19 + z0], [-s * 0.08, 0.72 + dy, 0.19 + z0 * 0.75], [-s * 0.16, 0.73 + dy, 0.15 + z0 * 0.4]], [0.05, 0.049, 0.047, 0.045, 0.043], 12, top ? '#34343c' : SLEEVE));
+        const hx = -s * 0.205, hy = 0.735 + dy, hz = 0.13 + z0 * 0.3;
+        parts.push(tube([[-s * 0.155, hy - 0.004, hz + 0.025], [-s * 0.18, hy, hz + 0.01]], [0.051, 0.051], 10, FUR_L), // fourrure au poignet
+          ell([hx, hy, hz], 0.04, 0.036, 0.03, GLOVE, 8)); // gant
+        for (let f = 0; f < 3; f++) { const fy = hy - 0.02 + f * 0.02; parts.push(tube([[hx - s * 0.02, fy, hz], [hx - s * 0.06, fy, hz - 0.025], [hx - s * 0.075, fy - 0.004, hz - 0.075]], [0.012, 0.011, 0.009], 5, GLOVE)); } // doigts
+        parts.push(tube([[hx + s * 0.01, hy + 0.025, hz + 0.015], [hx - s * 0.005, hy + 0.05, hz + 0.02], [hx - s * 0.02, hy + 0.06, hz + 0.01]], [0.012, 0.011, 0.009], 5, GLOVE)); // pouce
+      }
+      // queue lisse qui se recourbe, bout plus clair
+      const tp = [], tr = [];
+      for (let i = 0; i <= 12; i++) { const u = i / 12; tp.push([0.04 + 0.24 * u * u, 0.47 + 0.42 * u, -0.12 - 0.2 * Math.sin(u * 2.4)]); tr.push(0.032 - 0.02 * u); }
+      parts.push(tube(tp, tr, 8, (i) => (i >= 9 ? FUR_L : FUR)));
+      return P.merge(...parts);
+    }
+  }
   // Table de mixage : plateau, deux platines, potentiomètres et curseurs lumineux, pieds.
   function mixer() {
     const parts = [P.box([-0.9, 0.85, -0.3], [0.9, 0.95, 0.3], '#18181c'), P.box([-0.88, 0, -0.25], [-0.82, 0.85, -0.19], '#222'), P.box([0.82, 0, -0.25], [0.88, 0.85, -0.19], '#222')];
@@ -366,50 +598,256 @@ globalThis.SX = globalThis.SX || {};
     return P.transform(P.merge(...parts), { ry: turn, rx: 0.4 });
   }
 
-  // Vélo de ville (avance vers +z) : roues à rayons (wheelRot), cadre, guidon, selle, panier à l'avant.
-  function bike(wheelRot = 0) {
-    const R = 0.34, parts = [];
+  // Pédalage : cotes du vélo (repère du vélo, avance vers +z) partagées par bike() et sixtine({ pedal }).
+  // Phase θ de la manivelle de droite du modèle (côté +x) : pédale en bas à θ = 0, puis en arrière, en haut, en avant
+  // (sens de rotation des roues) ; l'autre pédale est à θ + π. Les scènes placent Sixtine en RIDE dans le repère du vélo.
+  const BIKE = { R: 0.34, rear: -0.52, front: 0.6, bb: [0, 0.26, 0.02], crank: 0.165, px: 0.125, seat: [0, 0.93, -0.19], grip: [0.23, 1.0, 0.34], ride: [0, 0.05, -0.18], raise: 0.04, dev: 3.2 / 9 };
+  const LEG = { hip: 0.085, thigh: 0.43, shin: 0.37, ball: [0, -0.078, 0.085], pedalTop: 0.014 }; // ball : appui de la semelle, depuis la cheville
+  const ARM = { upper: 0.26, fore: 0.28 }; // épaule → coude, coude → centre de la main
+  const pv3 = { add: (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul: (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
+  pv3.len = (a) => Math.sqrt(pv3.dot(a, a)); pv3.unit = (a) => pv3.mul(a, 1 / (pv3.len(a) || 1));
+  const rotX = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)]; // même sens que P.transform rx
+  const crankAngle = (th, side) => th + (side > 0 ? 0 : Math.PI);
+  // Axe de pédale (repère du vélo) ; inclinaison du pied et de la pédale (> 0 : pointe en bas), plus forte en bas et en arrière.
+  const pedalAt = (th, side) => { const a = crankAngle(th, side); return [side * BIKE.px, BIKE.bb[1] - BIKE.crank * Math.cos(a), BIKE.bb[2] - BIKE.crank * Math.sin(a)]; };
+  const footPitch = (th, side) => 0.2 + 0.16 * Math.cos(crankAngle(th, side) - Math.PI / 3);
+  // Cinématique inverse à deux segments : articulation entre A et T (longueurs a, b), pliée du côté de pole.
+  function ik2(A, T, a, b, pole) {
+    const d = pv3.sub(T, A), L = Math.min(a + b - 1e-6, Math.max(Math.abs(a - b) + 1e-6, pv3.len(d))), u = pv3.unit(d);
+    const p = pv3.unit(pv3.sub(pole, pv3.mul(u, pv3.dot(pole, u)))), x = (a * a - b * b + L * L) / (2 * L);
+    return pv3.add(A, pv3.add(pv3.mul(u, x), pv3.mul(p, Math.sqrt(Math.max(0, a * a - x * x)))));
+  }
+  // Segment de membre de P à Q : tronc de cône de rayons r0 (en P) et r1 (en Q).
+  function limb(Pa, Q, r0, r1, c, n = 8) {
+    const d = pv3.sub(Q, Pa), L = pv3.len(d), u = pv3.mul(d, 1 / L);
+    return P.transform(ecyl(0, 0, r0, r1, 0, L, c, 1, 1, n), { rx: Math.acos(Math.max(-1, Math.min(1, u[1]))), ry: Math.atan2(u[0], u[2]), t: Pa });
+  }
+  // Pose de Sixtine à vélo (repère de Sixtine) pour la phase th : hanches fixes, genoux par IK, pieds sur les pédales,
+  // buste penché (lean), bassin et épaules qui balancent (torso : transformation du haut du corps), mains aux poignées.
+  function pedalPose(th) {
+    const R = BIKE.ride, lean = 0.4, torso = { rx: lean, rz: 0.035 * Math.sin(th), ry: 0.045 * Math.sin(th), pivot: [0, 0.9, 0], t: [0, BIKE.raise, 0] };
+    const legs = [-1, 1].map((side) => {
+      const pedal = pv3.sub(pedalAt(th, side), R), phi = footPitch(th, side);
+      const contact = pv3.add(pedal, rotX([0, LEG.pedalTop, 0], phi)), target = pv3.sub(contact, rotX(LEG.ball, phi));
+      const hip = [side * LEG.hip, 0.86 + BIKE.raise, 0], knee = ik2(hip, target, LEG.thigh, LEG.shin, [0, 0.2, 1]);
+      const ankle = pv3.add(knee, pv3.mul(pv3.unit(pv3.sub(target, knee)), LEG.shin));
+      return { side, hip, knee, ankle, phi, pedal, ball: pv3.add(ankle, rotX(LEG.ball, phi)) };
+    });
+    const at = (p) => P.transform({ verts: [p], faces: [] }, torso).verts[0];
+    const arms = [-1, 1].map((side) => {
+      const shoulder = at([side * 0.19, 1.36, 0]), hand = pv3.add(pv3.sub([side * BIKE.grip[0], BIKE.grip[1], BIKE.grip[2]], R), [0, 0.022, -0.01]);
+      return { side, shoulder, hand, elbow: ik2(shoulder, hand, ARM.upper, ARM.fore, [side * 0.8, -0.5, -0.6]) };
+    });
+    return { th, lean, torso, legs, arms };
+  }
+  SX.BIKE = BIKE; SX.LEG = LEG; SX.pedalPose = pedalPose; SX.pedalAt = pedalAt;
+  function pedalLeg(L, C) { // cuisse épaisse, genou arrondi, mollet plus fin, chaussure inclinée comme la pédale
+    const shoe = P.merge(P.box([-0.045, -0.078, -0.07], [0.045, -0.02, 0.09], C.shoe), ell([0, -0.052, 0.095], 0.045, 0.028, 0.05, C.shoe, 6));
+    return P.merge(limb(L.hip, L.knee, 0.088, 0.064, C.pant), ell(L.knee, 0.064, 0.064, 0.064, C.pant, 6), limb(L.knee, L.ankle, 0.062, 0.047, C.pant),
+      P.transform(shoe, { rx: L.phi, t: L.ankle }));
+  }
+  function pedalArm(A, C) { // bras tendu vers la poignée, coude légèrement fléchi
+    const wrist = pv3.add(A.elbow, pv3.mul(pv3.unit(pv3.sub(A.hand, A.elbow)), ARM.fore - 0.04)), glove = A.side > 0 && C.glove;
+    return P.merge(limb(A.shoulder, A.elbow, 0.05, 0.045, C.top), limb(A.elbow, wrist, 0.044, 0.038, C.top), ell(A.hand, 0.038, 0.042, 0.045, glove || SKIN, 6));
+  }
+
+  // Vélo de ville (avance vers +z) : roues à rayons (wheelRot), cadre, guidon, selle, panier à l'avant ; pédalier
+  // (plateau, manivelles, pédales) à la phase crank, la même que sixtine({ pedal }). Par défaut, crank suit la roue
+  // (développement BIKE.dev).
+  function bike(wheelRot = 0, crank = wheelRot * BIKE.R / BIKE.dev) {
+    const { R, rear, front, bb } = BIKE, parts = [];
     const bar = (a, b, w, c) => { // tube de a à b, dans le plan yz
       const dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dy, dz);
       return P.transform(P.box([-w, -w, 0], [w, w, L], c), { rx: -Math.atan2(dy, dz), t: a });
     };
-    for (const z of [-0.52, 0.52]) {
+    for (const z of [rear, front]) {
       parts.push(P.transform(P.cyl(0, 0, R, R, -0.02, 0.02, '#1d1d22', 12), { rz: Math.PI / 2, t: [0, R, z] })); // pneu
       parts.push(P.transform(P.cyl(0, 0, R - 0.04, R - 0.04, -0.021, 0.021, '#c9ced6', 12), { rz: Math.PI / 2, t: [0, R, z] })); // jante
-      for (let k = 0; k < 3; k++) parts.push(P.transform(P.box([-0.005, -R + 0.05, -0.006], [0.005, R - 0.05, 0.006], '#8a9099'), { rx: wheelRot + k * Math.PI / 3, t: [0, R, z] }));
+      for (let k = 0; k < 3; k++) parts.push(P.transform(P.box([-0.026, -R + 0.05, -0.006], [0.026, R - 0.05, 0.006], '#5c626b'), { rx: wheelRot + k * Math.PI / 3, t: [0, R, z] }));
     }
-    const F = '#2e7d6b', crank = [0, 0.3, 0], seat = [0, 0.86, -0.18], head = [0, 0.82, 0.38];
-    parts.push(bar(crank, seat, 0.018, F), bar(crank, head, 0.02, F), bar(seat, head, 0.016, F), bar([0, R, -0.52], crank, 0.012, F), bar([0, R, -0.52], seat, 0.012, F));
-    parts.push(bar([0, R, 0.52], head, 0.015, F), bar(head, [0, 1.0, 0.32], 0.015, '#3a3a40'));
-    parts.push(P.box([-0.25, 0.99, 0.3], [0.25, 1.02, 0.34], '#3a3a40'), P.box([-0.07, 0.86, -0.3], [0.07, 0.9, -0.1], '#3a2a20')); // guidon, selle
-    parts.push(P.transform(P.cyl(0, 0, 0.1, 0.1, -0.02, 0.02, '#555', 8), { rz: Math.PI / 2, t: [0.03, 0.3, 0] })); // pédalier
+    const F = '#2e7d6b', seat = [0, 0.86, -0.17], head = [0, 0.82, 0.4], axR = [0, R, rear];
+    parts.push(bar(bb, seat, 0.018, F), bar(bb, head, 0.02, F), bar(seat, head, 0.016, F), bar(axR, bb, 0.012, F), bar(axR, seat, 0.012, F));
+    parts.push(bar([0, R, front], head, 0.015, F), bar(head, [0, BIKE.grip[1], BIKE.grip[2]], 0.015, '#3a3a40'), bar(seat, [0, BIKE.seat[1] - 0.03, BIKE.seat[2]], 0.012, '#9aa0a8'));
+    const g = BIKE.grip, s = BIKE.seat;
+    parts.push(P.box([-g[0] - 0.02, g[1] - 0.015, g[2] - 0.015], [g[0] + 0.02, g[1] + 0.015, g[2] + 0.015], '#3a3a40'), P.box([-0.075, s[1] - 0.04, s[2] - 0.11], [0.075, s[1], s[2] + 0.07], '#3a2a20')); // guidon, selle
+    // transmission, côté droit de la cycliste (-x) : plateau à branches qui tournent, pignon, chaîne
+    const CX = -0.06, ring = 0.09, cog = 0.04;
+    parts.push(P.transform(P.cyl(0, 0, ring, ring, -0.006, 0.006, '#6b7078', 10), { rz: Math.PI / 2, t: [CX, bb[1], bb[2]] }));
+    for (let k = 0; k < 2; k++) parts.push(P.transform(P.box([-0.008, -ring + 0.01, -0.012], [0.008, ring - 0.01, 0.012], '#c9ced6'), { rx: crank + k * Math.PI / 2, t: [CX - 0.006, bb[1], bb[2]] }));
+    parts.push(P.transform(P.cyl(0, 0, cog, cog, -0.006, 0.006, '#6b7078', 6), { rz: Math.PI / 2, t: [CX, R, rear] }));
+    parts.push(P.transform(bar([0, bb[1] + ring, bb[2]], [0, R + cog, rear], 0.006, '#2a2a2e'), { t: [CX, 0, 0] }), P.transform(bar([0, bb[1] - ring, bb[2]], [0, R - cog, rear], 0.006, '#2a2a2e'), { t: [CX, 0, 0] }));
+    for (const side of [-1, 1]) { // manivelles et pédales (qui restent sous la semelle)
+      const p = pedalAt(crank, side), x = side * 0.08;
+      parts.push(P.transform(bar([0, bb[1], bb[2]], [0, p[1], p[2]], 0.012, '#9aa0a8'), { t: [x, 0, 0] }));
+      parts.push(P.transform(P.box([side > 0 ? 0.09 : -0.16, -LEG.pedalTop, -0.045], [side > 0 ? 0.16 : -0.09, LEG.pedalTop, 0.045], '#26262b'), { rx: footPitch(crank, side), t: [0, p[1], p[2]] }));
+    }
     const B = '#b08a52'; // panier en osier
     parts.push(P.box([-0.17, 0.82, 0.46], [0.17, 0.84, 0.74], B), P.box([-0.17, 0.84, 0.72], [0.17, 1.02, 0.74], B), P.box([-0.17, 0.84, 0.46], [-0.15, 1.0, 0.74], B), P.box([0.15, 0.84, 0.46], [0.17, 1.0, 0.74], B));
     return P.merge(...parts);
   }
 
-  // Avion de ligne générique, blanc, sans nom ni logo (avance vers +z) : 'a380' (gros porteur à deux ponts,
-  // quatre moteurs), 'a350' (long-courrier bi-réacteur : fuselage fin, deux gros moteurs, ailettes relevées, masque
-  // noir du poste de pilotage) ou 'beluga' (cargo à bosse géante). Longueur ~7,4 unités.
-  function plane(kind) {
-    const W = '#eef2f5', G = '#b9c2cc', parts = [];
-    if (kind === 'beluga') {
-      parts.push(ell([0, 0, 0], 0.36, 0.36, 3.5, W, 8), ell([0, 0.55, 0.5], 0.62, 0.85, 2.9, W, 8), ell([0, -0.05, 3.35], 0.2, 0.16, 0.25, '#20262e', 6));
-    } else if (kind === 'a350') {
-      parts.push(ell([0, 0, 0], 0.4, 0.42, 3.8, W, 8), ell([0, 0.1, 3.45], 0.24, 0.1, 0.22, '#20262e', 6));
-      for (const sd of [-1, 1]) parts.push(P.transform(P.prism([[0, 0], [0.05, 0.5], [0.2, 0.55], [0.3, 0]], -0.02, 0.02, W), { ry: Math.PI / 2, t: [3.6 * sd, -0.15, -1.15] })); // ailettes relevées
-    } else {
-      parts.push(ell([0, 0, 0], 0.42, 0.52, 3.7, W, 8), ell([0, 0.08, 3.4], 0.22, 0.12, 0.2, '#20262e', 6));
+  // ---- Avions (avance vers +z, axe du fuselage en y = 0, roues posées en y = AV_SOL ; 1 unité ≈ 8,8 m) ----
+  // Peau tendue entre des sections de même nombre de points ; col(i, k) colore la bande k du tronçon i.
+  // Chaque tronçon a son propre centre : l'élimination des faces cachées reste juste sur une forme longue et courbe.
+  const DEG = Math.PI / 180, AV_SOL = -0.62;
+  function skin(rings, col, cap0, cap1) {
+    const m = rings[0].length, N = rings.length - 1, verts = [], faces = [], color = typeof col === 'function' ? col : () => col;
+    for (const r of rings) verts.push(...r);
+    const base = verts.length;
+    for (let i = 0; i < N; i++) {
+      const c = [0, 0, 0];
+      for (const v of rings[i].concat(rings[i + 1])) for (let a = 0; a < 3; a++) c[a] += v[a] / (2 * m);
+      verts.push(c);
     }
+    for (let i = 0; i < N; i++) for (let k = 0; k < m; k++) {
+      const k2 = (k + 1) % m;
+      faces.push({ i: [i * m + k, i * m + k2, (i + 1) * m + k2, (i + 1) * m + k], c: color(i, k), ci: base + i });
+    }
+    faces.push({ i: [...Array(m).keys()].reverse(), c: cap0 || color(0, 0), ci: base });
+    faces.push({ i: [...Array(m).keys()].map((k) => N * m + k), c: cap1 || color(N - 1, 0), ci: base + N - 1 });
+    return { verts, faces };
+  }
+  // Section elliptique d'abscisse z (angles en degrés : 0 = flanc +x, 90 = dessus).
+  const sect = (z, cy, rx, ry, angs, cx = 0) => angs.map((a) => [cx + rx * Math.cos(a * DEG), cy + ry * Math.sin(a * DEG), z]);
+  // Profil d'aile en 4 points (bord d'attaque, extrados, bord de fuite, intrados) ; n : direction de l'épaisseur.
+  const foil = (x, y, zle, zte, t, n = [0, 1]) => { const zm = zle - 0.35 * (zle - zte); return [[x, y, zle], [x + n[0] * t, y + n[1] * t, zm], [x, y, zte], [x - n[0] * t * 0.6, y - n[1] * t * 0.6, zm]]; };
+  // Profil de dérive, à la hauteur y.
+  const finR = (x, y, zle, zte, t) => { const zm = zle - 0.4 * (zle - zte); return [[x, y, zle], [x + t, y, zm], [x, y, zte], [x - t, y, zm]]; };
+  // Corde de l'aile à la demi-envergure x, par interpolation entre ses sections [x, zle, zte, t].
+  const wingAt = (W, x) => { let k = 0; while (k < W.length - 2 && W[k + 1][0] < x) k++; const a = W[k], b = W[k + 1], u = (x - a[0]) / (b[0] - a[0]); return a.map((v, j) => v + (b[j] - v) * u); };
+  // Aile d'un côté (sd = ±1) : sections principales, puis ailette (dy au-dessus du saumon, inclinaison th en degrés).
+  function wingSide(sd, W, WL, yw, cols) {
+    const [TOP, BOT, TIP] = cols, rings = W.map(([x, zle, zte, t]) => foil(sd * x, yw(x), zle, zte, t));
+    const yt = yw(W[W.length - 1][0]);
+    for (const [x, dy, zle, zte, t, th] of WL) rings.push(foil(sd * x, yt + dy, zle, zte, t, [-sd * Math.sin(th * DEG), Math.cos(th * DEG)]));
+    return skin(rings, (i, k) => (i >= W.length - 1 ? (i === rings.length - 2 ? TIP : TOP) : k < 2 ? TOP : BOT));
+  }
+  // Nacelle de réacteur : lèvre d'entrée d'air, soufflante sombre, capot, tuyère et cône d'éjection (z0 : entrée, vers −z).
+  function nacelle(x, y, z0, r, len, n, cols) {
+    const [COWL, LIP, FAN, CORE] = cols, angs = [...Array(n).keys()].map((k) => (k + 0.5) * 360 / n), R = (z, rr) => sect(z, y, rr, rr, angs, x);
+    const rings = [R(z0, r * 0.86), R(z0 - 0.07, r), R(z0 - 0.45 * len, r * 0.98), R(z0 - len, r * 0.8), R(z0 - len - 0.08, r * 0.62), R(z0 - len - 0.24, r * 0.25)];
+    return skin(rings, (i) => (i === 0 ? LIP : i < 3 ? COWL : CORE), FAN, CORE);
+  }
+  // Atterrisseur : jambe, balancier et roues par paires (dz : essieux le long du balancier).
+  const wheel = (x, y, z, r) => P.transform(P.cyl(0, 0, r, r, -0.028, 0.028, '#22252a', 7), { rz: Math.PI / 2, t: [x, y, z] });
+  function gear(x, ytop, zc, axles, r) {
+    const yw = AV_SOL + r, S = '#9aa1a9', parts = [P.box([x - 0.022, yw, zc - 0.022], [x + 0.022, ytop, zc + 0.022], S)];
+    if (axles.length > 1) parts.push(P.box([x - 0.018, yw - 0.016, zc + axles[0] - 0.03], [x + 0.018, yw + 0.016, zc + axles[axles.length - 1] + 0.03], S));
+    for (const dz of axles) for (const dx of [-0.066, 0.066]) parts.push(wheel(x + dx, yw, zc + dz, r));
+    return P.merge(...parts);
+  }
+  const lamp = (p, c, s = 0.035) => P.box([p[0] - s, p[1] - s, p[2] - s], [p[0] + s, p[1] + s, p[2] + s], c, { e: true });
+  const NAV = { rouge: '#ff3b30', vert: '#2fd35a', blanc: '#ffffff', phare: '#fff6c8' };
+
+  // A350 (long-courrier bi-réacteur), livrée sobre sans nom ni logo : fuselage long et fin, nez arrondi et plongeant,
+  // pare-brise noir en masque de raton laveur, hublots et portes, voilure en flèche à ailettes courbes, deux gros
+  // réacteurs, dérive haute à bandeau bleu, carénages de volets, trains à bogies de 6 roues, feux.
+  // o.lite : version lointaine (sans hublots ni carénages) ; o.chantier : en assemblage (apprêt vert, sans moteurs ni train).
+  function a350(o = {}) {
+    const lite = !!o.lite, ch = !!o.chantier, parts = [];
+    const W = ch ? '#b2c78e' : '#f2f4f6', BELLY = ch ? '#a3b981' : '#d5dbe1', WIN = '#34404c', MASK = '#121519', DOOR = '#c2cad3', TAIL = ch ? '#e9ecef' : '#1f3d66';
+    const WT = ch ? '#a9b1ba' : '#e6eaee', WB = ch ? '#98a0a9' : '#c7ced6';
+    const angs = lite ? [0, 45, 90, 135, 180, 225, 270, 315] : [0, 20, 28, 60, 90, 120, 152, 160, 180, 215, 250, 290, 325];
+    const mid = angs.map((a, k) => (a + (k + 1 < angs.length ? angs[k + 1] : 360)) / 2);
+    // sections [z, cy, rx, ry] : cône de queue relevé, tronçon cylindrique, nez qui plonge
+    const KEYS = [[-3.92, 0.25, 0.035, 0.045], [-3.6, 0.2, 0.1, 0.13], [-3.0, 0.11, 0.22, 0.25], [-2.4, 0.04, 0.31, 0.33], [-1.8, 0, 0.34, 0.35],
+      [2.6, 0, 0.34, 0.35], [2.95, -0.01, 0.33, 0.335], [3.15, -0.025, 0.305, 0.31], [3.42, -0.05, 0.25, 0.245], [3.62, -0.08, 0.17, 0.16], [3.76, -0.1, 0.08, 0.075]];
+    const DOORS = [[2.66, 2.78], [1.15, 1.27], [-1.05, -0.93], [-2.25, -2.15]];
+    const zs = [...new Set(KEYS.map((k) => k[0]).concat(lite ? [] : [...DOORS.flat(), 0.1, 2.0]))].sort((a, b) => a - b);
+    const fus = (z) => { let k = 0; while (k < KEYS.length - 2 && KEYS[k + 1][0] < z) k++; const a = KEYS[k], b = KEYS[k + 1], u = (z - a[0]) / (b[0] - a[0]); return sect(z, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u, angs); };
+    parts.push(skin(zs.map(fus), (i, k) => {
+      const zm = (zs[i] + zs[i + 1]) / 2, a = mid[k], win = (a > 20 && a < 28) || (a > 152 && a < 160);
+      if (zm > 3.15 && zm < 3.42 && a > 20 && a < 160) return MASK; // pare-brise
+      if (!lite && zm > 2.95 && zm < 3.15 && ((a > 20 && a < 60) || (a > 120 && a < 160))) return MASK; // pointes du masque
+      if (!lite && (a < 28 || (a > 152 && a < 180)) && DOORS.some(([d0, d1]) => zm > d0 && zm < d1)) return DOOR;
+      if (!lite && win && zm > -2.6 && zm < 2.6) return WIN; // rangée de hublots
+      return a > 215 && a < 325 ? BELLY : W;
+    }));
+    parts.push(ell([0, -0.25, 0.15], 0.27, 0.12, 1.15, BELLY, lite ? 6 : 8)); // carénage ventral
+    // voilure : flèche de 32°, cassure du bord de fuite, dièdre, ailette qui se recourbe vers le haut
+    const WING = [[0.25, 1.05, -0.55, 0.075], [1.35, 0.35, -0.75, 0.05], [3.55, -1.02, -1.32, 0.02]], yw = (x) => -0.2 + 0.07 * x;
+    const WL = lite ? [[3.8, 0.35, -1.38, -1.52, 0.01, 85]] : [[3.7, 0.05, -1.12, -1.39, 0.016, 35], [3.79, 0.17, -1.23, -1.45, 0.013, 68], [3.83, 0.4, -1.42, -1.53, 0.01, 88]];
+    for (const sd of [-1, 1]) {
+      parts.push(wingSide(sd, WING, WL, yw, [WT, WB, TAIL]));
+      if (!lite) for (const x of [0.95, 1.85, 2.7]) { // carénages des rails de volets, sous le bord de fuite
+        const [, , zte, t] = wingAt(WING, x), yb = yw(x) - t * 0.5, pod = (z, w, h) => [[sd * x + w, yb, z], [sd * x, yb + 0.01, z], [sd * x - w, yb, z], [sd * x, yb - h, z]];
+        parts.push(skin([pod(zte + 0.32, 0.008, 0.01), pod(zte + 0.05, 0.03, 0.05), pod(zte - 0.24, 0.008, 0.012)], WB));
+      }
+      if (!ch) { // réacteur et son mât
+        const xe = 1.2, ze = wingAt(WING, xe)[1] + 0.52;
+        parts.push(nacelle(sd * xe, -0.42, ze, 0.2, 0.68, lite ? 6 : 10, [W, '#b4bcc6', '#262a31', '#868d96']));
+        parts.push(P.box([sd * xe - 0.025, -0.25, ze - 0.64], [sd * xe + 0.025, yw(xe) - 0.02, ze - 0.12], W));
+      }
+      parts.push(skin([foil(sd * 0.12, 0.2, -2.85, -3.55, 0.03), foil(sd * 1.6, 0.3, -3.5, -3.8, 0.012)], (i, k) => (k < 2 ? WT : WB))); // empennage horizontal
+    }
+    parts.push(skin([finR(0, 0.25, -1.9, -3.8, 0.03), finR(0, 0.42, -2.6, -3.8, 0.045), finR(0, 0.85, -2.95, -3.82, 0.04), finR(0, 1.38, -3.42, -3.88, 0.02)], (i) => (i ? TAIL : W))); // dérive
+    if (!ch && o.gear !== false) {
+      if (lite) parts.push(gear(0.5, -0.2, -0.4, [0], 0.075), gear(-0.5, -0.2, -0.4, [0], 0.075), gear(0, -0.3, 2.75, [0], 0.055));
+      else parts.push(gear(0.5, -0.2, -0.4, [-0.17, 0, 0.17], 0.075), gear(-0.5, -0.2, -0.4, [-0.17, 0, 0.17], 0.075), gear(0, -0.3, 2.75, [0], 0.055));
+    }
+    if (!ch && !lite) { // feux de navigation (rouge à gauche, vert à droite), anticollision, phares d'atterrissage
+      parts.push(lamp([3.6, yw(3.55) + 0.02, -1.06], NAV.rouge), lamp([-3.6, yw(3.55) + 0.02, -1.06], NAV.vert), lamp([0, 0.27, -3.95], NAV.blanc, 0.03),
+        lamp([0, 0.37, 0.4], NAV.rouge, 0.03), lamp([0, -0.37, -0.7], NAV.rouge, 0.03), lamp([0, -0.42, 2.79], NAV.phare, 0.04),
+        lamp([0.6, yw(0.6), wingAt(WING, 0.6)[1] + 0.01], NAV.phare), lamp([-0.6, yw(0.6), wingAt(WING, 0.6)[1] + 0.01], NAV.phare));
+    }
+    return P.merge(...parts);
+  }
+  // Position des phares d'atterrissage de l'A350, pour un halo dessiné par la scène.
+  a350.phares = [[0, -0.42, 2.79], [0.6, -0.158, 0.8], [-0.6, -0.158, 0.8]];
+
+  // Beluga (cargo géant), sans nom ni logo : soute bombée au-dessus d'un fuselage d'avion de ligne, poste de pilotage bas
+  // sous la bosse, porte de soute frontale (joint), yeux et sourire peints, dérive, ailettes verticales en bout
+  // d'empennage, deux réacteurs, ailettes de voilure, trains à bogies de 4 roues.
+  function beluga() {
+    const W = '#f2f4f6', BELLY = '#d5dbe1', WT = '#e6eaee', WB = '#c7ced6', DARK = '#121519', SMILE = '#1d3c78', SEAM = '#9fa9b4', parts = [];
+    const angs = [0, 30, 60, 90, 120, 150, 180, 215, 250, 290, 325], mid = angs.map((a, k) => (a + (k + 1 < angs.length ? angs[k + 1] : 360)) / 2);
+    const LOW = [[-3.75, 0.3, 0.04, 0.05], [-3.4, 0.24, 0.12, 0.14], [-2.8, 0.12, 0.24, 0.26], [-2.2, 0.02, 0.3, 0.31], [0.4, 0, 0.3, 0.31],
+      [2.7, 0, 0.3, 0.31], [3.05, -0.01, 0.29, 0.3], [3.3, -0.03, 0.26, 0.265], [3.52, -0.06, 0.2, 0.2], [3.68, -0.09, 0.12, 0.12], [3.78, -0.11, 0.04, 0.045]];
+    parts.push(skin(LOW.map(([z, cy, rx, ry]) => sect(z, cy, rx, ry, angs)), (i, k) => {
+      const z0 = LOW[i][0], a = mid[k];
+      if (z0 === 3.3 && a > 30 && a < 150) return DARK; // vitres du poste
+      if ((z0 === 3.3 && (a > 180 && a < 215 || a > 325)) || (z0 === 3.52 && a > 215 && a < 325)) return SMILE; // sourire peint
+      return a > 215 && a < 325 ? BELLY : W;
+    }));
+    // soute : section en ampoule, plus large que le fuselage, dôme avant arrondi, joint de la porte frontale
+    const bangs = [...Array(12).keys()].map((k) => k * 30);
+    const bulb = (z, cy, rx, ry) => bangs.map((a) => { const c = Math.cos(a * DEG), s = Math.sin(a * DEG), lo = s < 0; return [rx * c * (lo ? 1 + 0.45 * s : 1), cy + (lo ? ry * 0.85 : ry) * s, z]; });
+    const BUL = [[3.3, 0.33, 0.12, 0.12], [3.22, 0.35, 0.3, 0.29], [3.05, 0.37, 0.44, 0.44], [2.82, 0.38, 0.52, 0.52], [2.77, 0.38, 0.525, 0.525],
+      [2.3, 0.38, 0.56, 0.56], [-1.3, 0.38, 0.56, 0.56], [-2.3, 0.4, 0.42, 0.46], [-3.05, 0.43, 0.2, 0.28], [-3.5, 0.46, 0.06, 0.12]];
+    parts.push(skin(BUL.map(([z, cy, rx, ry]) => bulb(z, cy, rx, ry)), (i) => (i === 3 ? SEAM : W)));
+    for (const sd of [-1, 1]) { // yeux peints sur le dôme, au-dessus du poste
+      parts.push(ell([sd * 0.27, 0.55, 3.13], 0.04, 0.065, 0.06, DARK, 6), lamp([sd * 0.29, 0.585, 3.17], '#ffffff', 0.012));
+    }
+    parts.push(ell([0, -0.22, 0.1], 0.26, 0.11, 1.1, BELLY, 8));
+    const WING = [[0.25, 0.9, -0.6, 0.07], [1.3, 0.25, -0.78, 0.05], [3.35, -1.05, -1.3, 0.02]], yw = (x) => -0.18 + 0.07 * x;
+    const WL = [[3.42, 0.07, -1.15, -1.33, 0.015, 30], [3.5, 0.4, -1.33, -1.45, 0.01, 75]];
+    for (const sd of [-1, 1]) {
+      parts.push(wingSide(sd, WING, WL, yw, [WT, WB, WT]));
+      const xe = 1.15, ze = wingAt(WING, xe)[1] + 0.5;
+      parts.push(nacelle(sd * xe, -0.36, ze, 0.16, 0.72, 10, [W, '#b4bcc6', '#262a31', '#868d96']));
+      parts.push(P.box([sd * xe - 0.022, -0.22, ze - 0.66], [sd * xe + 0.022, yw(xe) - 0.02, ze - 0.12], W));
+      parts.push(skin([foil(sd * 0.1, 0.2, -2.95, -3.6, 0.03), foil(sd * 1.35, 0.26, -3.4, -3.72, 0.014)], (i, k) => (k < 2 ? WT : WB))); // empennage horizontal
+      parts.push(skin([finR(sd * 1.36, 0.08, -3.28, -3.72, 0.015), finR(sd * 1.36, 0.62, -3.5, -3.76, 0.012)], W)); // ailettes verticales
+      parts.push(gear(sd * 0.48, -0.18, -0.4, [-0.1, 0.1], 0.075));
+      parts.push(lamp([sd * 3.45, yw(3.35) + 0.02, -1.08], sd > 0 ? NAV.rouge : NAV.vert));
+    }
+    parts.push(skin([finR(0, 0.55, -2.2, -3.6, 0.03), finR(0, 0.95, -2.95, -3.72, 0.04), finR(0, 1.63, -3.4, -3.85, 0.02)], W)); // dérive
+    parts.push(gear(0, -0.25, 2.8, [0], 0.055), lamp([0, 0.95, 0.2], NAV.rouge, 0.03), lamp([0, -0.33, -0.6], NAV.rouge, 0.03));
+    return P.merge(...parts);
+  }
+
+  // Avion par type : 'a350', 'beluga', ou 'a380' (gros porteur générique à deux ponts et quatre moteurs, sans train).
+  function plane(kind) {
+    if (kind === 'a350') return a350();
+    if (kind === 'beluga') return beluga();
+    const W = '#eef2f5', G = '#b9c2cc', parts = [ell([0, 0, 0], 0.42, 0.52, 3.7, W, 8), ell([0, 0.08, 3.4], 0.22, 0.12, 0.2, '#20262e', 6)];
     const wing = [[0, 0.9], [3.6, -0.9], [3.6, -1.4], [0, -0.6]];
     for (const sd of [-1, 1]) {
       parts.push(P.transform(P.prism(wing.map(([x, z]) => [x * sd, z]), -0.04, 0.04, W), { rx: Math.PI / 2, t: [0, -0.15, 0] }));
-      const r = kind === 'a350' ? 0.24 : 0.17; // deux gros moteurs pour l'A350
-      for (const x of kind === 'a380' ? [1.2, 2.4] : [1.3]) parts.push(P.transform(P.cyl(0, 0, r, r - 0.02, -0.55, 0.4, G, 8), { rx: Math.PI / 2, t: [x * sd, -0.38, 0.4 - x * 0.45] }));
+      for (const x of [1.2, 2.4]) parts.push(P.transform(P.cyl(0, 0, 0.17, 0.15, -0.55, 0.4, G, 8), { rx: Math.PI / 2, t: [x * sd, -0.38, 0.4 - x * 0.45] }));
       parts.push(P.transform(P.prism([[0, -2.9], [1.3 * sd, -3.6], [1.3 * sd, -3.8], [0, -3.5]], -0.03, 0.03, W), { rx: Math.PI / 2, t: [0, 0.15, 0] })); // empennage
     }
-    const fin = kind === 'beluga' ? 1.75 : 1.25;
-    parts.push(P.transform(P.prism([[-2.6, 0.2], [-3.7, fin], [-3.95, fin], [-3.6, 0.2]], -0.03, 0.03, W), { ry: -Math.PI / 2 })); // dérive, à l'arrière
+    parts.push(P.transform(P.prism([[-2.6, 0.2], [-3.7, 1.25], [-3.95, 1.25], [-3.6, 0.2]], -0.03, 0.03, W), { ry: -Math.PI / 2 })); // dérive
     return P.merge(...parts);
   }
 
@@ -599,5 +1037,5 @@ globalThis.SX = globalThis.SX || {};
   }
   const M_ell = (c, rx, ry, rz, col, e) => { const m = ell(c, rx, ry, rz, col, 6); if (e) m.faces.forEach((f) => { f.e = true; }); return m; };
 
-  SX.M = { coupe, sheep, snake, owl, prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  SX.M = { coupe, sheep, snake, owl, prof, arbre, catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, a350, beluga, cow, toitParisien };
 })(globalThis.SX);

@@ -42,6 +42,27 @@
     }
   }
 
+  // Liserés et reflets fins tracés en 2D sur le casque 3D (au-dessus des facettes) : bords de visière, joint,
+  // reflet net en haut de la coque, reflet oblique sur la visière.
+  const S = 1.7, Z = -0.45, D = Math.PI / 180;
+  function liseres(g, cat, x, cam, gold, on) {
+    const pt = (u, ph, k = 1.004) => { const p = cat.casque(u * D, ph * D, k); return P.project([p[0] * S + x, p[1] * S, p[2] * S + Z], cam); };
+    const line = (pts, c, w) => { const q = pts.filter(Boolean); if (q.length < 2) return; g.strokeStyle = c; g.lineWidth = w; g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); };
+    const arc = (f, a0, a1, n = 16) => Array.from({ length: n + 1 }, (_, i) => f(a0 + (a1 - a0) * i / n));
+    const edge = gold ? '#f6e3a0' : '#ffffff', a = (v) => `rgba(255,255,255,${v * on})`;
+    if (gold) { // contour de la visière (ellipse sur la coque)
+      line(arc((s) => pt(60 * Math.sin(s), 95 - 30 * Math.cos(s)), -Math.PI, Math.PI, 32), `rgba(70,50,10,${0.9 * on})`, 0.5);
+      line(arc((s) => pt(64 * Math.sin(s), 95 - 33 * Math.cos(s)), -1.3, 1.3, 16), edge, 0.3);
+    } else { // bords du bandeau et joint de la coque
+      line(arc((u) => pt(u, 77.5), -110, 110), edge, 0.35); line(arc((u) => pt(u, 104.5), -110, 110), `rgba(60,64,72,${on})`, 0.35);
+      line(arc((u) => pt(u, 117.5), -100, 100), `rgba(90,96,106,${on})`, 0.3);
+    }
+    line(arc((u) => pt(u, 30), -70, -15, 10), a(0.75), 0.6); // reflet net en haut de la coque
+    line(arc((u) => pt(u, 42), -80, -50, 6), a(0.4), 0.4);
+    line(arc((s) => pt(-40 + s * 18, 84 + s * 14, 1.01), 0, 1, 4), a(gold ? 0.35 : 0.25), 0.7); // reflet oblique sur la visière
+    line(arc((s) => pt(-28 + s * 10, 86 + s * 8, 1.01), 0, 1, 3), a(0.18), 0.5);
+  }
+
   // Gros plans : [qui, casque, couleur du projecteur] ; le clin d'œil (0 → 1 → 0) au milieu de la seconde.
   const GROS_PLANS = [['bridget', 'argent', '127,214,255'], ['bebe', 'or', '255,90,209']];
   SX.matriceGrosPlan = (t) => {
@@ -49,26 +70,109 @@
     const i = Math.floor(t), u = t - i, [who, casque, spot] = GROS_PLANS[i];
     return { who, casque, spot, u, clin: Math.max(0, Math.min(1, 1 - Math.abs(u - 0.55) / 0.18 + 0.4)) * (u > 0.3 && u < 0.8 ? 1 : 0) };
   };
+  // Afficheur à points (5 × 7) : lettrage électro en matrice de LED, dessiné ici (aucune police ni lettrage existant).
+  const GLYPHES = {
+    D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'], a: ['00000', '00000', '01110', '00001', '01111', '10001', '01111'],
+    f: ['00110', '01001', '01000', '11100', '01000', '01000', '01000'], t: ['01000', '01000', '11100', '01000', '01000', '01001', '00110'],
+    c: ['00000', '00000', '01110', '10000', '10000', '10001', '01110'], 1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+    2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'], ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+  };
+  SX.matriceGlyphes = GLYPHES;
+  // Texte s en points de pas p à partir de (x, y) ; n lettres allumées (les suivantes et les points éteints restent visibles,
+  // très atténués) ; rgb : couleur des points allumés, entourés d'une lueur.
+  function matrice(g, s, x, y, p, n, rgb) {
+    [...s].forEach((ch, i) => {
+      const G = GLYPHES[ch] || GLYPHES[' '], on = i < n;
+      for (let r = 0; r < 7; r++) for (let c = 0; c < 5; c++) {
+        const px = x + (i * 6 + c) * p, py = y + r * p, lit = on && G[r][c] === '1';
+        if (!lit) { g.fillStyle = `rgba(${rgb},0.07)`; g.fillRect(px, py, p * 0.7, p * 0.7); continue; }
+        g.fillStyle = `rgba(${rgb},0.22)`; g.fillRect(px - p * 0.35, py - p * 0.35, p * 1.4, p * 1.4); // lueur
+        g.fillStyle = `rgb(${rgb})`; g.fillRect(px, py, p * 0.7, p * 0.7);
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillRect(px + p * 0.15, py + p * 0.15, p * 0.3, p * 0.3);
+      }
+    });
+  }
+  SX.matriceAfficheur = matrice;
+
+  // Gros plan 2D : le masque remplit l'écran (coque métallique en dégradé, reflets nets, grande visière noire galbée,
+  // joints, oreilles de chat, LED) ; la tête de la chatte n'est qu'une apparition derrière la visière (alpha faible).
   function grosPlan(g, t) {
-    const G = SX.matriceGrosPlan(t), zoom = 1 + G.u * 0.08, r = 46 * zoom, x = SX.W / 2, y = 96;
-    const bg = g.createRadialGradient ? g.createRadialGradient(x, y, 10, x, y, 190) : null;
-    if (bg) { bg.addColorStop(0, `rgba(${G.spot},0.55)`); bg.addColorStop(1, '#05030c'); g.fillStyle = bg; } else g.fillStyle = `rgba(${G.spot},0.3)`;
+    const G = SX.matriceGrosPlan(t), i = G.who === 'bridget' ? 0 : 1, gold = G.casque === 'or';
+    const r = 64 * (1 + G.u * 0.06), mx = (i ? 214 : 106) + (i ? -1 : 1) * G.u * 4, my = 100;
+    const bg = g.createRadialGradient ? g.createRadialGradient(mx, my - 20, 10, mx, my, 230) : null;
+    if (bg) { bg.addColorStop(0, `rgba(${G.spot},0.5)`); bg.addColorStop(0.6, 'rgba(20,8,40,1)'); bg.addColorStop(1, '#05030c'); g.fillStyle = bg; } else g.fillStyle = `rgba(${G.spot},0.3)`;
     g.fillRect(0, 0, SX.W, SX.H);
-    const gold = G.casque === 'or', SHINE = gold ? '#d9b44a' : '#c9ced6', RIM = gold ? '#9c7a24' : '#8f969f', LIGHT = gold ? '#f4dc8a' : '#eef2f6';
-    const oval = (cx, cy, rx, ry, c, n = 28) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k < n; k++) { const a = k * 2 * Math.PI / n, px = x + (cx + rx * Math.cos(a)) * r, py = y + (cy + ry * Math.sin(a)) * r; k ? g.lineTo(px, py) : g.moveTo(px, py); } g.closePath(); g.fill(); };
-    const tri = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([u, v], k) => (k ? g.lineTo(x + u * r, y + v * r) : g.moveTo(x + u * r, y + v * r))); g.closePath(); g.fill(); };
-    // casque : oreilles de chat, coque brillante, col, puis la tête du chat derrière la visière
-    for (const s of [-1, 1]) { tri([[s * 0.55, -0.95], [s * 1.05, -1.75], [s * 1.15, -0.7]], SHINE); tri([[s * 0.7, -0.98], [s * 1.02, -1.5], [s * 1.06, -0.88]], '#e89aa8'); }
-    oval(0, 0.05, 1.42, 1.38, RIM); oval(0, 0, 1.36, 1.32, SHINE); oval(-0.45, -0.7, 0.45, 0.25, LIGHT, 16);
-    oval(0, 1.25, 0.9, 0.28, '#18181c'); // col du blouson
-    oval(0, 0.12, 1.08, 0.98, '#08080c'); // ouverture de la visière
-    SX.teteAnimal(g, { kind: 'chat', who: G.who, x, y: y + 0.12 * r, r: r * 0.86, a: 0, clin: G.clin }, 'clin', t);
-    // visière teintée par-dessus : on reconnaît la chatte au travers ; reflets obliques, LED (casque argent)
-    oval(0, 0.12, 1.08, 0.98, gold ? 'rgba(20,12,0,0.38)' : 'rgba(10,16,30,0.3)');
-    g.fillStyle = 'rgba(255,255,255,0.22)'; g.beginPath(); g.moveTo(x - 0.85 * r, y - 0.35 * r); g.lineTo(x - 0.55 * r, y - 0.75 * r); g.lineTo(x - 0.35 * r, y - 0.75 * r); g.lineTo(x - 0.7 * r, y - 0.2 * r); g.closePath(); g.fill();
-    if (!gold) { const L = ['#ff3b30', '#ffd34e', '#3ecf5a', '#7fd6ff', '#ff5ad1']; for (let k = 0; k < 5; k++) { g.fillStyle = L[(k + Math.floor(t * 8)) % 5]; g.fillRect(x + (-0.5 + k * 0.25) * r - 2, y + 0.98 * r, 4, 2); } }
-    else { g.fillStyle = '#ffd34e'; g.fillRect(x - 0.4 * r, y + 1.02 * r, 0.8 * r, 1.4); }
-    if (G.clin > 0.9) { const sx = x + 0.5 * r, sy = y - 0.15 * r; g.fillStyle = '#ffffff'; for (const [dx, dy, w, hh] of [[-0.5, -4, 1, 8], [-4, -0.5, 8, 1]]) g.fillRect(sx + 0.9 * r * 0.4 + dx, sy - 0.2 * r + dy, w, hh); } // étincelle du clin d'œil
+    const SHINE = gold ? '#d9b44a' : '#c9ced6', RIM = gold ? '#8a6a1c' : '#7d848e', DARK = gold ? '#5e4510' : '#5a616b';
+    const Q = ([u, v]) => [mx + u * r, my + v * r];
+    const path = (pts, close = true) => { pts.forEach((p, k) => { const q = Q(p); k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); if (close) g.closePath(); };
+    const fill = (pts, c) => { g.fillStyle = c; g.beginPath(); path(pts); g.fill(); };
+    const stroke = (pts, c, w, close = false) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); path(pts, close); g.stroke(); };
+    const ov = (cu, cv, ru, rv, a0 = 0, a1 = 2 * Math.PI, n = 64) => Array.from({ length: n + 1 }, (_, k) => { const a = a0 + (a1 - a0) * k / n; return [cu + ru * Math.cos(a), cv + rv * Math.sin(a)]; });
+    const area = (pts) => pts.reduce((s, p, k) => { const q = pts[(k + 1) % pts.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
+    const grad = (u0, v0, u1, v1, stops) => { if (!g.createLinearGradient) return stops[0][1]; const [x0, y0] = Q([u0, v0]), [x1, y1] = Q([u1, v1]), L = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(([k, c]) => L.addColorStop(k, c)); return L; };
+    const METAL = gold ? [[0, '#fff3c4'], [0.28, '#efcd68'], [0.55, '#9c7a24'], [0.68, '#f6dc86'], [0.85, '#b38d2e'], [1, '#4e390c']]
+      : [[0, '#ffffff'], [0.28, '#e4e8ee'], [0.55, '#8d949e'], [0.68, '#f1f3f6'], [0.85, '#a9b0ba'], [1, '#474d56']];
+    // visière : bandeau large qui épouse la coque (argent), ou grand écran en écu arrondi (or)
+    const VIS = gold
+      ? Array.from({ length: 64 }, (_, k) => { const s = k / 64 * 2 * Math.PI, sn = Math.sin(s), cs = Math.cos(s), v = -0.5 * Math.sign(cs) * Math.abs(cs) ** 0.7; return [0.8 * Math.sign(sn) * Math.abs(sn) ** 0.7 * (1 - 0.2 * Math.max(0, v / 0.5)), v + 0.02]; })
+      : [...Array.from({ length: 25 }, (_, k) => { const u = -0.93 + 1.86 * k / 24; return [u, -0.42 + 0.2 * u * u]; }), ...Array.from({ length: 25 }, (_, k) => { const u = 0.93 - 1.86 * k / 24; return [u, 0.36 - 0.1 * u * u]; })];
+    const SHELL = ov(0, 0.02, 1, 1.1);
+    // col du blouson, puis oreilles (la coque recouvre leur base)
+    fill([[-1.3, 1.9], [-0.95, 1.0], [-0.35, 0.95], [0, 1.25], [0.35, 0.95], [0.95, 1.0], [1.3, 1.9]], '#141418');
+    fill([[-0.35, 0.95], [0, 1.25], [-0.12, 1.9], [-0.55, 1.9]], '#2a2a30'); fill([[0.35, 0.95], [0, 1.25], [0.12, 1.9], [0.55, 1.9]], '#2a2a30');
+    fill(ov(0, 0.98, 0.5, 0.14), RIM);
+    for (const s of [-1, 1]) {
+      const ear = [[s * 0.38, -0.88], [s * 0.62, -1.38], [s * 0.7, -1.47], [s * 0.78, -1.38], [s * 0.95, -0.55]];
+      fill(ear, grad(s * 0.4, -1.4, s * 0.9, -0.6, METAL)); stroke(ear.slice(0, 3), 'rgba(255,255,255,0.7)', 0.6);
+      fill([[s * 0.5, -0.86], [s * 0.66, -1.24], [s * 0.7, -1.3], [s * 0.75, -1.22], [s * 0.85, -0.7]], '#e89aa8');
+      fill([[s * 0.58, -0.9], [s * 0.68, -1.12], [s * 0.76, -0.85]], 'rgba(255,214,222,0.6)');
+    }
+    // visière (fond), puis l'apparition de la chatte, discrète, derrière le verre fumé
+    fill(VIS, '#030306');
+    const glow = g.createRadialGradient ? g.createRadialGradient(mx, my, 2, mx, my, r * 0.8) : null;
+    if (glow) { glow.addColorStop(0, `rgba(${G.spot},0.22)`); glow.addColorStop(1, 'rgba(0,0,0,0)'); fill(VIS, glow); }
+    const hv = gold ? 0.06 : 0.0;
+    g.globalAlpha = 0.24; SX.teteAnimal(g, { kind: 'chat', who: G.who, x: mx, y: my + hv * r, r: r * (gold ? 0.44 : 0.42), a: 0, clin: G.clin }, 'clin', t); g.globalAlpha = 1;
+    fill(VIS, gold ? 'rgba(25,14,0,0.3)' : 'rgba(4,10,24,0.3)');
+    // coque percée de la visière (sens de parcours opposés : le trou reste vide), à-plat puis dégradé métallique
+    const hole = area(VIS) * area(SHELL) > 0 ? VIS.slice().reverse() : VIS;
+    for (const c of [SHINE, grad(-0.7, -1.0, 0.6, 1.1, METAL)]) { g.fillStyle = c; g.beginPath(); path(SHELL); path(hole); g.fill(); }
+    // joints : bord de visière, liseré clair, couture de la coque
+    stroke(VIS, RIM, 2.2, true); stroke(VIS, gold ? 'rgba(255,240,190,0.8)' : 'rgba(255,255,255,0.85)', 0.5, true);
+    if (gold) { stroke(ov(0, 0.02, 0.97, 1.07, 0.15 * Math.PI, 0.85 * Math.PI, 24), DARK, 0.7); }
+    else { stroke(ov(0, 0.25, 0.99, 0.62, 0.05 * Math.PI, 0.95 * Math.PI, 24), DARK, 0.7); for (const s of [-1, 1]) stroke(ov(s * 0.9, 0.0, 0.07, 0.22, 0, 2 * Math.PI, 16), DARK, 0.6); }
+    // reflets nets : croissant clair en haut à gauche, point spéculaire, liseré coloré du projecteur à droite
+    stroke(ov(0, 0.02, 0.9, 1.0, 1.08 * Math.PI, 1.42 * Math.PI, 20), 'rgba(255,255,255,0.75)', 2.2);
+    stroke(ov(0, 0.02, 0.8, 0.9, 1.15 * Math.PI, 1.35 * Math.PI, 14), 'rgba(255,255,255,0.45)', 0.8);
+    fill(ov(-0.38, -0.78, 0.07, 0.04, 0, 2 * Math.PI, 12), '#ffffff');
+    stroke(ov(0, 0.02, 0.985, 1.085, -0.3 * Math.PI, 0.2 * Math.PI, 20), `rgba(${G.spot},0.8)`, 1.4);
+    // reflets sur la visière : liseré du bord haut, deux bandes obliques, reflet du projecteur
+    stroke(VIS.slice(gold ? 40 : 2, gold ? 60 : 20).map(([u, v]) => [u * 0.95, v + 0.04]), 'rgba(255,255,255,0.35)', 0.7);
+    const sh = 0.15 * Math.sin(t * 2);
+    fill([[-0.62 + sh, -0.05], [-0.42 + sh, -0.32], [-0.3 + sh, -0.32], [-0.5 + sh, -0.05]], 'rgba(255,255,255,0.14)');
+    fill([[-0.25 + sh, -0.05], [-0.12 + sh, -0.25], [-0.07 + sh, -0.25], [-0.2 + sh, -0.05]], 'rgba(255,255,255,0.1)');
+    fill(ov(0.42, 0.2, 0.12, 0.05, 0, 2 * Math.PI, 12), `rgba(${G.spot},0.35)`);
+    // LED : rangée animée sous la visière (argent), fine ligne ambrée au menton (or)
+    const L = ['255,59,48', '255,211,78', '62,207,90', '127,214,255', '255,90,209'];
+    if (!gold) for (let k = 0; k < 7; k++) {
+      const [x, y] = Q([-0.42 + k * 0.14, 0.5 - 0.02 * Math.abs(k - 3)]), c = L[(k + Math.floor(t * 8)) % 5], w = r * 0.09;
+      g.fillStyle = `rgba(${c},0.3)`; g.fillRect(x - w * 0.9, y - w * 0.6, w * 1.8, w * 1.2); g.fillStyle = `rgb(${c})`; g.fillRect(x - w / 2, y - w / 4, w, w / 2);
+    } else for (let k = 0; k < 9; k++) {
+      const [x, y] = Q([-0.32 + k * 0.08, 0.66]), on = (k + Math.floor(t * 10)) % 9 < 6;
+      g.fillStyle = `rgba(255,190,60,${on ? 0.3 : 0.08})`; g.fillRect(x - 2, y - 1.6, 4, 3.2); if (on) { g.fillStyle = '#ffc94a'; g.fillRect(x - 1.1, y - 0.6, 2.2, 1.2); }
+    }
+    // étincelle du clin d'œil, sur la visière, du côté de l'œil fermé
+    if (G.clin > 0.6) {
+      const k = (G.clin - 0.6) / 0.4, [sx, sy] = Q([0.45, gold ? -0.2 : -0.26]), a = 7 * k;
+      g.fillStyle = `rgba(255,255,255,${0.9 * k})`; g.beginPath(); g.moveTo(sx, sy - a); g.lineTo(sx + a * 0.18, sy - a * 0.18); g.lineTo(sx + a, sy); g.lineTo(sx + a * 0.18, sy + a * 0.18); g.lineTo(sx, sy + a); g.lineTo(sx - a * 0.18, sy + a * 0.18); g.lineTo(sx - a, sy); g.lineTo(sx - a * 0.18, sy - a * 0.18); g.closePath(); g.fill();
+    }
+    // nom sur l'afficheur à points, à côté du masque ; les lettres s'allument une à une
+    const nom = SX.copy.daftcatNoms[i], cut = nom.lastIndexOf(' '), mot = nom.slice(0, cut), num = nom.slice(cut + 1);
+    const rgb = gold ? '255,190,70' : '140,235,255', p = 2.5, x0 = i ? 14 : 196, n = Math.floor((G.u - 0.06) / 0.045);
+    g.fillStyle = 'rgba(4,6,12,0.75)'; g.fillRect(x0 - 6, 52, (mot.length * 6 - 1) * p + 12, 86);
+    g.strokeStyle = `rgba(${rgb},0.35)`; g.lineWidth = 0.5; g.strokeRect(x0 - 6, 52, (mot.length * 6 - 1) * p + 12, 86);
+    matrice(g, mot, x0, 60, p, n, rgb);
+    matrice(g, num, x0 + ((mot.length * 6 - 1) * p - 5 * 6) / 2, 88, 6, n >= mot.length ? 1 : 0, rgb);
     const fl = Math.max(0, 1 - G.u / 0.12); if (fl > 0) { g.fillStyle = `rgba(255,255,255,${fl * 0.8})`; g.fillRect(0, 0, SX.W, SX.H); } // coupe franche, éclair
   }
 
@@ -103,15 +207,11 @@
         g.fillStyle = `rgba(${c},${(0.08 + 0.06 * pulse) * on})`; g.beginPath(); g.moveTo(x - 6, 0); g.lineTo(x + 6, 0); g.lineTo(x + 70 * (x < 160 ? 1 : -1) + 40, SX.H); g.lineTo(x + 70 * (x < 160 ? 1 : -1) - 40, SX.H); g.closePath(); g.fill();
       }
       // la caméra se rapproche lentement en tournant un peu
-      const k = Math.min(1, t / 8), cam = P.camera([Math.sin(t * 0.35) * 0.7, 0.7, 3.4 - 0.7 * k], [0, 1.45, -0.4], 50); // contre-plongée
+      const k = Math.min(1, t / 8), cam = P.camera([Math.sin(t * 0.35) * 0.55, 0.85, 2.9 - 0.45 * k], [0, 1.78, -0.45], 46); // contre-plongée
       const nod = SX.matriceHochement(T), nod2 = SX.matriceHochement(T + 0.06);
-      P.render(g, [
-        P.transform(M.djCat('argent', { nod, led: T < START ? 0 : beat }), { s: 1.7, t: [-0.5, 0, -0.45] }),
-        P.transform(M.djCat('or', { nod: nod2, led: T < START ? 2 : beat + 2 }), { s: 1.7, t: [0.5, 0, -0.45] }),
-        MIXER,
-      ], cam, { light: [0.4, 0.6, 0.8], ambient: 0.35 + 0.35 * on, fog: '#000000', fogFar: 20 });
-      // reflets sur les casques
-      for (const x of [-0.5, 0.5]) { const q = P.project([x - 0.08, 2.0, -0.22], cam); if (q) { g.fillStyle = `rgba(255,255,255,${0.6 * on})`; g.fillRect(q[0], q[1], 1.2, 2.5); } }
+      const cats = [['argent', -0.5, M.djCat('argent', { nod, led: T < START ? 0 : beat })], ['or', 0.5, M.djCat('or', { nod: nod2, led: T < START ? 2 : beat + 2 })]];
+      P.render(g, [...cats.map(([, x, m]) => P.transform(m, { s: S, t: [x, 0, Z] })), MIXER], cam, { light: [0.4, 0.6, 0.8], ambient: 0.35 + 0.35 * on, fog: '#000000', fogFar: 20 });
+      for (const [h, x, m] of cats) liseres(g, m, x, cam, h === 'or', on);
       // la phrase apparaît, lettre après lettre, en haut
       if (t > 0.8) {
         const s = SX.copy.matrice, n = Math.min(s.length, Math.floor((t - 0.8) * 30)), x0 = (SX.W - SX.measure(g, s, { scale: 1 })) / 2;
