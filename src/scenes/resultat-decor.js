@@ -40,7 +40,8 @@
   // Répliques des animaux (indice de la tête, début, fin) : Bridget s'impatiente pendant le roulement ; en véto,
   // Bébé-chat puis Nash fêtent l'admission. Les bulles de la vache et du petit chat (Agro) sont dans 06-agro.js.
   const BULLES = {
-    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }],
+    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 5.6, texte: () => SX.copy.poilDeChat },
+      { tete: 10, de: 8.1, a: 9.7, texte: () => SX.copy.agroSuper }, { tete: 10, de: 9.7, a: 11.2, texte: () => SX.copy.dejaBete }],
     veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 5.9, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.0, a: 7.8, texte: () => SX.copy.ouaf }],
   };
   SX.resultatBulles = (id, t) => (BULLES[id] || []).filter((b) => t >= b.de && t < b.a); // le petit chat du bas, à droite, qui répond à la vache
@@ -184,6 +185,33 @@
     });
     return P.merge(...parts);
   }
+
+  // Gros plan 2D du chat rockeur (u : secondes depuis son entrée) : blouson clouté, lunettes noires, crête rouge,
+  // guitare ; il annonce les DaftCat dans une bulle.
+  SX.rockeurGrosPlan = (g, u, texte) => {
+    const k = ease(u / 0.3), x = 196, y = 112, r = 30 + 22 * k, t = u;
+    g.fillStyle = '#140f22'; g.fillRect(0, 0, SX.W, SX.H);
+    [['rgba(255,90,209,0.22)', -1], ['rgba(127,214,255,0.22)', 1]].forEach(([c, s]) => { // projecteurs qui balaient
+      const a = s * (0.35 + 0.25 * Math.sin(u * 3 + s)), bx = x + s * 90;
+      g.fillStyle = c; g.beginPath(); g.moveTo(bx - 6, 0); g.lineTo(bx + 6, 0); g.lineTo(x + Math.tan(a) * 200 + 40, SX.H); g.lineTo(x + Math.tan(a) * 200 - 40, SX.H); g.closePath(); g.fill();
+    });
+    g.fillStyle = '#1b1b20'; g.beginPath(); g.moveTo(x - r * 1.7, SX.H); g.lineTo(x - r * 1.15, y + r * 0.7); g.lineTo(x + r * 1.15, y + r * 0.7); g.lineTo(x + r * 1.7, SX.H); g.closePath(); g.fill(); // blouson
+    g.fillStyle = '#34343c'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(x + s * r * 0.25, y + r * 0.75); g.lineTo(x + s * r * 0.95, y + r * 0.72); g.lineTo(x + s * r * 0.5, SX.H); g.closePath(); g.fill(); } // revers
+    g.fillStyle = '#d8dce4'; for (let n = 0; n < 6; n++) for (const s of [-1, 1]) g.fillRect(x + s * r * (0.7 + 0.1 * n) - 0.8, y + r * (0.95 + 0.12 * n), 1.6, 1.6); // clous
+    g.strokeStyle = '#7a4a22'; g.lineWidth = r * 0.12; g.beginPath(); g.moveTo(x - r * 1.4, SX.H - 4); g.lineTo(x - r * 2.4, y - r * 0.2); g.stroke(); // manche de guitare
+    g.fillStyle = '#2a2a2e'; g.fillRect(x - r * 2.55, y - r * 0.45, r * 0.3, r * 0.35);
+    const h = { x, y, r, kind: 'chat', who: 5, a: Math.sin(u * 5) * 0.05 };
+    head(g, h, 0, 'attente', t);
+    const ca = Math.cos(h.a), sa = Math.sin(h.a), oy = y + Math.sin(t * 2) * 0.8, ox = x - sa * Math.sin(t * 2) * 0.8;
+    const T = (a, b) => [ox + (a * ca - b * sa) * r, oy + (a * sa + b * ca) * r];
+    const poly = (pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, n) => { const q = T(p[0], p[1]); n ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.closePath(); g.fill(); };
+    for (let n = 0; n < 5; n++) { const a = -0.32 + n * 0.16; poly([[a - 0.08, -0.78], [a + 0.08, -0.78], [a, -1.18 - 0.1 * Math.sin(n * 1.7)]], '#e0323c'); } // crête rouge
+    for (const s of [-1, 1]) poly([[s * 0.1, -0.36], [s * 0.7, -0.38], [s * 0.68, 0.06], [s * 0.5, 0.2], [s * 0.2, 0.18], [s * 0.1, 0.04]], '#0c0c10'); // lunettes noires
+    poly([[-0.12, -0.3], [0.12, -0.3], [0.12, -0.24], [-0.12, -0.24]], '#0c0c10');
+    for (const s of [-1, 1]) poly([[s * 0.24, -0.32], [s * 0.36, -0.32], [s * 0.26, 0.1], [s * 0.18, 0.1]], 'rgba(255,255,255,0.3)'); // reflet
+    const e = T(0.88, -0.32); g.strokeStyle = '#ffd34e'; g.lineWidth = 1; g.beginPath(); g.arc(e[0], e[1] + 3, 2, 0, Math.PI * 2); g.stroke(); // anneau à l'oreille
+    if (u > 0.25) SX.bulle(g, texte, 92, 40, x - r * 0.9, y - r * 0.6, Math.floor((u - 0.25) * 30));
+  };
 
   const CAM = P.camera([0, 1.05, 4.4], [0, 0.95, 0], 50);
   SX.RESULTAT_CAM = CAM;

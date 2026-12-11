@@ -24,9 +24,9 @@ test('ordre des plans', () => {
   assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 140 et 146 s', () => {
+test('le film dure entre 144 et 156 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 140 && total <= 146, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 144 && total <= 156, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -295,9 +295,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (12 s) ; le 5 est au tableau à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (16 s) ; le 5 est au tableau à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 12]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 16]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -465,12 +465,12 @@ test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la va
   assert.strictEqual(E(1).humeur, 'attente');
   const moods = SX.resultatTetes().map((h, i) => SX.resultatHumeur('agro', 5, i));
   assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
-  assert.ok(E(6.5).vache && E(6.5).bulle === SX.copy.agroVache);
-  assert.ok(E(9).bulle === SX.copy.petitChat);
-  assert.ok(E(11.5).reparti);
+  assert.ok(E(7).vache && E(7).bulle === SX.copy.agroVache);
+  assert.ok(E(12).bulle === SX.copy.petitChat);
+  assert.ok(!E(14).reparti && E(15).reparti);
   assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
   assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
-  const sfx = runScene('agro', [0.2, 3.1, 5.2, 8.1, 10.6]);
+  const sfx = runScene('agro', [0.2, 3.1, 5.8, 11.3, 12.9, 14.8]);
   for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
 });
 
@@ -651,4 +651,21 @@ test('bête à concours : de plus en plus, de la rentrée 2025 aux résultats de
   assert.ok(faces(0) < faces(B.rentree25) && faces(B.rentree25) < faces(B.chambre52) && faces(B.chambre52) < faces(B.veto));
   const cols = new Set(SX.M.sixtine({ outfit: 'sweat', beast: B.veto }).faces.map((f) => f.c));
   assert.ok(cols.has('#ffd34e'), 'poignets dorés');
+});
+
+test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le chat rockeur, en gros plan, active les DaftCat', () => {
+  const T = SX.resultatTetes(), B = (t) => SX.resultatBulles('agro', t), E = (t) => SX.resultatEtat('agro', t);
+  assert.strictEqual(SX.copy.poilDeChat, 'Il a manqué d\'un poil de chat pour avoir véto !');
+  assert.strictEqual(SX.copy.agroSuper, 'C\'est super bien d\'avoir eu Agro en 3/2');
+  assert.strictEqual(SX.copy.dejaBete, 'C\'est déjà une bête à concours !');
+  assert.strictEqual(SX.copy.daftCat, 'Il est temps d\'activer le groupe DaftCat !');
+  const dit = (t) => B(t).map((b) => b.texte());
+  assert.deepStrictEqual(dit(4.5), [SX.copy.poilDeChat]);
+  assert.deepStrictEqual(dit(9), [SX.copy.agroSuper]);
+  assert.deepStrictEqual(dit(10.5), [SX.copy.dejaBete]);
+  assert.strictEqual(B(9)[0].tete, B(10.5)[0].tete, 'le même chat');
+  for (const b of [...B(4.5), ...B(9)]) assert.strictEqual(T[b.tete].kind, 'chat');
+  assert.ok(!E(12.5).rockeur && E(13.5).rockeur && !E(15).rockeur);
+  for (let t = 0; t < 16; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
+  assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
 });
