@@ -20,13 +20,13 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
   }
 });
 
-test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'toulouse', 'envt', 'fin']);
+test('ordre des plans', () => {
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 100 et 115 s (cible ~108 s)', () => {
+test('le film dure entre 105 et 110 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 27 && total <= 115, `durée : ${total} s`);
+  assert.ok(total >= 105 && total <= 110, `durée : ${total} s`);
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -46,13 +46,13 @@ test('une image qui ne se charge pas n\'empêche aucune scène de se dessiner', 
   }
 });
 
-test('les sprites se dessinent, y compris agrandis', () => {
-  let n = 0;
-  const counter = new Proxy({}, { get: (o, k) => (k === 'fillRect' ? () => { n++; } : noop), set: () => true });
-  SX.drawSixtine(counter, 50, 100, { scale: 2 });
-  SX.drawCat(counter, 'bridget', 10, 50, 0, { scale: 2 });
-  SX.drawNash(counter, 10, 50, 0);
-  assert.ok(n > 300, `pixels posés : ${n}`);
+test('plus de dessin 2D des personnages : tout passe par les modèles 3D', () => {
+  const fs = require('node:fs'), path = require('node:path'), files = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } };
+  walk(path.join(__dirname, '..', 'src'));
+  for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /drawSixtine|drawCat\b|drawNash|drawBike|drawPerson|drawCow/, f);
+  const fin = SX.scenes.find((sc) => sc.id === 'fin');
+  assert.deepStrictEqual([fin.duration, fin.order], [4, 12]);
 });
 
 test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () => {

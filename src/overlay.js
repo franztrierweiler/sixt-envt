@@ -1,14 +1,6 @@
-// Surimpressions 2D : légendes, fondus, fractions, photos.
+// Surimpressions 2D : légendes, fondus, photos, pluie.
 globalThis.SX = globalThis.SX || {};
 (function (SX) {
-  // Fraction empilée a/b, centrée en x (haut en y).
-  SX.frac = (g, a, b, x, y, s, color) => {
-    const w = Math.max(SX.textWidth(a, s), SX.textWidth(b, s)) + 2 * s;
-    SX.text(g, a, x, y, { scale: s, align: 'center', color });
-    g.fillStyle = color; g.fillRect(Math.round(x - w / 2), y + 8 * s, w, Math.max(1, s));
-    SX.text(g, b, x, y + 10 * s, { scale: s, align: 'center', color });
-  };
-
   // Bandeau de légende, texte tapé à la machine, centré sur le texte complet.
   SX.caption = (g, str, local, o = {}) => {
     const n = Math.floor(Math.max(0, local - (o.delay || 0)) * 40);

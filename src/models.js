@@ -67,6 +67,13 @@ globalThis.SX = globalThis.SX || {};
     return P.merge(...parts);
   }
 
+  // Bridget (lynx point crème et gris) et Bébé-chat (tigrée brune, poitrail blanc) : k oreilles, c pelage,
+  // t rayures, w poitrail, E yeux, p nez.
+  SX.catPal = {
+    bridget: { k: '#7d7068', c: '#e6d6c0', t: '#9c8f84', w: '#f4ecdf', E: '#c07f2a', p: '#e9a0a0' },
+    bebe: { k: '#3a322b', c: '#86735c', t: '#2f2a25', w: '#f6f4ef', E: '#b9be4c', p: '#d9806a' },
+  };
+
   // Robes des chats génériques (tirées de la graine) : roux, gris, noir, tigré, crème, noir et blanc.
   const COATS = [['#d4823a', '#f4e4cc', '#a85a22'], ['#8a8d93', '#e8e8e8', '#5c5f66'], ['#26252a', '#3a393f', '#111114'],
     ['#8a6a48', '#f2eee6', '#4a3a28'], ['#e8d4b0', '#fbf4e6', '#c9ad80'], ['#1d1c20', '#f6f6f2', '#0d0d10']];
