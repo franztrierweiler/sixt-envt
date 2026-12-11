@@ -1,4 +1,5 @@
-// Boucle principale : le film démarre seul, comme au cinéma ; le son attend le premier geste (bandeau) ; écran de fin.
+// Boucle principale : le film démarre seul, comme au cinéma ; le son aussi si le navigateur l'autorise, sinon au
+// premier geste (bandeau) ; écran de fin.
 (function (SX) {
   const W = SX.W, H = SX.H;
   const cv = document.getElementById('c');
@@ -87,8 +88,9 @@
     particles.burst(x, y, 10, { colors: ['#ffd34e', '#ff9fb8', '#7fd6ff'] }); audio.sfx('meow');
   }
   document.addEventListener('pointerdown', (e) => { e.preventDefault(); const [x, y] = toLogical(e); tap(x, y); }); // toute la page, bandes noires comprises
-  document.addEventListener('keydown', (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
+  document.addEventListener('keydown', (e) => { if (!sound) enableSound(); if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); if (!sound) { enableSound(); music(); } else if (st.mode === 'end') { audio.stop(); start(); } });
   document.addEventListener('gesturestart', (e) => e.preventDefault());
+  for (const ev of ['touchend', 'click']) document.addEventListener(ev, () => { if (!sound) enableSound(); }); // iOS ne compte que ces gestes comme activation
   document.addEventListener('visibilitychange', () => { if (document.hidden) audio.suspend(); else { audio.resume(); last = performance.now(); } });
 
   fit();
@@ -111,6 +113,7 @@
       draw(); document.title = 'ready'; return;
     }
     if (SX.autoStart) start(); // comme au cinéma : le film commence tout de suite
+    audio.unlock(); // le son démarre seul si le navigateur l'autorise ; sinon, au premier geste (bandeau)
     requestAnimationFrame(loop);
   }
 })(globalThis.SX);

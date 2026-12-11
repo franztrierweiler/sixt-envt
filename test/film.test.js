@@ -382,3 +382,10 @@ test('quai : station plus sombre, carrelage biseauté en quinconce sur la voûte
   const r0 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1]), r1 = zs(J.verticaux.find((s) => s[0][0] > 0)[0][1] + 0.15);
   assert.ok(Math.abs(Math.abs(r0[0] - r1[0]) - 0.15) < 1e-6, 'rangs décalés d\'un demi-carreau');
 });
+
+test('le son tente de démarrer seul au chargement, et tout geste (toucher, clic, touche) le débloque sinon', () => {
+  const main = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
+  const ready = main.slice(main.indexOf('function ready()'));
+  assert.match(ready, /audio\.unlock\(\)/, 'essai de lecture automatique dans ready()');
+  for (const ev of ['touchend', 'click', 'keydown']) assert.match(main, new RegExp(`'${ev}'`), ev);
+});

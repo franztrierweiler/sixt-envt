@@ -9,7 +9,7 @@ Film d'animation 3D stylisée d'environ 1 min 48 : le parcours de Sixtine, de la
 - En ligne : GitHub Pages, branche `main`, dossier racine.
 - En local : ouvrir `index.html` dans un navigateur.
 
-Le film démarre dès le chargement, sans son : un bandeau invite à toucher l'écran, et ce premier geste (clic, toucher, Entrée) lance la musique du plan en cours.
+Le film démarre dès le chargement et tente de lancer le son aussitôt. Si le navigateur bloque la lecture automatique, un bandeau invite à toucher l'écran : ce premier geste lance la musique du plan en cours.
 Le paramètre `?t=12.5` affiche une image figée à 12,5 s ; `?scene=carte` démarre au début d'un plan.
 
 ## Organisation
