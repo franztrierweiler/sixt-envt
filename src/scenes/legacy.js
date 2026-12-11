@@ -51,45 +51,6 @@ globalThis.SX = globalThis.SX || {};
   };
 
   // ---------- 5. Concours de 5/2 : les quatre écoles, puis Toulouse ----------
-  const carte = {
-    id: 'carte', duration: 4.5,
-    draw(g, t, api) {
-      g.fillStyle = '#1d4f7a'; g.fillRect(0, 0, W, H);
-      for (let i = 0; i < 40; i++) { g.fillStyle = '#2a6694'; g.fillRect(Math.round(SX.hash(i) * W), Math.round(SX.hash(i + 7) * H), 4, 1); }
-      for (const poly of [SX.FRANCE, SX.CORSE]) {
-        g.beginPath(); poly.forEach(([lo, la], i) => { const [x, y] = SX.proj(lo, la); if (i) g.lineTo(x, y); else g.moveTo(x, y); }); g.closePath();
-        g.fillStyle = '#efe4c8'; g.fill(); g.strokeStyle = '#b89a62'; g.lineWidth = 1; g.stroke();
-      }
-      SX.text(g, SX.copy.concours5, 200, 14, { color: '#7fd6ff', shadow: '#000' });
-      SX.copy.ecoles.forEach(([nom, lon, lat, dx], i) => {
-        const at = 0.4 + i * 0.5;
-        if (t < at) return;
-        cue(api, 'ecole' + i, t, at, 'coin');
-        const [x, y] = SX.proj(lon, lat), k = ease((t - at) / 0.25), r = Math.round(2 + k * 2 + (k < 1 ? 2 : 0));
-        g.fillStyle = GOLD; g.fillRect(x - r, y, 2 * r + 1, 1); g.fillRect(x, y - r, 1, 2 * r + 1); g.fillRect(x - 1, y - 1, 3, 3);
-        const lx = dx < 0 ? x - 6 - SX.textWidth(nom) : x + 6;
-        g.fillStyle = '#efe4c8'; g.fillRect(lx - 1, y - 4, SX.textWidth(nom) + 2, 9);
-        SX.text(g, nom, lx, y - 3, { color: '#1a1423' });
-        SX.text(g, '✓ ' + nom, 200, 30 + i * 12, { color: GOLD });
-      });
-      if (t > 2.6) SX.text(g, SX.copy.quatreSurQuatre, 200, 82, { color: '#ffffff', shadow: '#000' });
-      // l'aiguille et son fil se plantent sur Toulouse
-      if (t > 2.8) {
-        const [tx, ty] = SX.proj(1.44, 43.6), k = ease((t - 2.8) / 0.6), ny = Math.round(-30 + (ty + 30) * k);
-        g.strokeStyle = '#d23a3a'; g.lineWidth = 1; g.beginPath(); g.moveTo(W - 10, -5);
-        g.quadraticCurveTo(tx + 60, ny - 60, tx + 1, ny - 26); g.stroke();
-        g.fillStyle = '#d8dde4'; g.fillRect(tx, ny - 28, 2, 28); g.fillStyle = '#ffffff'; g.fillRect(tx, ny - 28, 1, 20);
-        if (k >= 1) {
-          cue(api, 'pin', t, 3.4);
-          const pr = ((t - 3.4) * 30) % 18;
-          g.strokeStyle = 'rgba(255,211,78,' + (1 - pr / 18) + ')'; g.strokeRect(tx - pr, ty - pr, 2 * pr, 2 * pr);
-          SX.text(g, SX.copy.toulouse, 200, 102, { scale: 1, color: GOLD, shadow: '#000' });
-        }
-      }
-      SX.caption(g, SX.copy.classement, t, { delay: 0.3 });
-      SX.fade(g, t, this.duration);
-    },
-  };
 
   // ---------- 6. Toulouse à vélo ----------
   const velo = {
@@ -210,5 +171,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  [[travail, 5], [carte, 9], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
+  [[travail, 5], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);

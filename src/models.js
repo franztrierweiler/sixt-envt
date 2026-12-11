@@ -83,6 +83,7 @@ globalThis.SX = globalThis.SX || {};
     if (o.lite) return P.merge(P.box([-0.07, 0, -0.1], [0.07, 0.18, 0.06], p.c), P.box([-0.06, 0.18, -0.01], [0.06, 0.29, 0.1], p.c),
       tri(-0.06, -0.015, 0.29, -0.045, 0.34, 0.02, 0.04, p.k), tri(0.015, 0.06, 0.29, 0.045, 0.34, 0.02, 0.04, p.k));
     const extra = [];
+    if (o.band) extra.push(P.box([-0.074, 0.262, -0.025], [0.074, 0.284, 0.108], '#f6f6f2')); // bandeau de karaté
     if (o.pose === 'paws') for (const sd of [-1, 1]) extra.push(P.transform(ecyl(sd * 0.05, 0.05, 0.022, 0.018, 0.12, 0.33, p.c, 1, 1, 6), { rz: -sd * 0.25, pivot: [sd * 0.05, 0.15, 0.05] }));
     return P.merge(...extra,
       ell([0, 0.1, -0.02], 0.085, 0.1, 0.1, p.c, n), // corps

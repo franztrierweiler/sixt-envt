@@ -162,11 +162,11 @@ globalThis.SX = globalThis.SX || {};
     _arp(notes, t, step, type = 'square', vol = 0.3) {
       notes.forEach((n, i) => this._tone(type, SX.noteFreq(n), SX.noteFreq(n), t + i * step, step * 1.2, vol));
     }
-    sfx(name) {
+    sfx(name, k = 0) {
       if (!this.ctx) return;
-      const t = this.ctx.currentTime + 0.005;
-      if (this.last[name] !== undefined && t - this.last[name] < 0.06) return;
-      this.last[name] = t;
+      const t = this.ctx.currentTime + 0.005, key = name + k;
+      if (this.last[key] !== undefined && t - this.last[key] < 0.06) return;
+      this.last[key] = t;
       switch (name) {
         case 'coin': this._tone('square', 988, 988, t, 0.06, 0.22); this._tone('square', 1319, 1319, t + 0.06, 0.18, 0.22); break;
         case 'chalk': this._noise(t, 0.05, 0.12, 5000); break;
@@ -181,6 +181,18 @@ globalThis.SX = globalThis.SX || {};
           this._noise(t, 3.2, 0.05, 300); this._noise(t + 1.2, 2.2, 0.09, 500); this._tone('sawtooth', 45, 60, t + 0.8, 2.6, 0.05); break;
         case 'portes': // échappement d'air, puis les vantaux qui coulissent
           this._noise(t, 0.35, 0.16, 5000); this._noise(t + 0.3, 0.9, 0.06, 700); this._tone('square', 110, 90, t + 0.3, 0.8, 0.02); break;
+        case 'tink': { // petit tintement, plus aigu à chaque coche (k = 0, 1, 2, 3)
+          const f = 1568 * Math.pow(2, k * 4 / 12);
+          this._tone('sine', f, f, t, 0.25, 0.3); this._tone('triangle', f * 2, f * 2, t, 0.12, 0.1); break;
+        }
+        case 'karate': // souffle, puis impact
+          this._noise(t, 0.18, 0.25, 2500); this._tone('square', 220, 60, t + 0.15, 0.15, 0.45); this._noise(t + 0.15, 0.12, 0.5, 900); break;
+        case 'fanfare': // cuivres : arpège majeur puis accord tenu
+          for (const [n, d, l] of [['C4', 0, 0.14], ['E4', 0.15, 0.14], ['G4', 0.3, 0.14], ['C5', 0.45, 0.7]]) {
+            const f = SX.noteFreq(n); this._tone('sawtooth', f, f, t + d, l, 0.12); this._tone('square', f / 2, f / 2, t + d, l, 0.06);
+          }
+          for (const n of ['E4', 'G4']) { const f = SX.noteFreq(n); this._tone('sawtooth', f, f, t + 0.45, 0.7, 0.08); }
+          break;
         case 'riff': { // riff de guitare saturée (original) : accords de puissance en mi
           const seq = [['E2', 0, 0.18], ['E2', 0.2, 0.1], ['G2', 0.32, 0.18], ['A2', 0.52, 0.3], ['E2', 0.9, 0.1], ['Bb2', 1.02, 0.18], ['A2', 1.22, 0.4]];
           for (const [n, d, l] of seq) { const f = SX.noteFreq(n); for (const m of [1, 1.5, 2]) { this._tone('sawtooth', f * m, f * m, t + d, l, 0.07); this._tone('square', f * m * 1.005, f * m, t + d, l, 0.04); } }

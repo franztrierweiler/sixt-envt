@@ -52,6 +52,8 @@ SX.copy = {
     ['Toulouse', 1.44, 43.6, 1],
   ],
   quatreSurQuatre: '4 écoles sur 4 !',
+  cassoulet: 'Vive le cassoulet !',
+  surprise: '?!',
   toulouse: 'Choix : TOULOUSE',
   classement: 'Son classement lui ouvre les 4 écoles véto !',
   rang: 'Classée 150e de France sur 1 800 !',

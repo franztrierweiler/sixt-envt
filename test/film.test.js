@@ -297,3 +297,20 @@ test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (6 s) ; le 5 est au table
   sc('integrale52').draw(g, 3.5, api);
   assert.ok(texts.includes('5'), texts.join('|'));
 });
+
+test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive le cassoulet ! » à 8 s', () => {
+  const carte = SX.scenes.find((s) => s.id === 'carte');
+  assert.deepStrictEqual([carte.duration, carte.order], [10, 9]);
+  const tls = SX.lonlat(1.44, 43.6), paris = SX.lonlat(2.43, 48.8);
+  assert.ok(tls[0] < paris[0] && tls[2] > paris[2], 'Toulouse au sud-ouest de Maisons-Alfort');
+  assert.ok(SX.FRANCE.length >= 60);
+  const spyCtx = () => {
+    const o = { texts: [], strokes: [], fillStyle: '#000', strokeStyle: '#000' };
+    return new Proxy(o, { get: (t, k) => (k in t ? t[k] : k === 'fillText' ? (s) => t.texts.push(String(s)) : k === 'stroke' ? () => t.strokes.push(t.strokeStyle) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (t, k, v) => { t[k] = v; return true; } });
+  };
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+  const g5 = spyCtx(); carte.draw(g5, 5, api);
+  assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
+  const g8 = spyCtx(); carte.draw(g8, 8, api);
+  assert.ok(g8.texts.includes('Vive le cassoulet !'));
+});
