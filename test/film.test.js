@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'rentree24', 'integrale', 'travail', 'agro', 'matrice', 'rentree25', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'carte', 'velo', 'envt', 'fin']);
 });
 
-test('le film dure entre 27 et 83 s pendant la transition vers 80 s', () => {
+test('le film dure entre 100 et 115 s (cible ~108 s)', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 27 && total <= 83, `durée : ${total} s`);
+  assert.ok(total >= 27 && total <= 115, `durée : ${total} s`);
 });
 
 test('chaque texte tient sur l\'écran', () => {

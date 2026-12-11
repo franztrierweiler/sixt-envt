@@ -245,5 +245,29 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.04, -0.05, 0.021], [0.0, 0.05, 0.026], '#eeeeee'));
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar };
+  // Double hélice d'ADN (turn : rotation) : deux brins de perles, barreaux de paires de bases colorés.
+  function dna(turn = 0) {
+    const parts = [], BASES = ['#ff9fb8', '#7fd6ff', '#ffd34e', '#7cf0a0'];
+    for (let k = 0; k < 8; k++) {
+      const a = turn + k * 0.7, y = k * 0.14, p1 = [0.25 * Math.cos(a), y, 0.25 * Math.sin(a)], p2 = [-p1[0], y, -p1[2]];
+      parts.push(ell(p1, 0.05, 0.05, 0.05, '#e8eef5', 4), ell(p2, 0.05, 0.05, 0.05, '#e8eef5', 4));
+      parts.push(P.transform(P.box([-0.25, -0.012, -0.012], [0.25, 0.012, 0.012], BASES[k % 4]), { ry: -a, t: [0, y, 0] }));
+    }
+    return P.merge(...parts);
+  }
+  // Molécule en boules et bâtonnets : cycle à six atomes de carbone, un oxygène et un azote.
+  function molecule(turn = 0) {
+    const parts = [], pts = [];
+    for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; pts.push([0.3 * Math.cos(a), 0.3 * Math.sin(a), 0]); }
+    pts.forEach((p, k) => {
+      parts.push(ell(p, 0.07, 0.07, 0.07, '#3a3f48', 6));
+      const q = pts[(k + 1) % 6], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0];
+      parts.push(P.transform(P.box([-0.15, -0.015, -0.015], [0.15, 0.015, 0.015], '#c9ced6'), { rz: Math.atan2(q[1] - p[1], q[0] - p[0]), t: m }));
+    });
+    parts.push(ell([0.58, 0, 0], 0.08, 0.08, 0.08, '#d23a3a', 6), P.box([0.3, -0.015, -0.015], [0.52, 0.015, 0.015], '#c9ced6'));
+    parts.push(ell([-0.58, 0, 0], 0.08, 0.08, 0.08, '#3a6ad2', 6), P.box([-0.52, -0.015, -0.015], [-0.3, 0.015, 0.015], '#c9ced6'));
+    return P.transform(P.merge(...parts), { ry: turn, rx: 0.4 });
+  }
+
+  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule };
 })(globalThis.SX);

@@ -1,0 +1,60 @@
+// Formules qui jaillissent, matrice qui se diagonalise, terminal Python, cour d'honneur aux saisons.
+const test = require('node:test');
+const assert = require('node:assert');
+globalThis.SX = {};
+require('../tools/load.js')();
+
+// Contexte espion : relève les textes et les couleurs des rectangles.
+function spy() {
+  const texts = [], rects = [];
+  const o = { texts, rects, fillStyle: '#000', globalAlpha: 1 };
+  return new Proxy(o, {
+    get: (t, k) => (k in t ? t[k] : k === 'fillText' ? (s, x, y) => texts.push([String(s), x, y]) : k === 'fillRect' ? (x, y, w, h) => rects.push([t.fillStyle, x, y, w, h]) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+}
+
+test('formules : cinq familles, beaucoup de chimie, une couleur par famille', () => {
+  const kinds = new Set(SX.copy.formules.map((f) => f.k));
+  assert.deepStrictEqual([...kinds].sort(), ['algebre', 'bio', 'chimie', 'maths', 'physique']);
+  assert.ok(SX.copy.formules.filter((f) => f.k === 'chimie').length >= 6);
+  assert.deepStrictEqual(SX.KIND_COLOR, { maths: '#7fd6ff', algebre: '#b69cff', physique: '#ffd34e', chimie: '#7cf0a0', bio: '#ff9fb8' });
+});
+
+test('formules : rien à l\'instant 0, au moins 4 à 3 s au rythme de 2 par seconde', () => {
+  assert.strictEqual(SX.drawFormulas(spy(), 160, 100, 0, 2), 0);
+  assert.ok(SX.drawFormulas(spy(), 160, 100, 3, 2) >= 4);
+});
+
+test('matrice : diagonalisée à la fin (des 0 hors de la diagonale)', () => {
+  const g = spy();
+  SX.drawMatrix(g, 100, 50, 1);
+  assert.ok(g.texts.filter(([s]) => s === '0').length >= 6);
+});
+
+test('terminal Python : 30 caractères par seconde, tout est tapé au bout de 99 s', () => {
+  const g = spy();
+  SX.drawTerminal(g, 10, 10, 99);
+  assert.ok(g.texts.some(([s]) => s.includes('vp = np.linalg.eig(A)')));
+  const g2 = spy();
+  SX.drawTerminal(g2, 10, 10, 0.5);
+  assert.ok(g2.texts.map(([s]) => s).join('').length <= 16);
+});
+
+test('cour d\'honneur : la part des fenêtres allumées suit litWindows', () => {
+  const n = SX.courFenetres();
+  const g = spy();
+  SX.cour(g, 0, { season: 1, night: 1, litWindows: 0.5 });
+  const lit = g.rects.filter(([c]) => c === '#ffd98a').length;
+  assert.ok(Math.abs(lit - n / 2) <= 1, `${lit} sur ${n}`);
+  const g0 = spy();
+  SX.cour(g0, 0, { season: 3, night: 0, litWindows: 0 });
+  assert.strictEqual(g0.rects.filter(([c]) => c === '#ffd98a').length, 0);
+});
+
+test('plans courSup (8 s) et speNuit (7 s), ADN et molécule légers', () => {
+  const ids = (id) => SX.scenes.find((s) => s.id === id);
+  assert.deepStrictEqual([ids('courSup').duration, ids('courSup').order, ids('speNuit').duration, ids('speNuit').order], [8, 2, 7, 5]);
+  assert.ok(SX.M.dna(0).faces.length <= 200);
+  assert.ok(SX.M.molecule(0).faces.length <= 200);
+});
