@@ -27,9 +27,12 @@
       const x = BX0 + 7 + b * 18.6, y0 = TOP + (GROUND - TOP) * v0, y1 = TOP + (GROUND - TOP) * v1;
       out.push([x, y0, 8, (y1 - y0) * (r === 2 ? 0.92 : 1), r === 2]);
     }
+    // ailes : chaque fenêtre est un quadrilatère pris dans le plan de l'aile (q : haut-fond, haut-avant, bas-avant,
+    // bas-fond), ses bords haut et bas fuient vers le point de fuite ; [x, y, w, h] en donne l'encombrement.
     for (const sd of [-1, 1]) for (const u of [0.14, 0.37, 0.6, 0.83]) for (const [r, [v0, v1]] of ROWS.entries()) {
-      const [x, y0] = wing(sd, u, v0), [, y1] = wing(sd, u, v1), w = 5 + 7 * u;
-      out.push([x - w / 2, y0, w, y1 - y0, r === 2]);
+      const du = 0.032 + 0.045 * u, q = [wing(sd, u - du, v0), wing(sd, u + du, v0), wing(sd, u + du, v1), wing(sd, u - du, v1)];
+      const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]), win = [Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), r === 2];
+      win.q = q; win.wing = { sd, u, du, v0, v1 }; out.push(win);
     }
     return out;
   })();
@@ -51,6 +54,34 @@
     return out;
   })();
   SX.courBuis = () => BUIS;
+
+  // Fenêtre d'une aile, tout entière dans le plan de l'aile : encadrement, verre (ou lumière), imposte cintrée au
+  // rez-de-chaussée, dormants, meneau et petits bois, appui, jardinière ; chaque point passe par wing().
+  function wingWindow(g, win, lit, c) {
+    const { sd, u, du, v0, v1 } = win.wing, arc = win[4];
+    const P = (uu, vv) => wing(sd, uu, vv), H = (uu) => GROUND - TOP + 92 * uu; // hauteur de l'aile en pixels à uu
+    const quad = (ua, ub, va, vb, col) => poly(g, [P(ua, va), P(ub, va), P(ub, vb), P(ua, vb)], col);
+    const line = (ua, va, ub, vb, col, lw) => { const a = P(ua, va), b = P(ub, vb); g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); };
+    const e = 1.2 / H(u), eu = 0.012; // marge de l'encadrement
+    const arcPts = (r) => { const dv = 78 * r / H(u); return [...Array(9).keys()].map((k) => P(u - r * Math.cos(k * Math.PI / 8), v0 - dv * Math.sin(k * Math.PI / 8))); };
+    quad(u - du - eu, u + du + eu, v0 - e, v1 + e * 0.5, c.stoneL);
+    if (arc) poly(g, arcPts(du + eu), c.stoneL);
+    poly(g, win.q, lit ? LIT : c.glass);
+    const lw = 0.25 + 0.35 * u;
+    if (arc) {
+      poly(g, arcPts(du), lit ? mix(LIT, '#ffffff', 0.15) : c.glass);
+      for (let k = 1; k < 4; k++) { const a = k * Math.PI / 4, dv = 78 * du / H(u); line(u, v0, u - du * Math.cos(a), v0 - dv * Math.sin(a), c.frame, lw); }
+      line(u - du, v0, u + du, v0, c.frame, lw);
+    }
+    line(u - du, v0, u - du, v1, c.frame, lw); line(u + du, v0, u + du, v1, c.frame, lw); line(u, v0, u, v1, c.frame, lw * 1.4); // dormants, meneau
+    const n = arc ? 4 : 3;
+    for (let k = 1; k < n; k++) { const v = v0 + (v1 - v0) * k / n; line(u - du, v, u + du, v, c.frame, lw); } // petits bois
+    quad(u - du - eu, u + du + eu, v1, v1 + 1.1 / H(u), c.stoneL); // appui
+    if (!arc && v0 > 0.38 && c.s > 1.7) { // jardinière de géraniums au 1er étage
+      quad(u - du, u + du, v1 - 2 / H(u), v1, '#3e6a34');
+      for (let k = 0; k < 4; k++) { const p = P(u - du + 2 * du * (k + 0.5) / 4, v1 - 2.4 / H(u)); circ(g, p[0], p[1], 0.6 + u * 0.7, '#d2342e'); }
+    }
+  }
 
   SX.cour = function (g, t, o = {}) {
     const s = ((o.season || 0) % 4 + 4) % 4, night = o.night || 0, lit = o.litWindows || 0;
@@ -102,7 +133,9 @@
     // --- fenêtres : encadrement, verre (ou lumière), menuiseries blanches ---
     const nLit = Math.round(WINDOWS.length * lit), on = new Set(ORDER.slice(0, nLit));
     if (o.sixtine !== undefined) on.add(o.sixtine);
-    WINDOWS.forEach(([x, y, w, h, arc], i) => {
+    WINDOWS.forEach((win, i) => {
+      const [x, y, w, h, arc] = win;
+      if (win.q) return wingWindow(g, win, on.has(i), { stoneL, glass, frame, s });
       rect(g, x - 1, y - 1, w + 2, h + 1.5, stoneL); // encadrement de pierre
       if (arc) { poly(g, [...Array(9).keys()].map((k) => [x + w / 2 - (w / 2 + 1) * Math.cos(k * Math.PI / 8), y - (w / 2 + 1) * Math.sin(k * Math.PI / 8)]), stoneL); }
       rect(g, x, y, w, h, on.has(i) ? LIT : glass);

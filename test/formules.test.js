@@ -9,7 +9,7 @@ function spy() {
   const texts = [], rects = [];
   const o = { texts, rects, fillStyle: '#000', globalAlpha: 1 };
   return new Proxy(o, {
-    get: (t, k) => (k in t ? t[k] : k === 'fillText' ? (s, x, y) => texts.push([String(s), x, y]) : k === 'fillRect' ? (x, y, w, h) => rects.push([t.fillStyle, x, y, w, h]) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })),
+    get: (t, k) => (k in t ? t[k] : k === 'fillText' ? (s, x, y) => texts.push([String(s), x, y]) : k === 'fillRect' ? (x, y, w, h) => rects.push([t.fillStyle, x, y, w, h]) : k === 'fill' ? () => rects.push([t.fillStyle]) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })),
     set: (t, k, v) => { t[k] = v; return true; },
   });
 }
@@ -69,4 +69,15 @@ test('cour d\'honneur détaillée d\'après les photos : menuiseries blanches, g
   for (const c of ['#f2efe6', '#d2342e', '#a8553a', '#c06a3a', '#5d6673']) assert.ok(fills.includes(c), `couleur ${c}`);
   assert.ok(SX.courBuis().length >= 40, `buis : ${SX.courBuis().length}`);
   assert.ok(fills.length >= 1200, `formes dessinées : ${fills.length}`);
+});
+
+test('cour d\'honneur : les fenêtres des ailes suivent la perspective (bords haut et bas fuyants, largeur qui diminue au fond)', () => {
+  const ailes = [...Array(SX.courFenetres()).keys()].map(SX.courFenetre).filter((w) => w.q);
+  assert.strictEqual(ailes.length, 24);
+  for (const w of ailes) {
+    const [a, b, c, d] = w.q; // haut gauche, haut droit, bas droit, bas gauche (dans le sens de l'aile)
+    const sl = (p, q) => (q[1] - p[1]) / (q[0] - p[0]);
+    assert.ok(Math.abs(sl(a, b) - sl(d, c)) > 0.05, 'bords haut et bas qui convergent vers le point de fuite');
+    assert.ok(Math.abs((c[1] - b[1]) - (d[1] - a[1])) > 0.3, 'hauteurs différentes aux deux bords');
+  }
 });
