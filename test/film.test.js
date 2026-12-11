@@ -21,7 +21,7 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans pendant la transition', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'carte', 'velo', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'travail', 'speNuit', 'agro', 'matrice', 'rentree25', 'integrale52', 'carte', 'velo', 'envt', 'fin']);
 });
 
 test('le film dure entre 100 et 115 s (cible ~108 s)', () => {
@@ -285,4 +285,15 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   for (let t = 0; t < 7; t += 0.1) r25.draw(g, t, api);
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
+});
+
+test('intégrales du 3/2 et du 5/2 (4 s), concours 3/2 (6 s) ; le 5 est au tableau à 3,5 s', () => {
+  const sc = (id) => SX.scenes.find((s) => s.id === id);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [4, 4, 6]);
+  assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
+  const texts = [];
+  const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+  sc('integrale52').draw(g, 3.5, api);
+  assert.ok(texts.includes('5'), texts.join('|'));
 });

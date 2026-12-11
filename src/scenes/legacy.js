@@ -21,97 +21,6 @@ globalThis.SX = globalThis.SX || {};
     g.restore();
   };
 
-  // ---------- 1. L'intégrale du 5/2 ----------
-  const SIGN = [[157, 31], [155, 28], [152, 28], [150, 31], [149, 37], [148, 60], [147, 83], [146, 89], [143, 92], [140, 92], [139, 89]];
-  function traceSign(g, p, color) {
-    const segs = SIGN.length - 1, upto = p * segs;
-    g.fillStyle = color;
-    for (let i = 0; i < segs && i < upto; i++) {
-      const [x0, y0] = SIGN[i], [x1, y1] = SIGN[i + 1], f = Math.min(1, upto - i);
-      const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2);
-      for (let k = 0; k <= n * f; k++) { const u = k / n; g.fillRect(Math.round(x0 + (x1 - x0) * u), Math.round(y0 + (y1 - y0) * u), 2, 2); }
-    }
-  }
-  const integrale = {
-    id: 'integrale', duration: 5,
-    draw(g, t, api) {
-      g.fillStyle = '#6e4626'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#173326'; g.fillRect(6, 6, W - 12, H - 12);
-      for (let i = 0; i < 60; i++) { g.fillStyle = 'rgba(232,239,230,0.06)'; g.fillRect(6 + SX.hash(i) * (W - 14), 6 + SX.hash(i + 99) * (H - 14), 2, 1); } // poussière de craie
-      g.fillStyle = '#c9c2b0'; g.fillRect(40, H - 14, 26, 4); // craie posée sur le rebord
-      if (t > 0.2) SX.frac(g, '3', '2', 92, 42, 2, CHALK);
-      if (t > 0.2 && t < 2.4) cue(api, 'chalk1', t, 0.2, 'chalk');
-      if (t > 0.45) SX.text(g, '=', 108, 52, { scale: 2, color: CHALK });
-      traceSign(g, clamp01((t - 0.5) / 0.6), CHALK);
-      if (t > 0.6 && t < 1.2) cue(api, 'chalk2', t, 0.7, 'chalk');
-      const sw = clamp01((t - 2.3) / 0.6);
-      if (t > 1.1) {
-        if (sw <= 0) { SX.text(g, '2', 160, 16, { scale: 2, color: CHALK }); SX.text(g, '1', 130, 92, { scale: 2, color: CHALK }); }
-        else { swapText(g, '2', '3', 160, 16, 2, sw, CHALK); swapText(g, '1', '2', 130, 92, 2, sw, CHALK); }
-      }
-      if (sw > 0) { // le résultat passe de 3/2 à 5/2
-        g.fillStyle = '#173326'; g.fillRect(80, 40, 26, 38);
-        const k = ease(sw);
-        g.save(); g.globalAlpha = 1 - k; SX.frac(g, '3', '2', 92, 42, 2, CHALK); g.globalAlpha = k; SX.frac(g, '5', '2', 92, 42, 2, k >= 1 ? GOLD : CHALK); g.restore();
-        cue(api, 'swap', t, 2.3, 'whoosh'); cue(api, 'five', t, 2.95, 'coin');
-      }
-      if (t > 1.4) {
-        const paw = clamp01((t - 3.7) / 0.4);
-        g.save(); g.globalAlpha = 1 - paw; SX.text(g, 'x', 170, 52, { scale: 2, color: CHALK }); g.restore();
-        if (paw > 0) { SX.drawPaw(g, 175, 57, 1 + paw * 0.4, GOLD); cue(api, 'paw', t, 3.75, 'meow'); }
-        SX.text(g, 'dx', 190, 52, { scale: 2, color: CHALK });
-      }
-      if (t < 2.4) SX.caption(g, SX.copy.integrale[0], t, { delay: 1.2 });
-      else if (t < 3.7) SX.caption(g, SX.copy.integrale[1], t - 2.4);
-      else SX.caption(g, SX.copy.integrale[2], t - 3.7, { color: GOLD });
-      SX.fade(g, t, this.duration);
-    },
-  };
-
-  // ---------- 3. Concours de 3/2 : Agro, et le choix de refaire une année ----------
-  const agro = {
-    id: 'agro', duration: 4.5,
-    draw(g, t, api) {
-      g.fillStyle = '#231b3a'; g.fillRect(0, 0, W, H);
-      for (let y = 0; y < H; y += 4) { g.fillStyle = '#ffffff08'; g.fillRect(0, y, W, 1); }
-      const img = api.assets.oraux, { w, h } = SX.photo(g, img, 22, 22, { frame: GOLD, w: 48 });
-      SX.text(g, SX.copy.oraux, 22 + w / 2, 26 + h, { align: 'center', color: '#c9c2e0' });
-      SX.text(g, SX.copy.concours3.slice(0, Math.floor(t * 24)), 100, 22, { scale: 2, color: '#7fd6ff', shadow: '#000' });
-      // la feuille de résultats arrive, puis s'envole
-      if (t > 0.9) {
-        const inK = ease((t - 0.9) / 0.4), out = ease((t - 3.1) / 0.5);
-        const px = Math.round(100 + (1 - inK) * 240 + out * 30), py = Math.round(48 - out * 90);
-        g.fillStyle = '#00000066'; g.fillRect(px + 3, py + 3, 150, 40);
-        g.fillStyle = '#f7f3ea'; g.fillRect(px, py, 150, 40);
-        SX.text(g, SX.copy.resultat, px + 8, py + 8, { color: '#2a2430' });
-        g.fillStyle = '#c8c0b0'; for (let i = 0; i < 3; i++) g.fillRect(px + 8, py + 20 + i * 5, 90 - i * 20, 1);
-        if (t > 1.6) { // tampon ADMISE
-          const s = t < 1.75 ? 2 : 1;
-          g.strokeStyle = '#d23a3a'; g.lineWidth = 1; g.strokeRect(px + 92 - s, py + 18 - s, 50 + 2 * s, 14 + 2 * s);
-          SX.text(g, SX.copy.admise, px + 117, py + 22, { align: 'center', color: '#d23a3a' });
-          cue(api, 'stamp', t, 1.6);
-        }
-        if (t > 3.1) cue(api, 'vole', t, 3.1, 'whoosh');
-      }
-      SX.drawCat(g, 'bridget', 18, 174, t, { scale: 2 });
-      SX.drawCat(g, 'bebe', 48, 174, t, { scale: 2 });
-      if (t > 2.2) {
-        SX.drawSixtine(g, 290, 176, { outfit: 'sweat', blink: Math.floor(t * 5) % 9 === 0, scale: 2 });
-        const n = Math.floor((t - 2.3) * 30), bub = SX.copy.nonMerci;
-        g.fillStyle = '#ffffff'; g.fillRect(90, 112, 160, 26); g.fillRect(244, 136, 8, 4); g.fillRect(250, 140, 6, 3);
-        bub.forEach((l, i) => SX.text(g, l.slice(0, Math.max(0, n - (i ? bub[0].length : 0))), 96, 116 + i * 10, { color: '#1a1423' }));
-      }
-      if (t > 3.4) {
-        const k = ease((t - 3.4) / 0.3);
-        SX.text(g, '3/2', 118, 70, { scale: 3, color: '#8c86a8' });
-        SX.text(g, '→', 176, 70, { scale: 3, color: GOLD });
-        g.save(); g.globalAlpha = k; SX.text(g, '5/2', 204, 70, { scale: 3, color: GOLD, shadow: '#000' }); g.restore();
-        cue(api, 'cinq', t, 3.45, 'power');
-      }
-      SX.fade(g, t, this.duration);
-    },
-  };
-
   // ---------- 4. L'année de 5/2 : travailler encore, avec précision ----------
   const travail = {
     id: 'travail', duration: 3,
@@ -301,5 +210,5 @@ globalThis.SX = globalThis.SX || {};
     },
   };
 
-  [[integrale, 4], [agro, 6], [travail, 5], [carte, 9], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
+  [[travail, 5], [carte, 9], [velo, 10], [envt, 11], [fin, 12]].forEach(([sc, order]) => SX.defineScene(Object.assign(sc, { order })));
 })(globalThis.SX);
