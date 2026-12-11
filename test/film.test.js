@@ -24,9 +24,9 @@ test('ordre des plans', () => {
   assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
 });
 
-test('le film dure entre 136 et 142 s', () => {
+test('le film dure entre 140 et 146 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 136 && total <= 142, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 140 && total <= 146, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -329,9 +329,9 @@ test('Bienvenue à Toulouse (7 s)', () => {
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
-test('plan ENVT (9 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+test('plan ENVT (12,5 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
   const sc = SX.scenes.find((s) => s.id === 'envt');
-  assert.deepStrictEqual([sc.duration, sc.order], [9, 11]);
+  assert.deepStrictEqual([sc.duration, sc.order], [12.5, 11]);
   const L = SX.LOGO_ENVT.map;
   assert.ok(L.length <= 24 && L[0].length <= 48);
   assert.ok(L.every((r) => r.length === L[0].length));
@@ -625,4 +625,15 @@ test('Toulouse : la Garonne occupe le cadre, les Airbus traversent le ciel lente
     for (let t = 0; t < 7; t += 0.1) { const q = SX.P3.project(SX.toulouseAvion(t, i), SX.toulouseCamera(t)); if (q && q[0] > 10 && q[0] < 310 && q[1] > 8 && q[1] < 95) vu += 0.1; }
     assert.ok(vu >= 3, `avion ${i} visible ${vu.toFixed(1)} s`);
   }
+});
+
+test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 12.5);
+  assert.strictEqual(SX.envtPhase(1), 'logo');
+  assert.strictEqual(SX.envtPhase(3), 'drone');
+  assert.strictEqual(SX.envtPhase(6), 'amphi');
+  const ang = (t) => { const p = SX.envtDroneCamera(t).pos; return Math.atan2(p[2], p[0]); };
+  assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
+  const cols = new Set(SX.envtCampus().faces.map((f) => f.c));
+  for (const c of ['#b1543d', '#a8452e', '#f2efe6']) assert.ok(cols.has(c), c);
 });
