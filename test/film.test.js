@@ -101,9 +101,25 @@ test('quai : première scène (6 s), freins du métro, titre en bas à gauche', 
   const api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
   for (let t = 0; t <= 5; t += 0.1) SX.scenes[0].draw(g, t, api);
   assert.ok(sfx.includes('freins'));
-  assert.strictEqual(sfx.filter((n) => n === 'freins').length, 1);
+  assert.strictEqual(sfx.filter((n) => n === 'freins').length, 2, 'la rame de l\'autre sens, puis la nôtre');
   const title = texts.find(([s]) => s === SX.copy.filmTitre);
   assert.ok(title && title[1] < SX.W / 3 && title[2] > SX.H * 0.6, JSON.stringify(title));
+  assert.strictEqual(SX.copy.production, 'Une production IA de Franz');
+  const prod = texts.find(([s]) => s === SX.copy.production);
+  assert.ok(prod && prod[2] > title[2], 'en petit, sous le titre');
+});
+
+test('quai : au tout début, une rame arrive dans l\'autre sens (vers le tunnel) et s\'arrête', () => {
+  const z = SX.quaiAutreRame;
+  assert.ok(z(0) > 20, 'elle vient de derrière la caméra');
+  assert.ok(z(1) < z(0.5) && z(2) < z(1), 'vers le tunnel');
+  assert.strictEqual(z(2.6), z(5));
+});
+
+test('portes : Sixtine apparaît dans l\'ouverture, devant les voyageurs', () => {
+  const S = SX.PORTES_SIXTINE;
+  assert.ok(SX.portesVoyageurs().every((p) => p.z < S[2]), 'devant eux');
+  assert.ok(Math.abs(S[0]) < 0.4, 'dans l\'ouverture de la porte');
 });
 
 test('sortie du métro, tôt le matin : le lampadaire près de la bouche est allumé (halo)', () => {

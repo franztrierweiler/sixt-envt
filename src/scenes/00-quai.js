@@ -1,5 +1,7 @@
 // Plan 0 — Le quai (6 s) : station voûtée carrelée de blanc, les feux de la rame grandissent au fond du tunnel,
-// la rame entre et freine. Le titre du film apparaît en bas à gauche.
+// la rame entre et freine. Au tout début, une rame arrive dans l'autre sens sur la seconde voie (de derrière la
+// caméra vers le tunnel) et s'arrête à quai. Le titre du film apparaît en bas à gauche, et dessous, en petit,
+// « Une production IA de Franz ».
 (function (SX) {
   const P = SX.P3, M = SX.M;
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -138,7 +140,7 @@
       parts.push(P.box([-7, 0, z], [-2.2, PL, z + 4], '#5a544e'), P.box([-2.4, PL - 0.02, z], [-2.2, PL + 0.005, z + 4], '#f2f2ee'));
       parts.push(face([[-2.2, 0, z], [7, 0, z], [7, 0, z + 4], [-2.2, 0, z + 4]], '#2d2a28'));
     }
-    for (const x of [-0.75, 0.75]) for (let z = Z1 - 40; z < Z0; z += 8) parts.push(P.box([x - 0.05, 0, z], [x + 0.05, 0.16, z + 8], '#8d8f93'));
+    for (const x of [-0.75, 0.75, 3.45, 4.95]) for (let z = Z1 - 40; z < Z0; z += 8) parts.push(P.box([x - 0.05, 0, z], [x + 0.05, 0.16, z + 8], '#8d8f93'));
     parts.push(face([[-7, 0, Z1], [7, 0, Z1], [7, 3.2, Z1], [3.5, 6.3, Z1], [-3.5, 6.3, Z1], [-7, 3.2, Z1]], '#08080b'));
     // le nom de la station sur plaques bleues, affiches (chats !) dans des cadres, sièges
     [['#f0b54a', '#3a2a1e'], ['#7fc3e8', '#f4f1e8'], ['#e86b5a', '#fff3d6']].forEach(([bg, fg], k) => {
@@ -168,6 +170,26 @@
     return TRAIN;
   }
 
+  // Rame de l'autre sens, sur la seconde voie (axe x = 4,2) : elle entre de derrière la caméra, file vers le tunnel
+  // et s'arrête (avant à z = −36) à 2,6 s. Voitures en tronçons de 4 m (une face qui passe derrière la caméra sauterait) :
+  // caisse vert d'eau, bandeau de fenêtres éclairées, portes, toit gris.
+  const AUTRE_X = 4.2, AUTRE_ARRET = 2.6;
+  SX.quaiAutreRame = (t) => { const u = Math.min(1, t / AUTRE_ARRET); return -36 + 70 * (1 - u) * (1 - u); }; // z de l'avant
+  let AUTRE = null;
+  function autreRame() {
+    if (AUTRE) return AUTRE;
+    const W0 = AUTRE_X - 1.45, W1 = AUTRE_X + 1.45, parts = [];
+    for (let z = 0; z < 60; z += 4) {
+      const porte = (z / 4) % 3 === 1;
+      parts.push(P.box([W0, 0.25, z], [W1, 1.25, z + 4], '#7fa79a'), P.box([W0, 3.1, z], [W1, 3.6, z + 4], '#9aa0a4'));
+      if (porte) parts.push(P.box([W0, 1.25, z], [W1, 3.1, z + 0.8], '#7fa79a'), P.box([W0 - 0.02, 0.3, z + 0.8], [W1 + 0.02, 2.9, z + 2.4], '#c9ccc4'), P.box([W0, 1.25, z + 2.4], [W1, 3.1, z + 4], '#7fa79a'));
+      else parts.push(P.box([W0, 1.25, z], [W1, 1.45, z + 4], '#7fa79a'), P.box([W0 + 0.02, 1.45, z + 0.2], [W1 - 0.02, 2.6, z + 3.8], '#f3e2a8', { e: true }), P.box([W0, 2.6, z], [W1, 3.1, z + 4], '#7fa79a'));
+    }
+    parts.push(P.box([W0 + 0.05, 0.25, -0.05], [W1 - 0.05, 3.5, 0], '#e9ecea'), ...[-0.9, 0.9].map((dx) => P.box([AUTRE_X + dx - 0.2, 1.0, -0.08], [AUTRE_X + dx + 0.2, 1.3, -0.05], '#ff4a3a', { e: true }))); // feux arrière rouges
+    AUTRE = parts;
+    return AUTRE;
+  }
+
   // Position des phares : ils viennent du fond du tunnel et ralentissent sans en sortir (z < −40).
   SX.quaiPhares = (t) => { const u = Math.min(1, t / 5); return -160 + 115 * (1 - (1 - u) * (1 - u)); };
 
@@ -190,6 +212,8 @@
       feu.faces.forEach((f) => { f.e = true; });
       P.render(g, [decor(), neon, feu], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t), fog: '#08080b', fogFar: 40 }); // station dans la pénombre, la rame reste invisible
       carrelage(g, cam, 9 - 1.2 * ease(t / 6));
+      const zr = SX.quaiAutreRame(t); // la rame de l'autre sens, en tronçons (ceux derrière la caméra ne sont pas dessinés)
+      P.render(g, autreRame().map((m) => P.transform(m, { t: [0, 0, zr] })), cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.2, fog: '#08080b', fogFar: 40 });
       for (const m of PLAQUES_MESH) P.render(g, [m], cam, { light: [0.2, 0.9, 0.4], ambient: SX.quaiLumiere(t) + 0.15, fog: '#08080b', fogFar: 40 });
       voyageurs(g, cam, t);
       g.fillStyle = 'rgba(4,4,8,0.12)'; g.fillRect(0, 0, SX.W, SX.H); // pénombre
@@ -232,12 +256,14 @@
         const a = P.project([xo, 2.6, zAt(0)], cam), b = P.project([xo, 2.6, zAt(1)], cam);
         if (a && b && Math.hypot(b[0] - a[0], b[1] - a[1]) > 12) SX.textPlane(g, SX.copy.stationNom, (u, v) => P.project([xo, 2.76 - 0.32 * v, zAt(u)], cam), { color: '#ffffff' });
       }
+      if (!api.still && t >= 0.05 && !api.fired.has('autreRame')) { api.fired.add('autreRame'); api.audio.sfx('freins', 1); }
       if (!api.still && t >= 0.4 && !api.fired.has('rame')) { api.fired.add('rame'); api.audio.sfx('rame'); }
       if (!api.still && t >= 3.0 && !api.fired.has('freins')) { api.fired.add('freins'); api.audio.sfx('freins'); }
       // titre du film
       if (t > 1.8) {
         g.save(); g.globalAlpha = Math.min(1, (t - 1.8) / 0.8);
         SX.text(g, SX.copy.filmTitre, 12, SX.H - 26, { scale: 2, color: '#f3e6c4', shadow: '#000000' });
+        SX.text(g, SX.copy.production, 14, SX.H - 9, { color: '#c9bfa6', shadow: '#000000' });
         g.restore();
       }
       SX.fade(g, t, this.duration);
