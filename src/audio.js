@@ -210,9 +210,12 @@ globalThis.SX = globalThis.SX || {};
           for (const [n, d, l] of seq) { const f = SX.noteFreq(n); for (const m of [1, 1.5, 2]) { this._tone('sawtooth', f * m, f * m, t + d, l, 0.07); this._tone('square', f * m * 1.005, f * m, t + d, l, 0.04); } }
           break;
         }
-        case 'roulement': // roulement de caisse claire, puis cymbale
-          for (let k = 0; k < 10; k++) this._noise(t + k * 0.05, 0.05, 0.12 + k * 0.01, 3500);
-          this._noise(t + 0.55, 0.9, 0.18, 7000); this._tone('sine', 150, 40, t + 0.55, 0.2, 0.5); break;
+        case 'roulement': { // roulement de caisse claire de 3 s qui accélère et enfle (mêmes coups que les baguettes), puis cymbale
+          const coups = SX.roulementCoups ? SX.roulementCoups() : [], crash = SX.ROULEMENT_CRASH || 2.95;
+          for (const c of coups) { const v = 0.06 + 0.16 * c / crash; this._noise(t + c, 0.06, v, 3200); this._tone('triangle', 210, 160, t + c, 0.04, v * 0.8); }
+          for (let k = 0; k < 6; k++) this._tone('sine', 70, 45, t + k * 0.5, 0.25, 0.25); // grosse caisse sourde à chaque demi-seconde
+          this._noise(t + crash, 1.4, 0.22, 7000); this._tone('sine', 150, 40, t + crash, 0.3, 0.6); break;
+        }
         case 'boom': // coup sourd et grave, comme une porte qui se ferme sur la matrice
           this._tone('sine', 90, 30, t, 1.2, 0.6); this._noise(t, 0.3, 0.2, 400); this._tone('square', 55, 55, t + 0.05, 0.6, 0.05); break;
         case 'freins': // crissement aigu des freins, puis l'air comprimé

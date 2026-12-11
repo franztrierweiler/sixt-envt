@@ -263,14 +263,17 @@ globalThis.SX = globalThis.SX || {};
   }
 
   // Batterie (pour un chat batteur) : grosse caisse, caisse claire, tom, cymbale sur pied, baguettes animées (phase).
-  function drums(phase = 0) {
+  function drums(phase = 0, o = {}) {
     const hit = Math.abs(Math.sin(phase)) * 0.6;
-    return P.merge(
+    const kit = [
       P.transform(P.cyl(0, 0, 0.2, 0.2, -0.12, 0.12, '#b0262a', 10), { rx: Math.PI / 2, t: [0, 0.2, 0] }), // grosse caisse
       P.transform(P.cyl(0, 0, 0.16, 0.16, -0.125, 0.125, '#efe9dc', 10), { rx: Math.PI / 2, t: [0, 0.2, 0.002] }),
       P.cyl(-0.28, 0.05, 0.12, 0.12, 0.38, 0.48, '#d8d8d8', 8), P.cyl(-0.28, 0.05, 0.015, 0.015, 0, 0.38, '#777', 4), // caisse claire
       P.cyl(0.1, -0.05, 0.1, 0.1, 0.44, 0.54, '#b0262a', 8), // tom
       P.cyl(0.36, -0.05, 0.015, 0.015, 0, 0.75, '#777', 4), P.cyl(0.36, -0.05, 0.17, 0.02, 0.75, 0.78, '#d9b44a', 8), // cymbale
+    ];
+    if (o.sticks === false) return P.merge(...kit);
+    return P.merge(...kit,
       P.transform(P.box([-0.006, 0, -0.006], [0.006, 0.22, 0.006], '#e8d3a8'), { rx: -1.1 + hit, t: [-0.15, 0.5, -0.2] }),
       P.transform(P.box([-0.006, 0, -0.006], [0.006, 0.22, 0.006], '#e8d3a8'), { rx: -1.1 + 0.6 - hit, t: [0.1, 0.55, -0.2] }));
   }
@@ -402,5 +405,5 @@ globalThis.SX = globalThis.SX || {};
     return { kind, mesh: P.merge(...parts), H, floors, bays, lit };
   }
 
-  SX.M = { sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
+  SX.M = { catPalette, sixtine, cat, nash, person, ecyl, ell, tri, tiles, haussmann, djCat, mixer, drums, guitar, dna, molecule, bike, plane, cow, toitParisien };
 })(globalThis.SX);

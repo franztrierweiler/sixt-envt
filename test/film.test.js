@@ -518,3 +518,16 @@ test('quai : le nom de la station se lit sur les plaques émaillées (en perspec
   const all = texts.join('');
   assert.ok((all.match(/RuedelaPompe/g) || []).length >= 2, all);
 });
+
+test('résultats : roulement de tambour de 3 s qui accélère, frappé à baguettes alternées par un chat bien visible', () => {
+  const coups = SX.roulementCoups();
+  assert.ok(coups.length >= 20, `coups : ${coups.length}`);
+  assert.ok(coups[0] < 0.3 && coups[coups.length - 1] > 2.6 && coups[coups.length - 1] < 3);
+  const gap = (i) => coups[i + 1] - coups[i];
+  assert.ok(gap(coups.length - 2) < gap(0) * 0.6, 'le roulement accélère');
+  // juste après un coup, la baguette de cette main est basse ; l'autre est levée
+  const t = coups[5] + 0.01, [g, d] = SX.baguettes(t);
+  assert.ok(Math.abs(g - d) > 0.3, `${g} ${d}`);
+  // le chat dépasse la batterie : tête et poitrail au-dessus de la cymbale ? au-dessus de la caisse claire
+  assert.ok(SX.BATTEUR.tete > 0.95, `tête à ${SX.BATTEUR.tete}`);
+});

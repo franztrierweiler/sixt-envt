@@ -1,6 +1,6 @@
 // Scène des résultats de concours, commune au 3/2 (Agro) et au 5/2 (véto) : Sixtine au milieu, sous un projecteur ;
 // tout autour, plus de vingt chats et trois chiens passent la tête par les bords de l'écran et attendent la réponse.
-// Un chat joue du tambour (3 s), puis la feuille de résultats tombe. SX.resultat(g, t, api, o) dessine le décor ;
+// Un chat roux, sur son tabouret, fait un roulement de tambour (3 s) qui accélère, baguettes alternées, puis cymbale ; puis la feuille de résultats tombe. SX.resultat(g, t, api, o) dessine le décor ;
 // o.humeur(i) donne l'expression de la tête i ; o.extra(g, t, cam) ajoute les éléments propres à chaque plan.
 (function (SX) {
   const P = SX.P3, M = SX.M;
@@ -103,6 +103,50 @@
     SX.text(g, s.slice(0, n), x0 + 5, y - 3, { color: '#1a1423' });
   };
 
+  // Roulement de tambour : coups alternés (main gauche, main droite) qui accélèrent jusqu'à 2,85 s, puis cymbale à
+  // 2,95 s. Les mêmes instants servent au bruitage et aux baguettes.
+  const COUPS = (() => { const out = []; for (let t = 0.15; t < 2.85;) { out.push(t); t += 0.17 - 0.125 * Math.min(1, t / 2.6); } return out; })();
+  const CRASH = 2.95;
+  SX.roulementCoups = () => COUPS;
+  SX.ROULEMENT_CRASH = CRASH;
+  const clamp = (x) => Math.max(0, Math.min(1, x));
+  // Hauteur des baguettes [gauche, droite] : 0 sur la peau, 1 levée.
+  SX.baguettes = (t) => {
+    if (t >= CRASH - 0.06 && t < CRASH + 0.2) return [clamp((CRASH - t) / 0.06), clamp((CRASH - t) / 0.06)].map((v) => (t >= CRASH ? clamp((t - CRASH) / 0.2) * 0.3 : v));
+    return [0, 1].map((h) => {
+      let last = -1, next = Infinity;
+      for (let i = h; i < COUPS.length; i += 2) { if (COUPS[i] <= t) last = COUPS[i]; else { next = COUPS[i]; break; } }
+      return Math.min(last < 0 ? 1 : clamp((t - last) / 0.08), clamp((next - t) / 0.06));
+    });
+  };
+  // Le chat batteur : roux, assis sur un tabouret derrière sa batterie, la tête bien au-dessus des fûts.
+  const BATTEUR = { x: -1.15, z: 0.08, y: 0.42, s: 2.6, cat: 2 };
+  BATTEUR.tete = BATTEUR.y + 0.3 * BATTEUR.s;
+  SX.BATTEUR = BATTEUR;
+  const seg = (a, b, r0, r1, c) => { // cylindre de a à b
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d);
+    return P.transform(P.cyl(0, 0, r0, r1, 0, L, c, 6), { rx: Math.asin(d[2] / L), rz: Math.atan2(-d[0], d[1]), t: a });
+  };
+  function batteur(t, dx) {
+    const B = BATTEUR, x = B.x + dx, pal = M.catPalette(B.cat), [lg, ld] = SX.baguettes(t), DS = 1.3, DZ = 0.45, KX = x + 0.15;
+    const parts = [
+      P.transform(M.drums(0, { sticks: false }), { s: DS, t: [KX, 0, DZ] }),
+      P.cyl(x, B.z, 0.03, 0.03, 0, B.y, '#555', 6), P.cyl(x, B.z, 0.14, 0.14, B.y - 0.05, B.y, '#2a2a2e', 8), // tabouret
+      P.transform(M.cat(B.cat, { tail: t * 4 }), { s: B.s, t: [x, B.y, B.z] }),
+    ];
+    const fut = [[KX - 0.28 * DS, 0.48 * DS + 0.005, DZ + 0.05 * DS], [KX + 0.1 * DS, 0.54 * DS + 0.005, DZ - 0.05 * DS]]; // caisse claire, tom
+    [lg, ld].forEach((lift, h) => {
+      const sd = h ? 1 : -1, f = fut[h], crash = t >= CRASH - 0.06 && t < CRASH + 0.4;
+      const tip = crash && h ? [KX + 0.22 * DS, 0.78 * DS + 0.2 * lift, DZ - 0.05 * DS] : [f[0], f[1] + 0.22 * lift, f[2]]; // cymbale à droite au final
+      const paw = [tip[0] - sd * 0.03, tip[1] + 0.05 + 0.06 * lift, tip[2] - 0.17];
+      const shoulder = [x + sd * 0.1, B.y + 0.4, B.z + 0.1];
+      parts.push(seg(shoulder, paw, 0.035, 0.028, pal.c), M.ell(paw, 0.035, 0.03, 0.04, pal.w, 5)); // bras, patte
+      const dir = [tip[0] - paw[0], tip[1] - paw[1], tip[2] - paw[2]], L = Math.hypot(...dir);
+      parts.push(seg(paw, [paw[0] + dir[0] / L * (L + 0.03), paw[1] + dir[1] / L * (L + 0.03), paw[2] + dir[2] / L * (L + 0.03)], 0.012, 0.009, '#efdcb0')); // baguette
+    });
+    return P.merge(...parts);
+  }
+
   const CAM = P.camera([0, 1.05, 4.4], [0, 0.95, 0], 50);
   SX.RESULTAT_CAM = CAM;
   let SIX = null;
@@ -119,8 +163,7 @@
     const meshes = [P.transform(o.sixtine || SIX || (SIX = M.sixtine({ outfit: 'sweat', conf: 0.5 })), { t: [0, 0, 0] })];
     const out = ease((t - 3) / 0.5);
     if (out < 1) {
-      const x = -1.05 - out * 2;
-      meshes.push(P.transform(M.drums(t * 22), { s: 1.3, t: [x, 0, 0.5] }), P.transform(M.cat(3, { tail: t * 4, pose: 'paws' }), { s: 1.9, t: [x - 0.05, 0.3, 0.12] }));
+      meshes.push(batteur(t, -out * 2));
     }
     if (o.meshes) meshes.push(...o.meshes(t));
     P.render(g, meshes, CAM, { light: [0.3, 0.8, 0.7], ambient: 0.55 });
