@@ -604,3 +604,12 @@ test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres
   assert.strictEqual(SX.musicFor('chambre', 1), 'rock');
   assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
 });
+
+test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et on voit Sixtine les monter', () => {
+  for (const t of [0.5, 1.5, 2.5]) {
+    const cam = SX.jansonCamera(t, true), s = SX.jansonPose(t, true);
+    const marche = SX.P3.project([-11.5, -0.8, -5.6], cam), elle = SX.P3.project([s.x, s.y + 1, s.z], cam);
+    assert.ok(marche && marche[2] < 6 && marche[0] > 40 && marche[0] < 280 && marche[1] > 30 && marche[1] < 170, `marches à ${t} s : ${marche}`);
+    assert.ok(elle && elle[0] > 30 && elle[0] < 290 && elle[1] > 20 && elle[1] < 170, `Sixtine à ${t} s : ${elle}`);
+  }
+});

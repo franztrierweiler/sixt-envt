@@ -280,6 +280,22 @@
     return out;
   };
 
+  // Caméra des plans devant Janson. Sortie du métro (rer) : d'abord au-dessus de la bouche, en plongée sur les marches
+  // que Sixtine monte, puis le drone (7 m au plus) recule vers l'angle de l'avenue et redescend vers l'entrée.
+  // Rentrées : plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte.
+  SX.jansonCamera = (t, rer) => {
+    const s = SX.jansonPose(Math.max(0, t), rer), S = [s.x, s.y + 1.2, s.z];
+    if (rer) {
+      const pos = keyed(t, [[0, [-11.5, 2.5, -2.4]], [3.0, [-11.2, 3.2, -1.0]], [6.0, [-19, 6.8, 7]], [8.2, [-20, 6, 12]], [12.5, [-8, 5, 14]], [16.0, [-1.5, 3.5, 10]], [18, [1.2, 1.6, 7.2]]], S);
+      const aim = keyed(t, [[0, [-11.5, -1.0, -6.4]], [2.6, 'S'], [14.6, 'S'], [16.2, [0, 5.5, AZ]], [18, [0, 3.0, AZ]]], S);
+      return P.camera(pos, aim, 55);
+    }
+    const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
+    const pos = lerp(lerp([-4, 2.4, 16.5], [-6.5, 1.9, 9.5], k1), [1.2, 1.6, 7.2], k2);
+    const aim = lerp(lerp([-1.5, 6.6, FZ], [s.x, 1.6, s.z], k1), [0, 3.0, AZ], ease((t - 3.5) / 3));
+    return P.camera(pos, aim, 55);
+  };
+
   // Retire les faces entièrement sous le sol (personnage qui sort de la bouche de métro).
   const aboveGround = (m) => ({ verts: m.verts, faces: m.faces.filter((f) => f.i.some((i) => m.verts[i][1] > -0.02)) });
 
@@ -325,18 +341,8 @@
       aboveGround(P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: at(b, -0.35, -0.3) })),
       aboveGround(P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: at(e, 0.3, -0.35) }))]
       .concat(o.meshes ? o.meshes(t, s) : []);
-    const S = [s.x, s.y + 1.2, s.z];
-    let cam;
-    if (o.rer) { // vue de drone (7 m au plus) : la bouche de RER, l'angle de l'avenue, puis on descend vers l'entrée
-      const pos = keyed(t, [[0, [-19, 7, 5]], [8.2, [-20, 6, 12]], [12.5, [-8, 5, 14]], [16.0, [-1.5, 3.5, 10]], [18, [1.2, 1.6, 7.2]]], S); // drone à 7 m au plus
-      const aim = keyed(t, [[0, [-11.5, 0, -6]], [2.6, 'S'], [14.6, 'S'], [16.2, [0, 5.5, AZ]], [18, [0, 3.0, AZ]]], S);
-      cam = P.camera(pos, aim, 55);
-    } else { // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
-      const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
-      const pos = lerp(lerp([-4, 2.4, 16.5], [-6.5, 1.9, 9.5], k1), [1.2, 1.6, 7.2], k2);
-      const aim = lerp(lerp([-1.5, 6.6, FZ], [s.x, 1.6, s.z], k1), [0, 3.0, AZ], ease((t - 3.5) / 3));
-      cam = P.camera(pos, aim, 55);
-    }
+    const cam = SX.jansonCamera(t, o.rer); // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
+
     const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42 - 0.2 * grave, fog: sombre('#7e8893'), fogFar: 70 }; // temps couvert
     for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
     P.render(g, meshes, cam, ro);
