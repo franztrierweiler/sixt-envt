@@ -22,6 +22,7 @@ SX.copy = {
   metroEnseigne: 'METROPOLITAIN',
   stationNom: 'Rue de la Pompe',
   filmTitre: 'De Janson à Toulouse...',
+  production: 'Une production IA de Franz',
   quaiPanneau: 'Prochain train   1 min',
   quaiLigne: 'Ligne 9 - Prochains trains',
   quaiDirection: 'Direction Mairie de Montreuil',

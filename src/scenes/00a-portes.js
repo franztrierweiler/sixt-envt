@@ -1,7 +1,8 @@
 // Plan 0 a — Les portes (3 s) : gros plan sur une porte de rame de type MF01 (ligne 9) qui s'ouvre.
 // Caisse blanche à jupe gris foncé et filet vert jade, vantaux à grande vitre teintée, joints en caoutchouc noir,
 // bouton d'ouverture vert à anneau lumineux, autocollant du lapin (sans texte), encadrement, seuil, quai.
-// Derrière les vitres et l'ouverture : l'intérieur éclairé et onze voyageurs dessinés en 2D, sombres, à contre-jour.
+// Derrière les vitres et l'ouverture : l'intérieur éclairé et onze voyageurs dessinés en 2D, sombres, à contre-jour et
+// immobiles ; au milieu d'eux, dans l'ouverture, Sixtine apparaît, entourée d'un petit halo.
 (function (SX) {
   const P = SX.P3;
   const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
@@ -20,7 +21,7 @@
   // Voyageurs en 2D : type, position dans la voiture (x, z en m), sens, couleurs (assombries, à contre-jour).
   const dark = (c, k = 0.68) => { const n = parseInt(c.slice(1), 16), f = (v) => Math.round(v * (1 - k) + 14 * k).toString(16).padStart(2, '0'); return '#' + f(n >> 16) + f((n >> 8) & 255) + f(n & 255); };
   const PAX = [
-    ['costume', -0.35, -1.4, 1, { corps: '#262b36', jambes: '#22262f', peau: '#a37b62', extra: '#8a2b2b' }],
+    ['costume', -0.75, -1.4, 1, { corps: '#262b36', jambes: '#22262f', peau: '#a37b62', extra: '#8a2b2b' }],
     ['jeune', 0.45, -2.1, -1, { corps: '#3d6b9a', jambes: '#2b3550', peau: '#7a5340', extra: '#b0b0b0' }],
     ['agee', -2.3, -1.6, 1, { corps: '#6b5a72', jambes: '#3a3540', peau: '#c49a86', extra: '#5a4a3a' }],
     ['etudiante', 2.4, -1.7, -1, { corps: '#9a4a3a', jambes: '#2b3550', peau: '#c49a86', extra: '#3a2a20' }],
@@ -33,6 +34,7 @@
     ['enfant', 1.0, -1.5, -1, { corps: '#d0a030', jambes: '#3a4a6a', peau: '#c49a86', extra: '#d04a4a' }],
   ].map(([type, x, z, dir, c], seed) => ({ type, x, z, dir, seed, colors: Object.fromEntries(Object.entries(c).map(([k, v]) => [k, dark(v)])) }));
   SX.portesVoyageurs = () => PAX;
+  SX.PORTES_SIXTINE = [0.05, 0, -0.9]; // dans l'ouverture, devant les voyageurs
 
   // Caisse, vantaux et détails à l'instant d'ouverture o (0 → 1).
   function portes(o) {
@@ -91,11 +93,19 @@
       const cam = P.camera([0.3, 1.2, 4.4 - 0.6 * ease(t / 3)], [0, 1.1, -1], 60);
       const ro = { light: [0.2, 0.7, 0.7], ambient: 0.35, fog: '#08080b', fogFar: 30 };
       P.render(g, [f.interieur], cam, ro);
-      // voyageurs, du fond vers l'avant
+      // voyageurs, du fond vers l'avant, immobiles (temps figé)
       for (const p of PAX.slice().sort((a, b) => a.z - b.z)) {
         const foot = P.project([p.x, 0, p.z], cam), head = P.project([p.x, 1.7, p.z], cam);
-        if (foot && head) SX.drawVoyageur(g, p, foot[0], foot[1], foot[1] - head[1], t);
+        if (foot && head) SX.drawVoyageur(g, p, foot[0], foot[1], foot[1] - head[1], 0);
       }
+      // Sixtine, devant eux dans l'ouverture, et son halo qui s'allume avec l'ouverture
+      const S = SX.PORTES_SIXTINE, hc = P.project([S[0], 1.0, S[2]], cam);
+      if (hc && o > 0) {
+        const r = 38 + 3 * Math.sin(t * 5), h = g.createRadialGradient ? g.createRadialGradient(hc[0], hc[1], 0, hc[0], hc[1], r) : null;
+        if (h) { h.addColorStop(0, `rgba(255,236,170,${0.55 * o})`); h.addColorStop(0.6, `rgba(255,226,150,${0.22 * o})`); h.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = h; } else g.fillStyle = `rgba(255,236,170,${0.3 * o})`;
+        g.beginPath(); g.arc(hc[0], hc[1], r, 0, Math.PI * 2); g.fill();
+      }
+      P.render(g, [P.transform(SX.M.sixtine({ outfit: 'chemise', conf: 1 }), { t: S })], cam, { light: [0.2, 0.7, 0.9], ambient: 0.55 + 0.25 * o });
       // vitres teintées : un voile sur l'intérieur, vu à travers les fenêtres de la caisse
       P.render(g, [f.quai], cam, ro);
       const d = portes(o);

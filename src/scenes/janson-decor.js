@@ -39,10 +39,10 @@
     const a = pts[k], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz);
     return P.transform(P.cyl(0, 0, r, r, 0, L * 1.04, c, n), { rx: Math.atan2(dz, Math.hypot(dx, dy)), rz: Math.atan2(-dx, dy), t: a });
   }));
-  // Entrée de métro : profil d'une tige (u : distance vers l'intérieur depuis le pied, y : hauteur), segments de 15 cm au plus.
+  // Entrée de métro : profil d'une tige (u : distance vers l'intérieur depuis le pied, y : hauteur) ; crosse en segments de 15 cm au plus.
   SX.metroEntree = () => {
     const tige = [];
-    for (let k = 0; k <= 20; k++) tige.push([0, 2.9 * k / 20]);
+    tige.push([0, 0], [0, 2.9]); // fût droit d'un seul segment, puis la crosse en segments de 15 cm au plus
     for (let k = 1; k <= 14; k++) { const a = k * 2.5 / 14; tige.push([0.42 - 0.42 * Math.cos(a), 2.9 + 0.42 * Math.sin(a)]); }
     return { tige };
   };
@@ -208,10 +208,41 @@
     // --- grille à lances sur mur bahut, piliers d'entrée ---
     for (const [a, b] of [[XW, -1.5], [1.5, XE]]) {
       R.push(cut(a, b, 6, (u, v) => P.box([u, 0, FENCE - 0.15], [v, 0.5, FENCE + 0.15], STONE_D)));
-      for (let x = a + 0.12; x < b; x += 0.24) R.push(quad(x - 0.018, 0.5, x + 0.018, 2.25, FENCE, IRON), poly([[x - 0.05, 2.25], [x + 0.05, 2.25], [x, 2.42]], FENCE, IRON));
+      for (let x = a + 0.12; x < b; x += 0.24) R.push(poly([[x - 0.018, 0.5], [x + 0.018, 0.5], [x + 0.018, 2.25], [x + 0.05, 2.25], [x, 2.42], [x - 0.05, 2.25], [x - 0.018, 2.25]], FENCE, IRON)); // barreau et sa lance, d'un seul tenant
       R.push(band(a, b, 0.62, 0.68, FENCE, IRON, 6), band(a, b, 2.05, 2.11, FENCE, IRON, 6));
     }
     for (const sd of [-1, 1]) R.push(P.box([sd * 1.5 - 0.22, 0, FENCE - 0.22], [sd * 1.5 + 0.22, 2.5, FENCE + 0.22], STONE_D), P.box([sd * 1.5 - 0.28, 2.5, FENCE - 0.28], [sd * 1.5 + 0.28, 2.65, FENCE + 0.28], STONE_L));
+    // fleurs au pied de la grille : touffes plantées derrière le mur bahut, qui passent entre les barreaux
+    const FLEURS = ['#e0475a', '#f2c94c', '#b06ad9', '#f6f2ea', '#ef8a3c'];
+    for (const [a, b] of [[XW + 0.6, -2.2], [2.2, XE - 0.6]]) for (let x = a; x < b; x += 1.3 + SX.hash(x * 3.1) * 0.9) {
+      const n = 3 + Math.floor(SX.hash(x * 7.7) * 3), c = FLEURS[Math.floor(SX.hash(x * 1.3) * FLEURS.length)];
+      for (let k = 0; k < n; k++) {
+        const fx = x + (k - n / 2) * 0.12, fy = 0.62 + 0.25 * SX.hash(x + k * 2.3), fz = FENCE - 0.22;
+        R.push(quad(fx - 0.006, 0.45, fx + 0.006, fy, fz, '#4f7a3f'), poly([...Array(4).keys()].map((j) => [fx + 0.02 * Math.cos(j * 1.57), fy + 0.02 * Math.sin(j * 1.57)]), fz + 0.015, '#f7d35a'), poly([...Array(5).keys()].map((j) => [fx + 0.06 * Math.cos(j * 1.2566), fy + 0.06 * Math.sin(j * 1.2566)]), fz + 0.01, c));
+      }
+    }
+    // façade : refends verticaux du bossage (en quinconce), denticules sous la corniche, mascarons des clés d'arc,
+    // garde-corps en fer forgé devant les fenêtres de l'étage
+    for (const [u, v] of [[XW, -4.4], [4.4, XE]]) {
+      for (let y = 0.5, row = 0; y < H1 - 0.2; y += 0.45, row++) for (let x = u + (row % 2) * 0.6; x < v; x += 1.2) if (!BAYS.some((bx) => Math.abs(x - bx) < 1.25)) D[0].push(quad(x - 0.025, y + 0.05, x + 0.025, y + 0.45, FZ + 0.004, JOINT));
+      for (let x = u + 0.15; x < v; x += 0.35) D[3].push(quad(x - 0.09, H2 + 0.42, x + 0.09, H2 + 0.6, FZ + 0.41, STONE_D));
+    }
+    for (const x of BAYS) {
+      D[3].push(poly([[x - 0.13, 4.25], [x + 0.13, 4.25], [x + 0.1, 4.6], [x, 4.68], [x - 0.1, 4.6]], FZ + 0.125, '#cdbfa4')); // mascaron
+      D[3].push(quad(x - 0.62, 6.3, x + 0.62, 6.34, FZ + 0.035, IRON), quad(x - 0.62, 6.78, x + 0.62, 6.82, FZ + 0.035, IRON));
+      for (let u = -0.56; u <= 0.57; u += 0.16) D[3].push(quad(x + u - 0.012, 6.3, x + u + 0.012, 6.82, FZ + 0.035, IRON));
+    }
+    // sortie du métro : socles des tiges, feuilles de fonte au départ de la crosse, volutes de l'enseigne, rivets du cadre,
+    // dalles autour de la trémie, bornes et potelets
+    for (const sd of [-1, 1]) {
+      const x = sd < 0 ? -12.5 : -10.5;
+      MT.push(P.box([x - 0.09, 0, -3.89], [x + 0.09, 0.22, -3.71], GV), P.box([x - 0.06, 0.22, -3.86], [x + 0.06, 0.3, -3.74], GV));
+      for (let k = 0; k < 3; k++) MT.push(poly([[x - 0.02, 2.2 + k * 0.18], [x + sd * 0.16, 2.28 + k * 0.18], [x + sd * 0.05, 2.36 + k * 0.18]], -3.79, '#4f7457'));
+      MT.push(poly([...Array(8).keys()].map((j) => [(sd < 0 ? -12.42 : -10.58) + sd * 0.12 * Math.cos(j * 0.785) - sd * 0.12, 2.51 + 0.12 * Math.sin(j * 0.785)]), -3.78, GV)); // volute
+    }
+    for (let x = -12.3; x < -10.6; x += 0.2) MT.push(quad(x - 0.012, 2.315, x + 0.012, 2.335, -3.785, '#8fae94'), quad(x - 0.012, 2.685, x + 0.012, 2.705, -3.785, '#8fae94'));
+    for (let z = -7.8; z < -3.4; z += 0.6) G.push(flat(-13.2, z, -12.6, z + 0.02, '#77726a', 0.006), flat(-10.4, z, -9.8, z + 0.02, '#77726a', 0.006));
+    for (const z of [-2.8, -1.6]) MT.push(P.cyl(-12.2, z, 0.07, 0.06, 0, 0.75, '#3b4a40', 6), P.sphere([-12.2, 0.78, z], 0.075, '#3b4a40', 5)); // potelets
     // jardinet : arbustes et deux arbres ; lampadaires à crosse
     for (const x of [-8.5, -4.5, 4.5, 9.5, 17, 22]) R.push(M.ell([x, 0.55, 0.4], 0.9, 0.6, 0.55, '#4f7a3f', 6));
     R.push(tree(12.5, 0.5));
@@ -321,6 +352,21 @@
     SX.textPlane(g, str, (u, v) => P.project([xa + w * u, y + h * (0.5 - v), z], cam), { color });
   }
 
+  // Passants (silhouettes génériques) qui marchent sur les trottoirs, sous la pluie, certains sous un parapluie ;
+  // un coupé sportif qui passe dans la rue de la Pompe à partir de voitureT0. Positions calculées à partir du temps.
+  const PASSANTS = [
+    { seed: 11, p0: [-31, 0, 5.6], dir: [1, 0, 0], v: 1.3, umb: '#2a3e5a' }, { seed: 12, p0: [9, 0, 4.9], dir: [-1, 0, 0], v: 1.2 },
+    { seed: 13, p0: [-25, 0, -20], dir: [0, 0, 1], v: 1.1, umb: '#7a2a2a' }, { seed: 14, p0: [-24.4, 0, 8], dir: [0, 0, -1], v: 1.25, umb: '#1d1d22' },
+  ];
+  SX.jansonPassants = (t) => PASSANTS.map((p) => ({ ...p, pos: [p.p0[0] + p.dir[0] * p.v * t, 0, p.p0[2] + p.dir[2] * p.v * t], ry: Math.atan2(p.dir[0], p.dir[2]), walk: t * p.v * 4.2 }));
+  SX.jansonVoiture = (t, t0) => ({ pos: [-45 + 10 * (t - t0), 0, 7.1], wheel: -(t - t0) * 10 / 0.33 }); // vers +x, 36 km/h
+  const passants = (t, t0) => {
+    const out = SX.jansonPassants(t).map((p) => P.transform(M.person(p.seed, { walk: p.walk, umbrella: p.umb }), { ry: p.ry, t: p.pos }));
+    const v = SX.jansonVoiture(t, t0);
+    if (v.pos[0] > -50 && v.pos[0] < 40) out.push(P.transform(M.coupe({ wheel: v.wheel }), { ry: Math.PI / 2, t: v.pos }));
+    return out;
+  };
+
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
   const hexRgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
   const mixHex = (a, b, k) => '#' + hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * Math.max(0, Math.min(1, k))).toString(16).padStart(2, '0')).join('');
@@ -340,7 +386,9 @@
       aboveGround(P.transform(M.sixtine({ outfit: 'chemise', walk: s.walk, conf: o.conf, beast: o.beast }), { ry: s.ry, t: [s.x, s.y, s.z] })),
       aboveGround(P.transform(M.cat('bridget', { tail: t * 3 }), { ry: b.ry, t: at(b, -0.35, -0.3) })),
       aboveGround(P.transform(M.cat('bebe', { tail: t * 3 + 1 }), { ry: e.ry, t: at(e, 0.3, -0.35) }))]
-      .concat(o.meshes ? o.meshes(t, s) : []);
+      .concat(o.meshes ? o.meshes(t, s) : [], passants(t, o.voitureT0 ?? 1.2));
+    const vx = SX.jansonVoiture(t, o.voitureT0 ?? 1.2).pos[0];
+    if (!api.still && vx > -22 && !api.fired.has('voiture' + (o.year || ''))) { api.fired.add('voiture' + (o.year || '')); api.audio.sfx('whoosh'); }
     const cam = SX.jansonCamera(t, o.rer); // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
 
     const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42 - 0.2 * grave, fog: sombre('#7e8893'), fogFar: 70 }; // temps couvert

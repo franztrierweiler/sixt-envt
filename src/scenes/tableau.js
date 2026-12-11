@@ -57,10 +57,28 @@
     if (q) SX.bulle(g, s, q[0] + 40, q[1] - 30, q[0] + 4, q[1] - 6, n);
   };
   // Le cours du professeur, au tableau (à la craie) : quelques lignes et un graphe, pour le décor.
+  // Le cours au tableau, à la craie : réduction d'un endomorphisme (matrice, polynôme caractéristique, valeurs et
+  // sous-espaces propres, diagonalisation), à gauche et à droite ; le milieu reste dégagé pour l'intégrale qui flotte.
+  const matrice = (g, at, u, v, rows, s = 0.8) => {
+    const cw = 11 * s, rh = 10 * s, h = rows.length * rh, w = rows[0].length * cw;
+    rows.forEach((r, i) => r.forEach((x, j) => SX.craie(g, at, String(x), u + 4 + j * cw, v + i * rh, s)));
+    const [, , k] = at(u, v); g.strokeStyle = 'rgba(232,239,230,0.85)'; g.lineWidth = 0.7 * k * 1.6; g.beginPath();
+    for (const [x0, d] of [[u, 1], [u + w + 4, -1]]) { const p1 = at(x0 + 2.5 * d, v - 1), p2 = at(x0, v - 1), p3 = at(x0, v + h), p4 = at(x0 + 2.5 * d, v + h); g.moveTo(p1[0], p1[1]); g.lineTo(p2[0], p2[1]); g.lineTo(p3[0], p3[1]); g.lineTo(p4[0], p4[1]); }
+    g.stroke();
+    return u + w + 8;
+  };
+  SX.COURS_TABLEAU = ['Soit u ∈ L(E), dim E = 3', 'χA(X) = det(X I₃ − A)', '= X (X − 2)²', 'Sp(A) = {0, 2}', 'Ker(u − 2 id) = Vect(e₁ + e₂, e₃)',
+    'rg u + dim Ker u = dim E', 'P⁻¹ A P = D =', 'Aⁿ = P Dⁿ P⁻¹', 'u² = 2u ⇒ E = Ker u ⊕ Im u', 'Tr A = 4,  det A = 0', 'Ker u = Vect(e₁ − e₂)', 'f(x) = x,  F(x) = x²/2'];
   SX.coursAuTableau = (g, at) => {
-    SX.craie(g, at, 'f(x) = x', 150, 8, 1.2); SX.craie(g, at, 'F(x) = x²/2', 150, 30, 1.2);
-    const [ax, ay, k] = at(230, 90), [bx] = at(300, 90), [, cy] = at(230, 20);
-    g.strokeStyle = 'rgba(232,239,230,0.8)'; g.lineWidth = 0.8 * k * 1.6; g.beginPath(); g.moveTo(ax, cy); g.lineTo(ax, ay); g.lineTo(bx, ay); g.moveTo(ax, ay); g.lineTo(bx - 4, cy + 8); g.stroke();
+    const L = SX.COURS_TABLEAU, c = (str, u, v, s = 0.8) => SX.craie(g, at, str, u, v, s);
+    c(L[0], 6, 2); c('A = Mat(u) =', 6, 15);
+    matrice(g, at, 58, 14, [[1, 1, 0], [1, 1, 0], [0, 0, 2]]);
+    c(L[1], 6, 48); c(L[2], 30, 59); c(L[3], 6, 71); c(L[4], 6, 83, 0.7); c(L[5], 6, 95, 0.7); c(L[10], 6, 106, 0.7);
+    c(L[6], 200, 2); matrice(g, at, 262, 1, [[0, 0, 0], [0, 2, 0], [0, 0, 2]]);
+    c('P =', 200, 40); matrice(g, at, 218, 37, [[1, 1, 0], [-1, 1, 0], [0, 0, 1]], 0.7);
+    c(L[7], 200, 66); c(L[8], 200, 78, 0.7); c(L[9], 200, 90); c(L[11], 200, 104, 0.7);
+    const [x0, y0, k] = at(196, 0), [, y1] = at(196, 118); // trait vertical qui sépare les colonnes
+    g.strokeStyle = 'rgba(232,239,230,0.35)'; g.lineWidth = 0.5 * k * 1.6; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y1); g.stroke();
   };
 
   // Signe d'intégrale tracé à la craie (p de 0 à 1), dans le repère du tableau.

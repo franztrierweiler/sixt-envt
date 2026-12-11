@@ -102,7 +102,7 @@ globalThis.SX = globalThis.SX || {};
   };
 
   // Piste de chaque plan (null : silence).
-  const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
+  const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux', chambreSup: 'doux',
     rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro', chambre: 'rock', chambre52: 'electro',
     rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
   // À la rentrée 2024, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes. Après les
@@ -251,6 +251,8 @@ globalThis.SX = globalThis.SX || {};
         case 'freins': // crissement aigu des freins, puis l'air comprimé
           for (const [f, d] of [[2900, 0], [3350, 0.12], [2600, 0.3]]) this._tone('sine', f, f * 0.93, t + d, 1.3, 0.05);
           this._noise(t, 1.4, 0.12, 900); this._noise(t + 1.5, 0.6, 0.18, 6000); break;
+        case 'pneus': // crissement bref des roues qui touchent la piste, puis le souffle des inverseurs
+          this._noise(t, 0.12, 0.3, 4200); this._noise(t + 0.15, 0.1, 0.22, 3800); this._noise(t + 0.4, 1.8, 0.12, 700); break;
         case 'bell': this._tone('triangle', 2093, 2093, t, 0.35, 0.18); this._tone('triangle', 2637, 2637, t + 0.12, 0.35, 0.15); break;
         case 'pin': this._tone('triangle', 1568, 1568, t, 0.12, 0.25); this._arp(['G5', 'C6', 'E6'], t + 0.1, 0.06, 'triangle', 0.2); break;
         case 'clic': this._tone('square', 1200, 1200, t, 0.03, 0.12); break;

@@ -36,12 +36,14 @@
     return T;
   })();
   SX.resultatTetes = () => TETES;
+  // Temps de lecture d'une réplique (s) : la bulle reste au moins ce temps, frappe des lettres comprise.
+  SX.lecture = (s) => Math.max(1.4, 0.4 + s.length / 17);
   SX.RESULTAT_PETIT_CHAT = 23;
   // Répliques des animaux (indice de la tête, début, fin) : Bridget s'impatiente pendant le roulement ; en véto,
   // Bébé-chat puis Nash fêtent l'admission. Les bulles de la vache et du petit chat (Agro) sont dans 06-agro.js.
   const BULLES = {
-    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 5.6, texte: () => SX.copy.poilDeChat },
-      { tete: 10, de: 8.1, a: 9.7, texte: () => SX.copy.agroSuper }, { tete: 10, de: 9.7, a: 11.2, texte: () => SX.copy.dejaBete }],
+    agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 7.0, texte: () => SX.copy.poilDeChat },
+      { tete: 10, de: 9.3, a: 12.0, texte: () => SX.copy.agroSuper }, { tete: 10, de: 12.0, a: 14.4, texte: () => SX.copy.dejaBete }],
     veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 5.9, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.0, a: 7.8, texte: () => SX.copy.ouaf }],
   };
   SX.resultatBulles = (id, t) => (BULLES[id] || []).filter((b) => t >= b.de && t < b.a); // le petit chat du bas, à droite, qui répond à la vache
@@ -80,6 +82,7 @@
         if (happy) line([[ex - 0.2, ey + 0.06], [ex, ey - 0.12], [ex + 0.2, ey + 0.06]], '#1a1418', 1.1); // yeux plissés de joie
         else if (mood === 'pleure') { line([[ex - 0.2, ey - 0.04], [ex, ey + 0.08], [ex + 0.2, ey - 0.04]], '#1a1418', 1); }
         else if (mood === 'decu') { oval(ex, ey + 0.04, 0.17, 0.12, p.e, 8); poly([[ex - 0.22, ey - 0.12], [ex + 0.22, ey - 0.12], [ex + 0.22, ey + 0.02], [ex - 0.22, ey + 0.02]], p.c); line([[ex - s * 0.2, ey - 0.22], [ex + s * 0.18, ey - 0.12]], '#1a1418', 0.7); }
+        else if (mood === 'clin' && s > 0 && (h.clin || 0) > 0) { const k = h.clin; oval(ex, ey, 0.23, 0.25 * (1 - k) + 0.03, '#1a1418', 10); if (k < 0.8) oval(ex, ey, 0.2, 0.22 * (1 - k), p.e, 10); line([[ex - 0.22, ey - 0.02 + 0.1 * k], [ex, ey + 0.08 * k], [ex + 0.22, ey - 0.02 + 0.1 * k]], '#1a1418', 1.2); } // clin d'œil
         else { oval(ex, ey, 0.23, 0.25, '#1a1418', 10); oval(ex, ey, 0.2, 0.22, p.e, 10); oval(ex, ey + 0.02, 0.08, 0.18, '#141014', 8); oval(ex - 0.07, ey - 0.09, 0.06, 0.06, '#ffffff', 6); oval(ex + 0.06, ey + 0.08, 0.03, 0.03, '#ffffff', 4); } // grands yeux cernés, deux reflets
       }
       poly([[-0.11, 0.23], [0.11, 0.23], [0, 0.35]], '#e47c8a'); oval(-0.03, 0.255, 0.035, 0.02, '#ffc2cc', 5); // nez, reflet
@@ -87,6 +90,7 @@
       for (const s of [-1, 1]) for (const [u, v] of [[0.2, 0.4], [0.28, 0.46], [0.2, 0.5]]) oval(s * u, v, 0.025, 0.025, mixC(p.m, '#000000', 0.35), 4); // points des moustaches
       if (happy) oval(0, 0.5, 0.16, 0.14, '#7a2a3a', 10);
       else if (sad) line([[-0.18, 0.56], [0, 0.46], [0.18, 0.56]], '#3a2a2a', 0.7);
+      else if (mood === 'clin') line([[-0.24, 0.42], [-0.1, 0.52], [0, 0.46], [0.1, 0.52], [0.24, 0.42]], '#3a2a2a', 0.8); // sourire discret
       else line([[-0.16, 0.44], [-0.08, 0.5], [0, 0.42], [0.08, 0.5], [0.16, 0.44]], '#3a2a2a', 0.6);
       for (const s of [-1, 1]) for (const d of [-0.08, 0.06]) line([[s * 0.3, 0.38 + d], [s * 1.05, 0.3 + d * 2.2]], 'rgba(255,255,255,0.75)', 0.35); // moustaches
       if (mood === 'pleure') for (const s of [-1, 1]) { // ruisseaux de larmes
@@ -117,9 +121,14 @@
   // Bulle de dialogue de bande dessinée : texte réparti sur des lignes d'au plus maxW, centré en (x, y) ; coins arrondis,
   // contour sombre, pointe vers (tx, ty) partant du bord le plus proche. n : nombre de lettres déjà « dites ». Le
   // cadre est calculé sur le texte entier, il ne bouge pas pendant la frappe. Retourne [x0, y0, w, h].
+  // Tête 2D isolée (gros plans) : h { kind, who, x, y, r, a, clin } ; humeurs : 'attente', 'danse', 'decu', 'pleure', 'clin'.
+  SX.teteAnimal = (g, h, mood, t) => head(g, h, 0, mood, t);
+  SX.PELAGES = PELAGES;
+
   SX.bulleLignes = (s, maxW) => {
     const out = [];
-    for (const w of s.split(' ')) { const cur = out[out.length - 1]; if (cur !== undefined && SX.textWidth(cur + ' ' + w) <= maxW) out[out.length - 1] = cur + ' ' + w; else out.push(w); }
+    const mots = s.split(' ').reduce((m, w) => (/^[!?:;»]+$/.test(w) && m.length ? (m[m.length - 1] += ' ' + w, m) : (m.push(w), m)), []); // « ! » et « ? » restent avec le mot précédent
+    for (const w of mots) { const cur = out[out.length - 1]; if (cur !== undefined && SX.textWidth(cur + ' ' + w) <= maxW) out[out.length - 1] = cur + ' ' + w; else out.push(w); }
     return out;
   };
   SX.bulle = (g, s, x, y, tx, ty, n = Infinity) => {

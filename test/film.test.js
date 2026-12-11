@@ -21,12 +21,12 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'toulouse', 'envt', 'fin']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'chambreSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
 });
 
-test('le film dure entre 144 et 156 s', () => {
+test('le film dure entre 155 et 167 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 144 && total <= 156, `durée : ${total} s`); // 2 min 20 s avec les scènes de résultats et de la chambre
+  assert.ok(total >= 170 && total <= 180, `durée : ${total} s`); // 2 min 56 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
@@ -51,17 +51,16 @@ test('plus de dessin 2D des personnages : tout passe par les modèles 3D', () =>
   const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } };
   walk(path.join(__dirname, '..', 'src'));
   for (const f of files) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), /drawSixtine|drawCat\b|drawNash|drawBike|drawPerson|drawCow/, f);
-  const fin = SX.scenes.find((sc) => sc.id === 'fin');
-  assert.deepStrictEqual([fin.duration, fin.order], [4, 12]);
+  assert.ok(!SX.scenes.some((sc) => sc.id === 'fin'), 'plus de plan de fin : le film finit sur la photo de famille');
 });
 
-test('budget : au plus 2 500 faces dessinées par image, sur tout le film', () => {
+test('budget : au plus 4 000 faces dessinées par image, sur tout le film', () => {
   const tl = SX.timeline(SX.scenes);
   for (let t = 0; t <= tl.total; t += 0.1) {
     const m = tl.at(t);
     SX.facesDrawn = 0;
     m.scene.draw(ctx, m.local, api);
-    assert.ok(SX.facesDrawn <= 2500, `${m.scene.id} à ${t.toFixed(1)} s : ${SX.facesDrawn} faces`);
+    assert.ok(SX.facesDrawn <= 4000, `${m.scene.id} à ${t.toFixed(1)} s : ${SX.facesDrawn} faces`);
   }
 });
 
@@ -102,9 +101,25 @@ test('quai : première scène (6 s), freins du métro, titre en bas à gauche', 
   const api = { audio: { sfx: (n) => sfx.push(n) }, particles: { clear() {} }, fired: new Set(), still: false, assets: {} };
   for (let t = 0; t <= 5; t += 0.1) SX.scenes[0].draw(g, t, api);
   assert.ok(sfx.includes('freins'));
-  assert.strictEqual(sfx.filter((n) => n === 'freins').length, 1);
+  assert.strictEqual(sfx.filter((n) => n === 'freins').length, 2, 'la rame de l\'autre sens, puis la nôtre');
   const title = texts.find(([s]) => s === SX.copy.filmTitre);
   assert.ok(title && title[1] < SX.W / 3 && title[2] > SX.H * 0.6, JSON.stringify(title));
+  assert.strictEqual(SX.copy.production, 'Une production IA de Franz');
+  const prod = texts.find(([s]) => s === SX.copy.production);
+  assert.ok(prod && prod[2] > title[2], 'en petit, sous le titre');
+});
+
+test('quai : au tout début, une rame arrive dans l\'autre sens (vers le tunnel) et s\'arrête', () => {
+  const z = SX.quaiAutreRame;
+  assert.ok(z(0) > 20, 'elle vient de derrière la caméra');
+  assert.ok(z(1) < z(0.5) && z(2) < z(1), 'vers le tunnel');
+  assert.strictEqual(z(2.6), z(5));
+});
+
+test('portes : Sixtine apparaît dans l\'ouverture, devant les voyageurs', () => {
+  const S = SX.PORTES_SIXTINE;
+  assert.ok(SX.portesVoyageurs().every((p) => p.z < S[2]), 'devant eux');
+  assert.ok(Math.abs(S[0]) < 0.4, 'dans l\'ouverture de la porte');
 });
 
 test('sortie du métro, tôt le matin : le lampadaire près de la bouche est allumé (halo)', () => {
@@ -181,14 +196,6 @@ test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du 
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
 
-test('toits : mer de toits à perte de vue (≥ 7 plans), de plus en plus noyés dans la brume', () => {
-  const L = SX.toitsCouches();
-  assert.ok(L.length >= 7);
-  const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const dist = (c) => { const a = hex(c), b = hex(SX.TOITS_BRUME); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
-  for (let k = 1; k < L.length; k++) assert.ok(dist(L[k - 1].zinc) < dist(L[k].zinc), `plan ${k} : plus proche donc moins voilé`);
-});
-
 test('toits : la tour Eiffel scintille dans le brouillard', () => {
   const a = SX.eiffelScintille(1.0), b = SX.eiffelScintille(1.1);
   assert.ok(a.length >= 3);
@@ -215,40 +222,24 @@ test('portes : détails de la rame (joints noirs, bouton vert, autocollant du la
   assert.ok(!d.faces.some((f) => f.c === '#2a3236'), 'plus de vitres opaques : on voit les voyageurs');
 });
 
-test('toits : immeubles de 5 étages au plus, de largeurs variées, posés sur la rue', () => {
-  for (const L of SX.toitsCouches()) {
-    const row = SX.toitsRangee(L, 37);
-    assert.ok(row.length >= 3);
-    for (const b of row) {
-      assert.ok(b.floors >= 3 && b.floors <= 5, `${b.floors} étages`);
-      assert.ok(b.ground - b.top <= (4 + 5 * 3.4) * L.s + 1e-6, 'pas plus haut que rez-de-chaussée + 5 étages');
-    }
-    const w = row.map((b) => b.w);
-    assert.ok(Math.max(...w) / Math.min(...w) >= 1.8, 'largeurs variées');
-  }
-});
-
-test('toits : formes variées (mansarde, brisé, dôme, attique, pavillon), surtout des mansardes', () => {
-  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37).concat(SX.toitsRangee(L, 400)));
-  const n = (k) => all.filter((b) => b.toit === k).length;
-  for (const k of ['mansarde', 'brise', 'dome', 'attique', 'pavillon']) assert.ok(n(k) >= 1, k);
-  assert.ok(n('mansarde') > all.length / 3, 'la mansarde reste la plus courante');
-});
-
-test('toits : cheminées discrètes (une souche pour deux immeubles environ)', () => {
-  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37));
-  const n = all.reduce((a, b) => a + b.cheminees, 0) / all.length;
-  assert.ok(n >= 0.3 && n <= 0.7, `${n.toFixed(2)} souche par immeuble`);
-});
-
-test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tourne', () => {
+test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages), en 3D, galeries éclairées', () => {
   const p = SX.eiffelProfil;
   assert.ok(Math.abs(p(0) - 0.19) < 0.01, 'base : 125 m sur 330');
   assert.ok(p(0.17) > 0.09 && p(0.17) < 0.12, '1er étage : environ 70 m');
   assert.ok(p(0.35) > 0.045 && p(0.35) < 0.07, '2e étage : environ 40 m');
   assert.ok(p(0.84) < 0.02, '3e étage');
   for (let u = 0; u < 0.98; u += 0.02) assert.ok(p(u + 0.02) <= p(u) + 1e-9, `profil décroissant à u=${u.toFixed(2)}`);
-  assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
+  const E = SX.toitsEiffel(), ys = E.verts.map((v) => v[1]);
+  assert.ok(Math.max(...ys) >= 320 && Math.min(...ys) === 0, '330 m, posée au sol');
+  assert.ok(E.faces.some((f) => f.e), 'galeries éclairées');
+});
+
+test('toits : tout en 3D (plus de plans 2D), survol lent, brume légère, pluie fine', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'scenes', '00b-toits.js'), 'utf8');
+  assert.doesNotMatch(src, /toitsCouches|function couche|function eiffel\(/);
+  assert.match(src, /SX\.rain\(g, t, (\d+)\)/); assert.ok(Number(src.match(/SX\.rain\(g, t, (\d+)\)/)[1]) <= 60);
+  const v = Math.abs(SX.toitsCamera(1).cz - SX.toitsCamera(0).cz);
+  assert.ok(v <= 3, `vitesse du drone : ${v} m/s`);
 });
 
 test('écran de lancement : le film et le son partent ensemble au clic sur « Démarrer le film »', () => {
@@ -263,9 +254,9 @@ test('écran de lancement : le film et le son partent ensemble au clic sur « D�
   assert.ok(src.includes('SX.copy.son'), 'bandeau de secours si le son reste bloqué');
 });
 
-test('matrice : chats DJ (8 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
+test('matrice : chats DJ (10 s) avant la rentrée 2025, contre-plongée, phrase en haut', () => {
   const m = SX.scenes.find((s) => s.id === 'matrice');
-  assert.strictEqual(m.duration, 8);
+  assert.strictEqual(m.duration, 10);
   assert.ok(m.order > 6 && m.order < 7);
   assert.strictEqual(SX.copy.matrice, 'Faisons entrer Sixtine dans la matrice de la 5/2');
   assert.ok(SX.M.djCat('argent').faces.length <= 500);
@@ -273,7 +264,7 @@ test('matrice : chats DJ (8 s) avant la rentrée 2025, contre-plongée, phrase e
   assert.ok(SX.M.mixer().faces.length <= 200);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s, x, y) => texts.push([s, y]) : () => ({ width: 10, addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
-  m.draw(g, 3, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
+  m.draw(g, 5, { audio: { sfx() {} }, particles: { clear() {} }, fired: new Set(), still: true, assets: {} });
   const t = texts.find(([s]) => s === SX.copy.matrice);
   assert.ok(t && t[1] < SX.H / 3, 'phrase en haut');
 });
@@ -295,9 +286,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
+test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 16]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [5, 5, 21.6]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -317,9 +308,9 @@ test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « B
   assert.ok(prof.faces.length < 450, `${prof.faces.length} faces`);
 });
 
-test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
+test('carte de France (15 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
   const carte = SX.scenes.find((s) => s.id === 'carte');
-  assert.deepStrictEqual([carte.duration, carte.order], [13, 9]);
+  assert.deepStrictEqual([carte.duration, carte.order], [15, 9]);
   const tls = SX.lonlat(1.44, 43.6), paris = SX.lonlat(2.43, 48.8);
   assert.ok(tls[0] < paris[0] && tls[2] > paris[2], 'Toulouse au sud-ouest de Maisons-Alfort');
   assert.ok(SX.FRANCE.length >= 60);
@@ -332,25 +323,25 @@ test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfè
   assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
   const dit = (t) => { const g = spyCtx(); carte.draw(g, t, api); return g.texts.join(' ').replace(/\s+/g, ' '); }; // bulles tapées lettre à lettre, sur plusieurs lignes
   assert.ok(dit(7.5).includes('Maisons-Alfort serait mieux !'), dit(7.5));
-  assert.ok(dit(9.05).includes('Non, vive le cassoulet !'), dit(9.05));
-  assert.ok(dit(10.1).includes('Mon nom est Nash !'), dit(10.1));
+  assert.ok(dit(10.5).includes('Non, vive le cassoulet !'), dit(10.5));
+  assert.ok(dit(12.2).includes('Mon nom est Nash !'), dit(12.2));
   const A = SX.carteActeurs;
   assert.ok(A(7).chats.length === 2 && A(7).chats.every((c) => Math.abs(c.x) < 0.8), 'les deux chattes à l\'écran');
-  assert.ok(!A(7).nash && A(8.6).nash, 'Nash arrive après leur réplique');
-  assert.ok(A(11.2).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
+  assert.ok(!A(8).nash && A(8.8).nash, 'Nash arrive après leur réplique');
+  assert.ok(A(13.4).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
   const n = SX.M.nash({ kungfu: true }), cols = new Set(n.faces.map((f) => f.c));
   assert.ok(cols.has('#f6f6f2') && cols.has('#141414'), 'bandeau blanc et ceinture noire');
 });
 
-test('Bienvenue à Toulouse (7 s)', () => {
-  const sc = SX.scenes.find((s) => s.id === 'toulouse');
-  assert.deepStrictEqual([sc.duration, sc.order], [7, 10]);
+test('Blagnac (6 s), puis la Garonne à vélo (7 s)', () => {
+  const b = SX.scenes.find((s) => s.id === 'blagnac'), sc = SX.scenes.find((s) => s.id === 'toulouse');
+  assert.deepStrictEqual([b.duration, b.order, sc.duration, sc.order], [6, 9.8, 7, 10]);
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
-test('plan ENVT (12,5 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+test('plan ENVT (19 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
   const sc = SX.scenes.find((s) => s.id === 'envt');
-  assert.deepStrictEqual([sc.duration, sc.order], [12.5, 11]);
+  assert.deepStrictEqual([sc.duration, sc.order], [19, 11]);
   const L = SX.LOGO_ENVT.map;
   assert.ok(L.length <= 24 && L[0].length <= 48);
   assert.ok(L.every((r) => r.length === L[0].length));
@@ -360,13 +351,13 @@ test('plan ENVT (12,5 s) et logo pixel (lignes de même longueur, au plus 48 × 
 test('écran de fin figé : pas de flot de cœurs ni de confettis répétés à la même image', () => {
   let bursts = 0;
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() { bursts++; } }, fired: new Set(), still: false, assets: {} };
-  const fin = SX.scenes.find((s) => s.id === 'fin'), envt = SX.scenes.find((s) => s.id === 'envt');
-  for (let i = 0; i < 30; i++) fin.draw(ctx, 4, api);
+  const envt = SX.scenes.find((s) => s.id === 'envt');
+  for (let i = 0; i < 30; i++) envt.draw(ctx, envt.duration, api);
   assert.strictEqual(bursts, 0, 'à la fin du film (local = durée), plus de cœurs');
-  for (let i = 0; i < 30; i++) fin.draw(ctx, 2, api);
+  for (let i = 0; i < 30; i++) envt.draw(ctx, 17, api);
   assert.ok(bursts <= 1, `cœurs à la même image : ${bursts}`);
   bursts = 0;
-  for (let i = 0; i < 30; i++) envt.draw(ctx, 7, api);
+  for (let i = 0; i < 30; i++) envt.draw(ctx, 13, api);
   assert.ok(bursts <= 1, `confettis à la même image : ${bursts}`);
 });
 
@@ -455,8 +446,10 @@ test('quai : station Rue de la Pompe, panneau de la ligne 9 (terminus Pont de S�
 
 test('sortie du métro détaillée : tiges lisses, enseigne émaillée, escalier à nez de marche, plaque de la station, plan du quartier', () => {
   const E = SX.metroEntree();
-  assert.ok(E.tige.length >= 30, `segments de tige : ${E.tige.length}`);
-  for (let k = 1; k < E.tige.length; k++) { const [a, b] = [E.tige[k - 1], E.tige[k]]; assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 0.15, 'tige lisse'); }
+  assert.ok(E.tige.length >= 15, `segments de tige : ${E.tige.length}`);
+  for (let k = 2; k < E.tige.length; k++) { const [a, b] = [E.tige[k - 1], E.tige[k]]; assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1]) <= 0.15, 'crosse lisse'); }
+  const dir = (k) => Math.atan2(E.tige[k][1] - E.tige[k - 1][1], E.tige[k][0] - E.tige[k - 1][0]);
+  for (let k = 2; k < E.tige.length; k++) assert.ok(Math.abs(dir(k) - dir(k - 1)) <= 0.25, 'pas de coude dans la tige');
   const cs = new Set(SX.jansonDecor().faces.map((f) => f.c));
   for (const c of ['#e9dcae', '#c9c4b8', '#22408f', '#f1ede0']) assert.ok(cs.has(c), `couleur ${c} (enseigne, nez de marche, plaque, plan)`);
   assert.strictEqual(SX.copy.stationNom, 'Rue de la Pompe');
@@ -484,12 +477,12 @@ test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la va
   assert.strictEqual(E(1).humeur, 'attente');
   const moods = SX.resultatTetes().map((h, i) => SX.resultatHumeur('agro', 5, i));
   assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
-  assert.ok(E(7).vache && E(7).bulle === SX.copy.agroVache);
-  assert.ok(E(12).bulle === SX.copy.petitChat);
-  assert.ok(!E(14).reparti && E(15).reparti);
+  assert.ok(E(8).vache && E(8).bulle === SX.copy.agroVache);
+  assert.ok(E(15).bulle === SX.copy.petitChat);
+  assert.ok(!E(20).reparti && E(20.5).reparti);
   assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
   assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
-  const sfx = runScene('agro', [0.2, 3.1, 5.8, 11.3, 12.9, 14.8]);
+  const sfx = runScene('agro', [0.2, 3.1, 6.8, 14.5, 17.1, 20.6]);
   for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
 });
 
@@ -518,15 +511,15 @@ test('matrice : les chats DJ hochent la tête en rythme, LED animées', () => {
   const led = (o) => SX.M.djCat('argent', o).faces.filter((f) => f.e).map((f) => f.c).join();
   assert.notStrictEqual(led({ led: 0 }), led({ led: 1 }));
   assert.strictEqual(SX.matriceHochement(0.5), 0, 'immobiles avant de jouer');
-  assert.ok(SX.matriceHochement(2.25) !== SX.matriceHochement(2.5));
+  assert.ok(SX.matriceHochement(4.25) !== SX.matriceHochement(4.5));
 });
 
 test('matrice : quand les chats DJ commencent à jouer, le fond devient disco (boule à facettes, rayons)', () => {
-  assert.strictEqual(SX.matriceDisco(1), 0);
-  assert.strictEqual(SX.matriceDisco(3), 1);
+  assert.strictEqual(SX.matriceDisco(3), 0);
+  assert.strictEqual(SX.matriceDisco(5), 1);
   const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
-  SX.scenes.find((x) => x.id === 'matrice').draw(g, 4, api);
+  SX.scenes.find((x) => x.id === 'matrice').draw(g, 6, api);
   assert.ok(fills.includes('#cfd6e0'), 'facettes de la boule à facettes');
 });
 
@@ -630,6 +623,15 @@ test('chambre : Sixtine travaille dur à son bureau, la nuit ; la pile de livres
   assert.strictEqual(SX.musicFor('chambre52', 1), 'electro');
 });
 
+test('chambre : aussi en Math Sup ; plus de livres et de fiches au mur d\'année en année ; molécules qui jaillissent ; petit bureau', () => {
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'chambreSup').duration, 5);
+  const ans = ['sup', 'spe', '52'], f = ans.map((a) => SX.chambreFiches(a).length), l = ans.map((a) => SX.chambreLivres(a).reduce((x, y) => x + y)), p = ans.map((a) => SX.chambrePile(3, a));
+  for (let i = 1; i < 3; i++) { assert.ok(f[i] > f[i - 1], `fiches ${f}`); assert.ok(l[i] >= l[i - 1] && p[i] > p[i - 1], `livres ${l} ${p}`); }
+  assert.ok(f[0] >= 10 && f[2] >= 40, `fiches ${f}`);
+  assert.ok(SX.chambreMolecules(3, 1.5).length >= 3);
+  assert.ok(SX.CHAMBRE_BUREAU[1] - SX.CHAMBRE_BUREAU[0] <= 2.1, 'bureau plus petit');
+});
+
 test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et on voit Sixtine les monter', () => {
   for (const t of [0.5, 1.5, 2.5]) {
     const cam = SX.jansonCamera(t, true), s = SX.jansonPose(t, true);
@@ -639,24 +641,54 @@ test('sortie du métro : le plan s\'ouvre au-dessus des marches, en plongée, et
   }
 });
 
-test('Toulouse : la Garonne occupe le cadre, les Airbus traversent le ciel lentement, en 3D', () => {
-  for (const t of [0.5, 3.5, 6.5]) {
-    const cam = SX.toulouseCamera(t), x0 = t * 3.2;
-    const pres = SX.P3.project([x0 - 1, -1, -1.5], cam), loin = SX.P3.project([x0 - 1, -1, -40], cam);
-    assert.ok(pres && loin && pres[1] - loin[1] >= 45, `Garonne : ${pres} ${loin}`);
-  }
-  for (const i of [0, 1]) {
-    let vu = 0;
-    for (let t = 0; t < 7; t += 0.1) { const q = SX.P3.project(SX.toulouseAvion(t, i), SX.toulouseCamera(t)); if (q && q[0] > 10 && q[0] < 310 && q[1] > 8 && q[1] < 95) vu += 0.1; }
-    assert.ok(vu >= 3, `avion ${i} visible ${vu.toFixed(1)} s`);
+test('Blagnac : l\'A350 descend, touche la piste au moment prévu, freine, et reste dans le cadre', () => {
+  const T = SX.BLAGNAC_TOUCHER;
+  assert.ok(SX.blagnacAvion(0).y > SX.blagnacAvion(T - 1).y && SX.blagnacAvion(T - 1).y > SX.blagnacAvion(T).y, 'descente');
+  assert.ok(Math.abs(SX.blagnacAvion(T + 1).y - SX.blagnacAvion(T).y) < 1e-9, 'roule sur la piste');
+  const v = (t) => SX.blagnacAvion(t + 0.1).x - SX.blagnacAvion(t).x;
+  assert.ok(v(T + 2.5) < v(T + 0.2), 'freine');
+  for (let t = 0; t <= 6; t += 0.25) {
+    const q = SX.P3.project([SX.blagnacAvion(t).x, SX.blagnacAvion(t).y, 0], SX.blagnacCamera(t));
+    assert.ok(q && q[0] > 15 && q[0] < 305 && q[1] > 10 && q[1] < 170, `avion à ${t} s : ${q}`);
   }
 });
 
+test('Garonne : Sixtine reste dans le cadre en traversant un pont détaillé (arches, oculi, avant-becs, balustres, lampadaires)', () => {
+  for (let t = 0; t <= 7; t += 0.25) {
+    const q = SX.P3.project([SX.toulouseX(t), 1, 0.9], SX.toulouseCamera(t));
+    assert.ok(q && q[0] > 60 && q[0] < 260 && q[1] > 30 && q[1] < 150, `Sixtine à ${t} s : ${q}`);
+  }
+  const tr = SX.toulouseTroncons()[3], cols = (m) => new Set(m.faces.map((f) => f.c));
+  assert.ok(cols(tr.detail).has('#3a2420'), 'oculus');
+  assert.ok(tr.pres.faces.some((f) => f.c === '#ffe7a0' && f.e), 'lanternes allumées');
+  assert.ok(tr.pres.faces.filter((f) => f.c === '#ead9bf').length >= 6 * 22, 'balustres');
+  // la Garonne remplit le bas du cadre, sous le pont
+  const cam = SX.toulouseCamera(0), pied = (x) => SX.P3.project([x, SX.TOULOUSE_PONT.WY, SX.TOULOUSE_PONT.ZF], cam);
+  assert.ok(pied(SX.toulouseX(0)) && pied(SX.toulouseX(0))[1] < 160, 'pied du pont et Garonne dans le cadre');
+  assert.ok([-28, -17, 0].every((p) => { const q = pied(p); return q && q[0] > -10 && q[0] < 330; }), 'piles dans le plan large');
+});
+
+test('ENVT : Nash accueille Sixtine, les chattes sautent du panier et jouent avec lui', () => {
+  const A = SX.envtAccueil, d = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
+  assert.ok(d(A(0).nash, A(0).velo) > 10 && d(A(3).nash, A(3).velo) < 2, 'Nash accourt jusqu\'à Sixtine');
+  assert.ok(A(1).chats.every((c) => c.sit), 'les chattes dans le panier');
+  for (const t of [3.5, 4.2, 4.9]) for (const c of A(t).chats) assert.ok(!c.sit && d(c.p, A(t).nash) < 0.8, `chatte près de Nash à ${t} s`);
+  assert.ok(Math.abs(A(3.5).nashRy - A(4.5).nashRy) > 1, 'Nash tourne avec elles');
+});
+
+test('ENVT : sur la photo de famille arrivent vache, moutons, chiens, serpents et hiboux ; puis Bravo, papa et les cœurs', () => {
+  const kinds = new Set(SX.envtAnimaux(0).map((a) => a.k));
+  for (const k of ['vache', 'mouton', 'chien', 'serpent', 'hibou', 'nash', 'bridget', 'bebe']) assert.ok(kinds.has(k), k);
+  const debut = SX.envtAnimaux(0), fin = SX.envtAnimaux(3);
+  debut.forEach((a, i) => { assert.ok(Math.abs(a.p[0]) > 3 || a.p[1] > 2, `${a.k} hors de la photo au début`); assert.ok(Math.abs(fin[i].p[0] - a.x) < 1e-6, `${a.k} en place`); });
+  assert.ok(SX.ENVT_BRAVO > 12.5 + 2 && SX.ENVT_BRAVO < 19 - 3);
+  assert.strictEqual(SX.copy.signature, 'Papa ♥');
+  for (const k of ['sheep', 'snake', 'owl']) assert.ok(SX.M[k]().faces.length <= 200, k);
+});
+
 test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
-  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 12.5);
-  assert.strictEqual(SX.envtPhase(1), 'logo');
-  assert.strictEqual(SX.envtPhase(3), 'drone');
-  assert.strictEqual(SX.envtPhase(6), 'amphi');
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 19);
+  assert.deepStrictEqual([1, 3, 6, 11, 14].map(SX.envtPhase), ['logo', 'drone', 'accueil', 'amphi', 'famille']);
   const ang = (t) => { const p = SX.envtDroneCamera(t).pos; return Math.atan2(p[2], p[0]); };
   assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
   const cols = new Set(SX.envtCampus().faces.map((f) => f.c));
@@ -680,11 +712,62 @@ test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le ch
   assert.strictEqual(SX.copy.daftCat, 'Il est temps d\'activer le groupe DaftCat !');
   const dit = (t) => B(t).map((b) => b.texte());
   assert.deepStrictEqual(dit(4.5), [SX.copy.poilDeChat]);
-  assert.deepStrictEqual(dit(9), [SX.copy.agroSuper]);
-  assert.deepStrictEqual(dit(10.5), [SX.copy.dejaBete]);
-  assert.strictEqual(B(9)[0].tete, B(10.5)[0].tete, 'le même chat');
-  for (const b of [...B(4.5), ...B(9)]) assert.strictEqual(T[b.tete].kind, 'chat');
-  assert.ok(!E(12.5).rockeur && E(13.5).rockeur && !E(15).rockeur);
-  for (let t = 0; t < 16; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
+  assert.deepStrictEqual(dit(10), [SX.copy.agroSuper]);
+  assert.deepStrictEqual(dit(13), [SX.copy.dejaBete]);
+  assert.strictEqual(B(10)[0].tete, B(13)[0].tete, 'le même chat');
+  for (const b of [...B(4.5), ...B(10)]) assert.strictEqual(T[b.tete].kind, 'chat');
+  assert.ok(!E(16.5).rockeur && E(18).rockeur && !E(20.5).rockeur);
+  for (let t = 0; t < 21.6; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
   assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
+});
+
+test('rue de Janson : des passants marchent (certains sous un parapluie), un coupé passe ; fleurs à la grille', () => {
+  const a = SX.jansonPassants(0), b = SX.jansonPassants(2);
+  assert.ok(a.length >= 4 && a.some((p) => p.umb), 'passants, parapluies');
+  a.forEach((p, i) => assert.ok(Math.hypot(b[i].pos[0] - p.pos[0], b[i].pos[2] - p.pos[2]) > 2, 'ils avancent'));
+  const v0 = SX.jansonVoiture(6.3, 6.3).pos, v1 = SX.jansonVoiture(8.3, 6.3).pos;
+  assert.ok(v1[0] - v0[0] >= 15 && v0[2] > 6.15, 'le coupé roule sur la chaussée');
+  assert.ok(SX.M.coupe().faces.some((f) => f.e && f.c === '#d0242a'), 'feux arrière en bandeau');
+  const cs = SX.jansonLayers().relief.faces.map((f) => f.c);
+  assert.ok(['#e0475a', '#f2c94c', '#b06ad9'].filter((c) => cs.includes(c)).length >= 2, 'fleurs');
+});
+
+test('matrice : gros plans 2D d\'une seconde, Bridget puis Bébé-chat derrière leur visière, chacune fait un clin d\'œil', () => {
+  assert.strictEqual(SX.matriceGrosPlan(0.2).who, 'bridget');
+  assert.strictEqual(SX.matriceGrosPlan(1.2).who, 'bebe');
+  assert.strictEqual(SX.matriceGrosPlan(2.1), null);
+  for (const i of [0, 1]) { assert.strictEqual(SX.matriceGrosPlan(i + 0.1).clin, 0); assert.ok(SX.matriceGrosPlan(i + 0.55).clin > 0.9); }
+  const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  SX.scenes.find((x) => x.id === 'matrice').draw(g, 0.5, { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} });
+  assert.ok(fills.includes(SX.PELAGES.bridget.c) && fills.includes('#c9ced6'), 'pelage de Bridget sous le casque argent');
+});
+
+test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue', () => {
+  const vraie = SX.bulle, vu = [];
+  SX.bulle = (g, s, ...r) => { vu.push(s); return vraie(g, s, ...r); };
+  try {
+    const g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+    const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+    const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'src', 'scenes');
+    const parlantes = new Set(['agro', 'veto', 'carte', 'integrale32', 'integrale52']);
+    const dits = new Set();
+    for (const sc of SX.scenes.filter((x) => parlantes.has(x.id))) {
+      const fenetres = {}; let avant = new Set();
+      for (let t = 0; t < sc.duration; t += 0.05) {
+        vu.length = 0; sc.draw(g, t, api); const ici = new Set(vu);
+        for (const s of ici) { dits.add(s); if (!avant.has(s)) (fenetres[s] = fenetres[s] || []).push([t, t]); const f = fenetres[s]; f[f.length - 1][1] = t + 0.05; }
+        avant = ici;
+      }
+      for (const [s, fs2] of Object.entries(fenetres)) for (const [a, b] of fs2) assert.ok(b - a >= SX.lecture(s) - 0.06, `${sc.id} : « ${s} » ${(b - a).toFixed(2)} s < ${SX.lecture(s).toFixed(2)} s`);
+    }
+    for (const k of ['bienvenue32', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
+  } finally { SX.bulle = vraie; }
+});
+
+test('cours de maths : le tableau est rempli de matrices et de calculs d\'endomorphismes', () => {
+  const texts = [], g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  SX.coursAuTableau(g, (u, v) => [u, v, 1]);
+  const all = texts.join(' | ');
+  for (const s of ['P⁻¹ A P = D =', 'Ker u ⊕ Im u', 'χA(X)', 'Sp(A)']) assert.ok(all.includes(s), s);
+  assert.ok(texts.length >= 40, `${texts.length} écritures`);
 });

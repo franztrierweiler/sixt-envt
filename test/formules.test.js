@@ -90,3 +90,14 @@ test('arbres 2D : tronc évasé, ramure en fourches (visible en hiver), houppier
   const ete = rec(); SX.arbre2D(ete.g, { x: 100, y: 120, h: 60, w: 40, leaf: '#3f7a34', dens: 1, seed: 1 });
   assert.ok(ete.fills.has('#3f7a34') && ete.fills.size >= 5, [...ete.fills].join(' '));
 });
+
+test('cour : fenêtres des ailes espacées en vraie perspective ; feuilles qui tombent en automne', () => {
+  const ailes = [...Array(SX.courFenetres()).keys()].map(SX.courFenetre).filter((w) => w.q && w.wing.sd < 0 && w.wing.v0 === 0.12);
+  const larg = ailes.map((w) => w.wing.ub - w.wing.ua);
+  for (let k = 1; k < larg.length; k++) assert.ok(larg[k] > larg[k - 1] * 1.05, 'plus larges en approchant');
+  const ec = ailes.slice(1).map((w, k) => w.wing.u - ailes[k].wing.u);
+  for (let k = 1; k < ec.length; k++) assert.ok(ec[k] > ec[k - 1], 'plus espacées en approchant');
+  assert.ok(SX.courFeuilles(1, 1).length >= 100 && SX.courFeuilles(1, 0).length === 0);
+  const a = SX.courFeuilles(1, 1)[0], b = SX.courFeuilles(1.3, 1)[0];
+  assert.ok(b.y > a.y, 'elles tombent');
+});

@@ -1,6 +1,6 @@
-// Plan 9 — Carte de France (13 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
+// Plan 9 — Carte de France (15 s) : le rang, puis une carte en relief ; une épingle et une coche verte par école
 // (tink, tink…), Toulouse en doré. Bridget et Bébé-chat passent la tête : « Maisons-Alfort serait mieux ! ». Nash
-// surgit en héros de kung-fu (bandeau blanc, ceinture noire) : « Non, vive le cassoulet ! », « Mon nom est Nash ! »,
+// surgit debout sur ses pattes arrière, en héros de kung-fu (bandeau blanc, kimono, ceinture noire), pour mater les chattes : « Non, vive le cassoulet ! », « Mon nom est Nash ! »,
 // et d'un coup de patte éjecte les deux chattes hors de l'écran (sans mal). La caméra plonge vers Toulouse.
 (function (SX) {
   const P = SX.P3, M = SX.M, GOLD = '#ffd34e', GREEN = '#3ecf5a';
@@ -18,27 +18,27 @@
   const RELIEF = P.merge(...MASSIFS.map(([lo, la, h]) => { const q = L([lo, la]); return P.cyl(q[0], q[2], 0.2, 0.02, 0.1, 0.1 + h * 0.8, '#a08a62', 6); }));
 
   const camAt = (t) => {
-    const tl = L([1.44, 43.6]), k = ease((t - 10.6) / 2.4), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
+    const tl = L([1.44, 43.6]), k = ease((t - COUP - 0.4) / 2.4), lerp = (a, b) => a.map((v, i) => v + (b[i] - v) * k);
     return P.camera(lerp([0.2, 11, 8.5], [tl[0], 2.4, tl[2] + 2.6]), lerp([0.2, 0, -0.4], [tl[0], 0, tl[2]]), 50);
   };
   // Les chats et Nash, au premier plan, avec leur propre caméra.
   const CATCAM = P.camera([0, 0.25, 1.6], [0, 0.2, 0], 50);
-  const COUP = 10.2; // le coup de patte de Nash
+  const NASH = 8.5, CASSOULET = 9.0, MON_NOM = 10.9, COUP = 12.4; // entrée de Nash, ses deux répliques, le coup de patte
   // Positions des acteurs à l'instant t (repère de CATCAM) : chattes { who, x, y, rz }, Nash { x, y, tilt } ou null.
   SX.carteActeurs = (t) => {
     const chats = [], up = ease((t - 6) / 0.4), u = Math.max(0, t - COUP);
     if (t > 6) [['bridget', 0.22], ['bebe', 0.58]].forEach(([who, x0], i) => chats.push({ who, x: x0 + u * (3 + i), y: -0.55 + 0.2 * up + u * (2.2 - i * 0.6) - u * u * 1.2, rz: -u * (10 + 3 * i) }));
     let nash = null;
-    if (t > 7.6) {
-      const k = ease((t - 7.6) / 0.45), hop = Math.sin(Math.min(1, (t - 7.6) / 0.45) * Math.PI) * 0.35; // saut d'entrée
+    if (t > NASH) {
+      const k = ease((t - NASH) / 0.45), hop = Math.sin(Math.min(1, (t - NASH) / 0.45) * Math.PI) * 0.35; // saut d'entrée
       const lunge = t > COUP - 0.15 ? Math.sin(Math.min(1, (t - COUP + 0.15) / 0.5) * Math.PI) : 0; // fente vers les chattes
-      nash = { x: -1.6 + 1.25 * k + 0.3 * lunge, y: -0.42 + hop, tilt: t < 8.05 ? 0.1 : 0.35 * (1 - lunge) - 0.1 * lunge }; // dressé : posture de kung-fu
+      nash = { x: -1.6 + 1.25 * k + 0.3 * lunge, y: -0.42 + hop, tilt: 0.04 - 0.25 * lunge, marche: t < NASH + 0.45 || lunge > 0 }; // debout : il avance, se campe, puis se fend
     }
     return { chats, nash };
   };
 
   SX.defineScene({
-    id: 'carte', order: 9, duration: 13,
+    id: 'carte', order: 9, duration: 15,
     draw(g, t, api) {
       g.fillStyle = '#16314a'; g.fillRect(0, 0, SX.W, SX.H);
       const cam = camAt(t);
@@ -69,21 +69,21 @@
           SX.text(g, nom, lx, cy - 3, { align: dx < 0 ? 'right' : 'left', scale: 0.8, color: nom === 'Toulouse' && t > 5 ? GOLD : '#ffffff', shadow: '#000' });
         }
       });
-      if (t > 5 && t < 7.6) SX.text(g, SX.copy.quatreSurQuatre, SX.W / 2, 12, { align: 'center', scale: 1.6, color: GOLD, shadow: '#000' });
+      if (t > 5 && t < NASH) SX.text(g, SX.copy.quatreSurQuatre, SX.W / 2, 12, { align: 'center', scale: 1.6, color: GOLD, shadow: '#000' });
       // les chattes, puis Nash kung-fu
       const A = SX.carteActeurs(t), acteurs = A.chats.map((c) => P.transform(M.cat(c.who, { tail: t * 3 }), { rz: c.rz, t: [c.x, c.y, 0] }));
-      if (A.nash) { const N = A.nash; acteurs.push(P.transform(P.transform(M.nash({ kungfu: true, wag: t * 8 }), { s: 0.6, ry: Math.PI / 2, t: [N.x, N.y, -0.2] }), { rz: N.tilt, pivot: [N.x - 0.12, N.y, -0.2] })); }
+      if (A.nash) { const N = A.nash; acteurs.push(P.transform(P.transform(M.nash({ kungfu: true, debout: true, wag: t * 8, walk: N.marche ? t * 9 : 0 }), { s: 0.6, ry: Math.PI / 2, t: [N.x, N.y, -0.2] }), { rz: N.tilt, pivot: [N.x - 0.12, N.y, -0.2] })); }
       if (acteurs.length) P.render(g, acteurs, CATCAM, { light: [0.3, 0.8, 0.7], ambient: 0.65 });
       const ecran = (x, y) => P.project([x, y, 0], CATCAM);
-      if (t > 6.3 && t < 7.6) { const q = ecran(0.4, -0.15); SX.bulle(g, SX.copy.maisonsAlfort, q[0] - 20, q[1] - 34, q[0], q[1] - 6, Math.floor((t - 6.3) * 30)); }
-      if (A.nash && t > 8.1 && t < COUP) {
-        const q = ecran(A.nash.x + 0.12, A.nash.y + 0.55), s = t < 9.1 ? SX.copy.cassoulet : SX.copy.monNom;
-        SX.bulle(g, s, q[0] + 30, q[1] - 26, q[0] + 2, q[1] - 2, Math.floor((t - (t < 9.1 ? 8.1 : 9.1)) * 30));
+      if (t > 6.3 && t < NASH) { const q = ecran(0.4, -0.15); SX.bulle(g, SX.copy.maisonsAlfort, q[0] - 20, q[1] - 34, q[0], q[1] - 6, Math.floor((t - 6.3) * 30)); }
+      if (A.nash && t > CASSOULET && t < COUP) {
+        const q = ecran(A.nash.x + 0.12, A.nash.y + 0.55), s = t < MON_NOM ? SX.copy.cassoulet : SX.copy.monNom;
+        SX.bulle(g, s, q[0] + 30, q[1] - 26, q[0] + 2, q[1] - 2, Math.floor((t - (t < MON_NOM ? CASSOULET : MON_NOM)) * 30));
       }
       cue(api, 'carte:miaou', t, 6.3, 'meow');
-      cue(api, 'carte:hop', t, 7.6, 'whoosh');
-      cue(api, 'fanfare', t, 8.1);
-      cue(api, 'carte:woof', t, 9.1, 'woof');
+      cue(api, 'carte:hop', t, NASH, 'whoosh');
+      cue(api, 'fanfare', t, CASSOULET);
+      cue(api, 'carte:woof', t, MON_NOM, 'woof');
       cue(api, 'karate', t, COUP);
       if (t > COUP && t < COUP + 0.4) { // étoile d'impact
         const r = 6 + (t - COUP) * 30, c = ecran(0.35, -0.2);
