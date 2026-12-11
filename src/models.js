@@ -117,6 +117,12 @@ globalThis.SX = globalThis.SX || {};
       P.box([-0.045, 0.655, 0.41], [-0.025, 0.67, 0.42], '#4a2c12'), P.box([0.025, 0.655, 0.41], [0.045, 0.67, 0.42], '#4a2c12'), // yeux
       P.transform(P.cyl(0, 0, 0.025, 0.015, 0, 0.28, C, 6), { rx: -0.6, ry: Math.sin(o.wag || 0) * 0.6, t: [0, 0.5, -0.28] }), // queue
     ];
+    if (o.kungfu) { // Nash en héros de kung-fu : bandeau blanc noué (deux rubans) et ceinture noire
+      parts.push(ecyl(0, 0.33, 0.086, 0.086, 0.665, 0.695, '#f6f6f2', 1, 1, 8));
+      for (const s of [-1, 1]) parts.push(P.transform(P.box([-0.012, -0.004, -0.14], [0.012, 0.004, 0], '#f6f6f2'), { rx: 0.4 + 0.15 * Math.sin((o.wag || 0) * 2 + s), ry: s * 0.25, t: [s * 0.02, 0.68, 0.25] }));
+      parts.push(P.transform(ecyl(0, 0, 0.128, 0.128, -0.035, 0.035, '#141414', 1, 1.05, 8), { rx: Math.PI / 2, t: [0, 0.45, 0.02] }));
+      parts.push(P.box([-0.02, 0.28, 0.0], [0.02, 0.34, 0.03], '#141414'));
+    }
     [[-0.07, 0.2, 0], [0.07, 0.2, Math.PI], [-0.07, -0.2, Math.PI], [0.07, -0.2, 0]].forEach(([x, z, ph]) => {
       const leg = ecyl(x, z, 0.035, 0.03, 0, 0.36, C, 1, 1, 6);
       parts.push(run === undefined ? leg : P.transform(leg, { rx: Math.sin(run + ph) * 0.5, pivot: [x, 0.36, z] }));

@@ -317,9 +317,9 @@ test('intégrales du 3/2 et du 5/2 (5 s), concours 3/2 (16 s) ; le prof dit « B
   assert.ok(prof.faces.length < 450, `${prof.faces.length} faces`);
 });
 
-test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive le cassoulet ! » à 8 s', () => {
+test('carte de France (13 s) : quatre coches vertes à 5 s ; les chattes préfèrent Maisons-Alfort, Nash kung-fu les éjecte', () => {
   const carte = SX.scenes.find((s) => s.id === 'carte');
-  assert.deepStrictEqual([carte.duration, carte.order], [10, 9]);
+  assert.deepStrictEqual([carte.duration, carte.order], [13, 9]);
   const tls = SX.lonlat(1.44, 43.6), paris = SX.lonlat(2.43, 48.8);
   assert.ok(tls[0] < paris[0] && tls[2] > paris[2], 'Toulouse au sud-ouest de Maisons-Alfort');
   assert.ok(SX.FRANCE.length >= 60);
@@ -330,8 +330,16 @@ test('carte de France (10 s) : contour fin, quatre coches vertes à 5 s, « Vive
   const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
   const g5 = spyCtx(); carte.draw(g5, 5, api);
   assert.strictEqual(g5.strokes.filter((c) => c === '#3ecf5a').length, 4);
-  const g8 = spyCtx(); carte.draw(g8, 8, api);
-  assert.ok(g8.texts.includes('Vive le cassoulet !'));
+  const dit = (t) => { const g = spyCtx(); carte.draw(g, t, api); return g.texts.join(' ').replace(/\s+/g, ' '); }; // bulles tapées lettre à lettre, sur plusieurs lignes
+  assert.ok(dit(7.5).includes('Maisons-Alfort serait mieux !'), dit(7.5));
+  assert.ok(dit(9.05).includes('Non, vive le cassoulet !'), dit(9.05));
+  assert.ok(dit(10.1).includes('Mon nom est Nash !'), dit(10.1));
+  const A = SX.carteActeurs;
+  assert.ok(A(7).chats.length === 2 && A(7).chats.every((c) => Math.abs(c.x) < 0.8), 'les deux chattes à l\'écran');
+  assert.ok(!A(7).nash && A(8.6).nash, 'Nash arrive après leur réplique');
+  assert.ok(A(11.2).chats.every((c) => Math.abs(c.x) > 1.3 || c.y > 0.9), 'chattes éjectées de l\'écran');
+  const n = SX.M.nash({ kungfu: true }), cols = new Set(n.faces.map((f) => f.c));
+  assert.ok(cols.has('#f6f6f2') && cols.has('#141414'), 'bandeau blanc et ceinture noire');
 });
 
 test('Bienvenue à Toulouse (7 s)', () => {
