@@ -51,14 +51,18 @@ globalThis.SX = globalThis.SX || {};
       drums: 'k-h-s-hkk-hks-h-',
     },
     // 5/2 : électro qui accélère de 110 à 140 BPM, basse en octaves, charleston à chaque croche ; la mineur.
-    // Des chats DJ à la 5/2 : électro « French house » (originale) en la mineur. Grosse caisse à chaque temps, claps
-    // sur 2 et 4, basse funk en octaves, accords de scie syncopés ; le filtre passe-bas s'ouvre peu à peu et la
-    // grosse caisse fait « pomper » la basse et les accords. Le tempo monte de 118 à 134.
+    // Des chats DJ à la 5/2 : disco-funk électronique (originale), dans l'esprit de l'album Random Access Memories :
+    // grosse caisse à chaque temps, claps sur 2 et 4, basse disco en octaves, guitare funk en accords piqués à la
+    // double croche, mélodie de voix robotisée (scie filtrée). Grille Rém7 – Sol7 – Do7M – Lam7 ; le filtre s'ouvre,
+    // la grosse caisse fait pomper le reste. Tempo de 116 à 124.
     electro: {
-      bpm: 118, bpmEnd: 134, span: 30, wave: 'sawtooth', filter: { from: 380, to: 7000, time: 18 }, pump: 0.6,
-      lead: 'E5:.5 E5:.25 -:.25 G5:.5 A5:.5 -:.5 G5:.25 E5:.25 D5:.5 C5:.5 C5:.5 C5:.25 -:.25 E5:.5 G5:.5 -:.5 E5:.25 D5:.25 C5:.5 A4:.5 '
-        + 'D5:.5 D5:.25 -:.25 F5:.5 A5:.5 -:.5 G5:.25 F5:.25 E5:.5 D5:.5 E5:.5 -:.25 E5:.25 G#5:.5 B5:.5 -:.5 B5:.25 A5:.25 G#5:.5 E5:.5',
-      bass: ['A', 'F', 'G', 'E'].map((n) => `${n}1:.25 -:.25 ${n}2:.25 ${n}1:.25 -:.25 ${n}1:.25 ${n}2:.25 -:.25 `.repeat(2)).join('').trim(),
+      bpm: 116, bpmEnd: 124, span: 30, wave: 'sawtooth', filter: { from: 600, to: 6000, time: 14 }, pump: 0.4,
+      lead: 'A4:1.5 C5:.5 D5:1 F5:1 E5:2 D5:1 B4:1 C5:1.5 E5:.5 G5:2 E5:1 D5:.5 C5:.5 A4:2',
+      bass: 'D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 '
+        + 'C2:.5 C3:.5 C2:.5 C3:.5 C2:.5 C3:.5 C2:.5 C3:.5 A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 B1:.5 C2:.5 C#2:.5',
+      chops: [['F4', 'F4', 'E4', 'E4'], ['A4', 'B4', 'G4', 'G4'], ['C5', 'D5', 'B4', 'C5']]
+        .map((v) => v.map((n) => `${n}:.25 -:.25 ${n}:.25 -:.25 -:.25 ${n}:.25 -:.25 ${n}:.25 `.repeat(2)).join('').trim()),
+      gateChops: 0.35,
       drums: 'khchkhch',
     },
     // Toulouse, l'ENVT et la fin : lumineux, sol majeur, cordes et célesta.
@@ -248,6 +252,7 @@ globalThis.SX = globalThis.SX || {};
       const voices = [
         { seq: SX.parseSeq(tr.lead), type: tr.wave, vol: 0.12, i: 0, t: t0 },
         { seq: SX.parseSeq(tr.bass), type: tr.filter ? 'sawtooth' : 'triangle', vol: tr.filter ? 0.2 : 0.28, i: 0, t: t0 },
+        ...(tr.chops || []).map((c) => ({ seq: SX.parseSeq(c), type: 'square', vol: 0.05, gate: tr.gateChops, i: 0, t: t0 })), // guitare funk
       ];
       const drums = { pat: tr.drums, i: 0, t: t0 };
       const tick = () => {
@@ -256,7 +261,7 @@ globalThis.SX = globalThis.SX || {};
           while (v.t < until) {
             const n = v.seq[v.i % v.seq.length];
             const b = 60 / SX.bpmAt(tr, v.t - t0, tr.span || 20); // tempo qui accélère (électro)
-            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * b * 0.85, v.vol, out);
+            if (n.f) this._tone(v.type, n.f, n.f, v.t, n.beats * b * (v.gate || 0.85), v.vol, out);
             v.t += n.beats * b; v.i++;
           }
         }

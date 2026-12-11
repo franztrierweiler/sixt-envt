@@ -24,8 +24,8 @@ test('musique par plan : ouverture, doux, rock, electro qui accélère, lumière
   assert.strictEqual(SX.musicFor('rentree25'), 'electro');
   assert.strictEqual(SX.musicFor('carte'), 'electro');
   assert.strictEqual(SX.musicFor('envt'), 'lumiere');
-  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 0, 30), 118);
-  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 30, 30), 134);
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 0, 30), 116);
+  assert.strictEqual(SX.bpmAt(SX.tracks.electro, 30, 30), 124);
   assert.strictEqual(SX.bpmAt(SX.tracks.rock, 10, 20), SX.tracks.rock.bpm);
   for (const id of ['doux', 'rock', 'electro', 'lumiere']) {
     const tr = SX.tracks[id];
@@ -46,4 +46,14 @@ test('ouverture inquiétante : lente, grave, dissonances (seconde mineure et tri
   for (const a of firsts) for (const b of firsts) iv.add(semis(a, b));
   assert.ok(iv.has(1) || iv.has(11), 'seconde mineure dans l\'accord d\'ouverture');
   assert.ok(iv.has(6), 'triton dans l\'accord d\'ouverture');
+});
+
+test('électro disco-funk (dans l\'esprit de Random Access Memories) : guitare funk en accords piqués, basse en octaves', () => {
+  const tr = SX.tracks.electro;
+  assert.ok(Array.isArray(tr.chops) && tr.chops.length === 3, 'trois voix d\'accords de guitare');
+  for (const c of tr.chops) assert.ok(SX.parseSeq(c).some((n) => n.beats <= 0.25), 'notes piquées à la double croche');
+  assert.ok(tr.gateChops < 0.5);
+  const beats = (sq) => SX.parseSeq(sq).reduce((a, n) => a + n.beats, 0);
+  assert.strictEqual(beats(tr.bass), 16); assert.strictEqual(beats(tr.lead), 16);
+  for (const c of tr.chops) assert.strictEqual(beats(c), 16);
 });

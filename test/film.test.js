@@ -498,5 +498,15 @@ test('matrice : les chats DJ hochent la tête en rythme, LED animées', () => {
   assert.notDeepStrictEqual(a.verts[a.verts.length - 1], b.verts[b.verts.length - 1]);
   const led = (o) => SX.M.djCat('argent', o).faces.filter((f) => f.e).map((f) => f.c).join();
   assert.notStrictEqual(led({ led: 0 }), led({ led: 1 }));
-  assert.ok(SX.matriceHochement(0.25) !== SX.matriceHochement(0.5));
+  assert.strictEqual(SX.matriceHochement(0.5), 0, 'immobiles avant de jouer');
+  assert.ok(SX.matriceHochement(2.25) !== SX.matriceHochement(2.5));
+});
+
+test('matrice : quand les chats DJ commencent à jouer, le fond devient disco (boule à facettes, rayons)', () => {
+  assert.strictEqual(SX.matriceDisco(1), 0);
+  assert.strictEqual(SX.matriceDisco(3), 1);
+  const fills = [], g = new Proxy({ fillStyle: '#000' }, { get: (o, k) => (k in o ? o[k] : k === 'fill' || k === 'fillRect' ? () => fills.push(o.fillStyle) : k === 'measureText' ? () => ({ width: 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
+  const api = { audio: { sfx() {} }, particles: { clear() {}, burst() {} }, fired: new Set(), still: true, assets: {} };
+  SX.scenes.find((x) => x.id === 'matrice').draw(g, 4, api);
+  assert.ok(fills.includes('#cfd6e0'), 'facettes de la boule à facettes');
 });
