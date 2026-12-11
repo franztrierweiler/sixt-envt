@@ -76,7 +76,7 @@
     g.fillStyle = '#0d0c12'; g.fillRect(0, 0, SX.W, SX.H);
     const cam = SX.chambreCamera(t), n = SX.chambrePile(t, annee), write = Math.sin(t * 5);
     const meshes = [SX.chambreDecor(),
-      sousBureau(P.transform(M.sixtine({ outfit: 'sweat', sit: true, conf: 0.55 + 0.08 * write, beast: b }), { ry: Math.PI, t: SX.CHAMBRE_SIXTINE })),
+      sousBureau(P.transform(M.sixtine({ outfit: 'sweat', sit: true, conf: 0.55 + 0.08 * write, beast: b && SX.BETE.chambre52 }), { ry: Math.PI, t: SX.CHAMBRE_SIXTINE })),
       ...SX.CHAMBRE_CHATS.map((c, i) => P.transform(M.cat(c.who, { tail: t * 2 + i }), { s: 0.85, ry: c.ry, t: c.p })),
       ...pile(0.1, -1.5, Math.min(n, 14), 0), ...(b ? pile(-1.5, -0.75, Math.max(0, n - 12), 3) : [])];
     if (b) for (let k = 0; k < 10; k++) { const x = -1.6 + (k % 5) * 0.32 + (k > 4 ? 0.16 : 0), y = 1.25 + (k > 4 ? 0.3 : 0); meshes.push(P.box([x, y, ZW], [x + 0.13, y + 0.13, ZW + 0.005], ['#ffe066', '#ff9fb8', '#7fd6ff', '#9ff59a'][k % 4])); } // post-it
@@ -111,6 +111,7 @@
     }
     // les formules de maths et de chimie jaillissent de sa tête
     const head = P.project([SX.CHAMBRE_SIXTINE[0], 1.3, SX.CHAMBRE_SIXTINE[2]], cam);
+    if (head && b) SX.beteAura(g, t, [head[0], head[1] + 16], 26, SX.BETE.chambre52);
     if (head) SX.drawFormulas(g, head[0], head[1] - 6, t, b ? 4 + t / 2 : 2 + t / 3, { scale: 0.7 });
     if (!api.still && t >= 0.2 && !api.fired.has(annee + ':chalk')) { api.fired.add(annee + ':chalk'); api.audio.sfx('chalk'); }
   };

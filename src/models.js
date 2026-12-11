@@ -43,11 +43,12 @@ globalThis.SX = globalThis.SX || {};
     parts.push(up(ecyl(0, 0, 0.16, 0.15, 0.84, 0.98, C.pant, 1.05, 0.7))); // bassin
     parts.push(up(ecyl(0, 0, 0.14, 0.18, 0.98, 1.32, C.top, 1.05, 0.62))); // buste
     parts.push(up(ecyl(0, 0, 0.18, 0.11, 1.32, 1.4, C.top, 0.95, 0.6))); // épaules arrondies
+    const bete = o.beast === true ? 0.4 : o.beast || 0; // bête à concours, de plus en plus : bandeau, rubans, poignets dorés
     for (const side of [-1, 1]) { // bras et mains
       const ax = side * 0.2, glove = side > 0 && C.glove;
       const arm = P.merge(
         ecyl(ax, 0, 0.045, 0.05, 1.1, 1.38, C.top), ecyl(ax, 0, 0.038, 0.045, 0.86, 1.1, C.top),
-        ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6));
+        ell([ax, 0.82, 0], 0.035, 0.05, 0.03, glove || SKIN, 6), ...(bete >= 0.9 ? [ecyl(ax, 0, 0.05, 0.05, 0.88, 0.95, '#ffd34e')] : []));
       const rx = o.holdShirt ? -1.0 : o.pedal !== undefined ? -1.1 : o.sit ? -0.9 : -sw * side * 1.2;
       parts.push(up(P.transform(arm, { rx, pivot: [side * 0.19, 1.36, 0] })));
     }
@@ -58,7 +59,8 @@ globalThis.SX = globalThis.SX || {};
     parts.push(up(P.box([-0.105, 1.16, -0.11], [0.105, 1.6, -0.045], HAIR))); // cheveux longs dans le dos
     parts.push(up(P.box([-0.03, 1.2, -0.115], [0.03, 1.58, -0.108], HAIR2))); // reflet
     for (const side of [-1, 1]) head.push(P.box([side > 0 ? 0.07 : -0.1, 1.24, -0.06], [side > 0 ? 0.1 : -0.07, 1.58, 0.06], HAIR)); // mèches qui encadrent le visage
-    if (o.beast) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
+    if (bete) head.push(P.box([-0.098, 1.585, -0.06], [0.098, 1.62, 0.1], '#c0392b')); // bandeau de bête à concours
+    if (bete >= 0.6) for (const s of [-1, 1]) head.push(P.transform(P.box([-0.018, -0.16, -0.004], [0.018, 0, 0.004], '#c0392b'), { rx: -0.5, rz: s * 0.25, t: [s * 0.03, 1.6, -0.1] })); // rubans du bandeau, dans le dos
     parts.push(up(P.transform(P.merge(...head), { rx: bow, pivot: [0, 1.4, 0] })));
     if (o.holdShirt) { // t-shirt d'intégration tenu devant elle
       parts.push(up(P.box([-0.16, 0.95, 0.15], [0.16, 1.3, 0.165], '#121014')));

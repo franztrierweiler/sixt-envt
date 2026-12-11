@@ -71,7 +71,7 @@ globalThis.SX = globalThis.SX || {};
     // double croche, mélodie de voix robotisée (scie filtrée). Grille Rém7 – Sol7 – Do7M – Lam7 ; le filtre s'ouvre,
     // la grosse caisse fait pomper le reste. Tempo de 116 à 124.
     electro: {
-      bpm: 116, bpmEnd: 124, span: 30, wave: 'sawtooth', filter: { from: 600, to: 6000, time: 14 }, pump: 0.4,
+      bpm: 116, bpmEnd: 156, span: 43, wave: 'sawtooth', filter: { from: 600, to: 6000, time: 14 }, pump: 0.4,
       lead: 'A4:1.5 C5:.5 D5:1 F5:1 E5:2 D5:1 B4:1 C5:1.5 E5:.5 G5:2 E5:1 D5:.5 C5:.5 A4:2',
       bass: 'D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 D2:.5 D3:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 G1:.5 G2:.5 '
         + 'C2:.5 C3:.5 C2:.5 C3:.5 C2:.5 C3:.5 C2:.5 C3:.5 A1:.5 A2:.5 A1:.5 A2:.5 A1:.5 B1:.5 C2:.5 C#2:.5',
@@ -105,9 +105,10 @@ globalThis.SX = globalThis.SX || {};
   const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux',
     rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro', chambre: 'rock', chambre52: 'electro',
     rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
-  // Aux rentrées, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes.
+  // À la rentrée 2024, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes. Après les
+  // chats DJ, la techno ne s'arrête plus (une seule piste, qui accélère) : la rentrée 2025 garde seulement l'orage.
   SX.RENTREE_GRAVE = 4;
-  SX.musicFor = (id, local) => (/^rentree/.test(id) && local !== undefined && local < SX.RENTREE_GRAVE ? 'gravite' : id in MUSIC ? MUSIC[id] : 'lumiere');
+  SX.musicFor = (id, local) => (/^rentree/.test(id) && MUSIC[id] !== 'electro' && local !== undefined && local < SX.RENTREE_GRAVE ? 'gravite' : id in MUSIC ? MUSIC[id] : 'lumiere');
   // Tempo à `elapsed` s du début de la piste : linéaire de bpm à bpmEnd sur `span` s (constant sans bpmEnd).
   SX.bpmAt = (tr, elapsed, span) => (tr.bpmEnd ? tr.bpm + (tr.bpmEnd - tr.bpm) * Math.max(0, Math.min(1, elapsed / span)) : tr.bpm);
 

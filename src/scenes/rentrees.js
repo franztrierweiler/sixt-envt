@@ -58,17 +58,25 @@
     }
   }
 
+  // Niveau de « bête à concours » de Sixtine, qui monte de la rentrée 2025 aux résultats de véto.
+  SX.BETE = { rentree25: 0.4, chambre52: 0.7, veto: 1 };
+  // Aura dorée qui pulse autour d'elle : c centre, h demi-hauteur à l'écran ; plus d'anneaux quand le niveau monte.
+  SX.beteAura = (g, t, c, h, niveau = 0.4) => {
+    g.save();
+    for (let k = 0; k < 2 + Math.round(niveau * 2); k++) {
+      const r = h * (0.9 + 0.25 * k + 0.08 * Math.sin(t * 6 + k));
+      g.strokeStyle = `rgba(255,211,78,${0.55 - 0.12 * k})`; g.lineWidth = 0.8; g.beginPath();
+      g.ellipse ? g.ellipse(c[0], c[1], r * 0.45, r, 0, 0, Math.PI * 2) : g.arc(c[0], c[1], r * 0.6, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  };
   // Bête à concours : aura dorée qui pulse, traînées de vitesse derrière elle.
   function beast(g, t, cam, s) {
     const c = P.project([s.x, s.y + 0.9, s.z], cam), top = P.project([s.x, s.y + 1.8, s.z], cam);
     if (!c || !top) return;
     const h = c[1] - top[1];
+    SX.beteAura(g, t, c, h, SX.BETE.rentree25);
     g.save();
-    for (let k = 0; k < 3; k++) {
-      const r = h * (0.9 + 0.25 * k + 0.08 * Math.sin(t * 6 + k));
-      g.strokeStyle = `rgba(255,211,78,${0.5 - 0.13 * k})`; g.lineWidth = 0.8; g.beginPath();
-      g.ellipse ? g.ellipse(c[0], c[1], r * 0.45, r, 0, 0, Math.PI * 2) : g.arc(c[0], c[1], r * 0.6, 0, Math.PI * 2); g.stroke();
-    }
     if (s.walk !== undefined) { // traînées horizontales, à l'opposé du mouvement
       g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = 0.6;
       for (let k = 0; k < 5; k++) { const y = top[1] + h * (0.3 + 0.3 * k); g.beginPath(); g.moveTo(c[0] - 6, y); g.lineTo(c[0] - 6 - 10 - 6 * SX.hash(k + Math.floor(t * 8)), y); g.stroke(); }
@@ -79,7 +87,7 @@
   SX.rentree = function (g, t, api, year) {
     const b = year === 2025;
     SX.janson(g, t, api, {
-      year, conf: b ? 1 : 0.55, beast: b, words: b ? SX.copy.formulesRafale : undefined, grave: SX.rentreeGravite(t), fin: 7,
+      year, conf: b ? 1 : 0.55, beast: b && SX.BETE.rentree25, words: b ? SX.copy.formulesRafale : undefined, grave: SX.rentreeGravite(t), fin: 7,
       meshes: (tt) => catMeshes(year, tt),
       overlay: (g2, tt, cam, s) => {
         signs(g2, year, tt, cam);

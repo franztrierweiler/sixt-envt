@@ -643,3 +643,12 @@ test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant 
   const cols = new Set(SX.envtCampus().faces.map((f) => f.c));
   for (const c of ['#b1543d', '#a8452e', '#f2efe6']) assert.ok(cols.has(c), c);
 });
+
+test('bête à concours : de plus en plus, de la rentrée 2025 aux résultats de véto (bandeau, puis rubans, puis poignets dorés)', () => {
+  const B = SX.BETE;
+  assert.ok(B.rentree25 > 0 && B.rentree25 < B.chambre52 && B.chambre52 < B.veto, JSON.stringify(B));
+  const faces = (k) => SX.M.sixtine({ outfit: 'sweat', beast: k }).faces.length;
+  assert.ok(faces(0) < faces(B.rentree25) && faces(B.rentree25) < faces(B.chambre52) && faces(B.chambre52) < faces(B.veto));
+  const cols = new Set(SX.M.sixtine({ outfit: 'sweat', beast: B.veto }).faces.map((f) => f.c));
+  assert.ok(cols.has('#ffd34e'), 'poignets dorés');
+});
