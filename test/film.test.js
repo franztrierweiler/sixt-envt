@@ -196,14 +196,6 @@ test('quai : détails — carrelage biseauté, voyageurs en attente, panneau du 
   assert.strictEqual(SX.copy.quaiPanneau, 'Prochain train   1 min');
 });
 
-test('toits : mer de toits à perte de vue (≥ 7 plans), de plus en plus noyés dans la brume', () => {
-  const L = SX.toitsCouches();
-  assert.ok(L.length >= 7);
-  const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
-  const dist = (c) => { const a = hex(c), b = hex(SX.TOITS_BRUME); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); };
-  for (let k = 1; k < L.length; k++) assert.ok(dist(L[k - 1].zinc) < dist(L[k].zinc), `plan ${k} : plus proche donc moins voilé`);
-});
-
 test('toits : la tour Eiffel scintille dans le brouillard', () => {
   const a = SX.eiffelScintille(1.0), b = SX.eiffelScintille(1.1);
   assert.ok(a.length >= 3);
@@ -230,40 +222,24 @@ test('portes : détails de la rame (joints noirs, bouton vert, autocollant du la
   assert.ok(!d.faces.some((f) => f.c === '#2a3236'), 'plus de vitres opaques : on voit les voyageurs');
 });
 
-test('toits : immeubles de 5 étages au plus, de largeurs variées, posés sur la rue', () => {
-  for (const L of SX.toitsCouches()) {
-    const row = SX.toitsRangee(L, 37);
-    assert.ok(row.length >= 3);
-    for (const b of row) {
-      assert.ok(b.floors >= 3 && b.floors <= 5, `${b.floors} étages`);
-      assert.ok(b.ground - b.top <= (4 + 5 * 3.4) * L.s + 1e-6, 'pas plus haut que rez-de-chaussée + 5 étages');
-    }
-    const w = row.map((b) => b.w);
-    assert.ok(Math.max(...w) / Math.min(...w) >= 1.8, 'largeurs variées');
-  }
-});
-
-test('toits : formes variées (mansarde, brisé, dôme, attique, pavillon), surtout des mansardes', () => {
-  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37).concat(SX.toitsRangee(L, 400)));
-  const n = (k) => all.filter((b) => b.toit === k).length;
-  for (const k of ['mansarde', 'brise', 'dome', 'attique', 'pavillon']) assert.ok(n(k) >= 1, k);
-  assert.ok(n('mansarde') > all.length / 3, 'la mansarde reste la plus courante');
-});
-
-test('toits : cheminées discrètes (une souche pour deux immeubles environ)', () => {
-  const all = SX.toitsCouches().flatMap((L) => SX.toitsRangee(L, 37));
-  const n = all.reduce((a, b) => a + b.cheminees, 0) / all.length;
-  assert.ok(n >= 0.3 && n <= 0.7, `${n.toFixed(2)} souche par immeuble`);
-});
-
-test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages) et phare qui tourne', () => {
+test('tour Eiffel : profil fidèle (base, 1er, 2e, 3e étages), en 3D, galeries éclairées', () => {
   const p = SX.eiffelProfil;
   assert.ok(Math.abs(p(0) - 0.19) < 0.01, 'base : 125 m sur 330');
   assert.ok(p(0.17) > 0.09 && p(0.17) < 0.12, '1er étage : environ 70 m');
   assert.ok(p(0.35) > 0.045 && p(0.35) < 0.07, '2e étage : environ 40 m');
   assert.ok(p(0.84) < 0.02, '3e étage');
   for (let u = 0; u < 0.98; u += 0.02) assert.ok(p(u + 0.02) <= p(u) + 1e-9, `profil décroissant à u=${u.toFixed(2)}`);
-  assert.notStrictEqual(SX.eiffelPhare(1), SX.eiffelPhare(1.5));
+  const E = SX.toitsEiffel(), ys = E.verts.map((v) => v[1]);
+  assert.ok(Math.max(...ys) >= 320 && Math.min(...ys) === 0, '330 m, posée au sol');
+  assert.ok(E.faces.some((f) => f.e), 'galeries éclairées');
+});
+
+test('toits : tout en 3D (plus de plans 2D), survol lent, brume légère, pluie fine', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'src', 'scenes', '00b-toits.js'), 'utf8');
+  assert.doesNotMatch(src, /toitsCouches|function couche|function eiffel\(/);
+  assert.match(src, /SX\.rain\(g, t, (\d+)\)/); assert.ok(Number(src.match(/SX\.rain\(g, t, (\d+)\)/)[1]) <= 60);
+  const v = Math.abs(SX.toitsCamera(1).cz - SX.toitsCamera(0).cz);
+  assert.ok(v <= 3, `vitesse du drone : ${v} m/s`);
 });
 
 test('écran de lancement : le film et le son partent ensemble au clic sur « Démarrer le film »', () => {
