@@ -1,4 +1,4 @@
-// Écran de lancement : affiche HTML (#affiche) sur le fond animé de src/lancement.js ; main.js est exécuté sur un DOM simulé.
+// Écran de lancement : phrase et invite en HTML (#affiche) sur fond noir ; main.js est exécuté sur un DOM simulé.
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs'), path = require('path');
@@ -18,35 +18,15 @@ function recorder() {
   return { g, calls };
 }
 
-test('lancement : fond animé sans état, qui se dessine à tout instant', () => {
-  for (const t of [0, 0.5, 1.6, 4.4, 9, 61.3]) assert.doesNotThrow(() => SX.lancement.draw(recorder().g, t), `t = ${t}`);
-  const a = recorder(), b = recorder();
-  SX.lancement.draw(a.g, 3.7); SX.lancement.draw(b.g, 3.7);
-  assert.deepStrictEqual(a.calls, b.calls, 'même image au même instant');
-  const c = recorder(); SX.lancement.draw(c.g, 5.2);
-  assert.notDeepStrictEqual(a.calls, c.calls, 'le fond bouge (pluie, métro, phare)');
-});
-
-test('lancement : fondu d\'ouverture depuis le noir', () => {
-  const lastFill = (t) => { const r = recorder(); SX.lancement.draw(r.g, t); return r.calls.filter(([k]) => k === 'fillRect').pop(); };
-  const [, c0, x, y, w, h] = lastFill(0);
-  assert.strictEqual(c0, 'rgba(0,0,0,1.000)');
-  assert.deepStrictEqual([x, y, w, h], [0, 0, SX.W, SX.H]);
-  assert.notStrictEqual(lastFill(SX.lancement.fondu + 0.1)[1], 'rgba(0,0,0,1.000)', 'plus de voile noir après le fondu');
-});
-
-test('lancement : affiche HTML (titre, production, bouton ▶ accessible, indication du son), textes tirés de copy.js', () => {
+test('lancement : écran sobre (une phrase, une invite), textes tirés de copy.js', () => {
   const keys = [...affHtml.matchAll(/data-copy="(\w+)"/g)].map((m) => m[1]);
-  assert.deepStrictEqual(keys, ['titre', 'filmTitre', 'production', 'lancer', 'lancerSon']);
-  for (const k of keys) assert.ok(typeof SX.copy[k] === 'string' && SX.textWidth(SX.copy[k]) <= SX.W, k);
-  assert.match(SX.copy.lancerSon, /son/);
-  assert.match(affHtml, /<h1 data-copy="filmTitre">/, 'titre du film en grand');
-  assert.match(affHtml, /<button id="lancer" type="button">.*<svg[^>]*aria-hidden="true".*<path d="M0 0L10 6L0 12Z"\/>.*data-copy="lancer"/s, 'vrai bouton, icône lecture');
-  for (const re of [/#lancer:hover\{scale:/, /#lancer:focus-visible\{outline:/, /@keyframes pouls/, /@keyframes monte/, /prefers-reduced-motion/, /#affiche\.parti\{opacity:0\}/])
-    assert.match(html, re);
-  assert.doesNotMatch(affHtml, /<img|url\(/, 'ni photo ni image externe');
-  const scripts = [...html.matchAll(/<script src="([^"]+)">/g)].map((m) => m[1]);
-  assert.ok(scripts.indexOf('src/lancement.js') >= 0 && scripts.indexOf('src/lancement.js') < scripts.indexOf('src/main.js'));
+  assert.deepStrictEqual(keys, ['accroche', 'lancer']);
+  assert.strictEqual(SX.copy.accroche, 'Un film 100\u00a0% JavaScript\u00a0!');
+  assert.strictEqual(SX.copy.lancer, 'Appuyer pour commencer');
+  assert.match(affHtml, /<button id="lancer" type="button" data-copy="lancer">/, 'vrai bouton, accessible au clavier');
+  for (const re of [/#lancer:focus-visible\{outline:/, /prefers-reduced-motion/, /#affiche\.parti\{opacity:0\}/]) assert.match(html, re);
+  assert.doesNotMatch(affHtml, /<img|<svg|url\(/, 'ni image ni icône');
+  assert.ok(!html.includes('src/lancement.js'), 'plus de fond animé');
 });
 
 // DOM simulé minimal pour exécuter main.js.

@@ -48,8 +48,11 @@ test('amis : trois rangs (accroupis, debout, sur le muret), tenues et gestes var
   const sauteur = F.find((a) => a.pose === 'saute');
   const hauteurs = [0, 0.1, 0.2, 0.3].map((d) => SX.envtAmis(FIN - 1 + d).find((a) => a.seed === sauteur.seed).p[1]);
   assert.ok(Math.max(...hauteurs) > 0.2, 'un ami saute');
+  // personnages génériques dessinés en 3D (aucune photo), visages et coiffures variés
   const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'scenes', '11-envt.js'), 'utf8');
-  assert.match(src, /M\.person\(a\.seed/, 'corps de M.person, sans visage');
+  assert.doesNotMatch(src.slice(src.indexOf('SX.envtAmiMesh'), src.indexOf('function famille')), /SX\.photo|assets/);
+  const formes = new Set(F.map((a) => SX.envtAmiMesh(a, FIN).faces.length));
+  assert.ok(formes.size >= 8, 'silhouettes variées');
 });
 
 test('amis : ils arrivent des côtés, en courant, puis se placent', () => {
@@ -80,14 +83,14 @@ test('amis : Sixtine et les animaux jamais masqués', () => {
 test('amis : budget de faces de la photo (pas de 0,1 s) et coût d\'un ami', () => {
   let max = 0;
   for (let t = F0; t <= envt.duration; t += 0.1) { SX.facesDrawn = 0; envt.draw(recorder().g, t, api()); max = Math.max(max, SX.facesDrawn); }
-  assert.ok(max <= 3600, `${max} faces`);
+  assert.ok(max <= 4000, `${max} faces`);
   const a = SX.envtAmis(FIN)[10];
-  assert.ok(SX.envtAmiMesh(a, FIN).faces.length <= 110, `un ami : ${SX.envtAmiMesh(a, FIN).faces.length} faces`);
+  assert.ok(SX.envtAmiMesh(a, FIN).faces.length <= 160, `un ami : ${SX.envtAmiMesh(a, FIN).faces.length} faces`);
 });
 
 test('amis : dialogue en bulles avant « Bravo Sixtine ! », assez long pour être lu, sans masquer Sixtine', () => {
   const D = SX.ENVT_DIALOGUE;
-  assert.deepStrictEqual(D.map((d) => d.k), ['amisReves', 'amisOui', 'amisTravail']);
+  assert.deepStrictEqual(D.map((d) => d.k), ['amisReves', 'amisOui', 'amisIntelligence', 'amisTravail']);
   assert.strictEqual(SX.copy.amisOui, 'Oui !');
   for (let i = 0; i < D.length; i++) {
     assert.ok(D[i].a - D[i].de >= SX.lecture(SX.copy[D[i].k]), `${D[i].k} : ${D[i].a - D[i].de} s`);
@@ -95,7 +98,7 @@ test('amis : dialogue en bulles avant « Bravo Sixtine ! », assez long pour êt
   }
   assert.ok(F0 + D[D.length - 1].a <= SX.ENVT_BRAVO, 'avant le bandeau');
   assert.ok(D[1].qui.length >= 4, 'tous répondent');
-  for (const s of ['amisReves', 'amisTravail']) for (const l of SX.bulleLignes(SX.copy[s], 120)) assert.ok(SX.textWidth(l) <= 120, l);
+  for (const s of ['amisReves', 'amisIntelligence', 'amisTravail']) for (const l of SX.bulleLignes(SX.copy[s], 120)) assert.ok(SX.textWidth(l) <= 120, l);
   const vraie = SX.bulle, cadres = {};
   SX.bulle = (g, s, ...r) => { const b = vraie(g, s, ...r); (cadres[s] = cadres[s] || []).push(b); return b; };
   try {
@@ -108,7 +111,7 @@ test('amis : dialogue en bulles avant « Bravo Sixtine ! », assez long pour êt
       if (t >= SX.ENVT_BRAVO) assert.strictEqual(ici.length, 0, 'plus de bulle sous le bandeau');
     }
   } finally { SX.bulle = vraie; }
-  for (const k of ['amisReves', 'amisOui', 'amisTravail']) assert.ok(cadres[SX.copy[k]], `${k} en bulle`);
+  for (const k of ['amisReves', 'amisOui', 'amisIntelligence', 'amisTravail']) assert.ok(cadres[SX.copy[k]], `${k} en bulle`);
 });
 
 test('amis : cris de joie et applaudissements synthétisés au « Oui ! » et après « Bravo »', () => {
@@ -119,9 +122,9 @@ test('amis : cris de joie et applaudissements synthétisés au « Oui ! » et ap
   assert.strictEqual(sons.filter((n) => n === 'bravos').length, 2);
 });
 
-test('amis : durée du film dans les bornes (178 à 192 s)', () => {
+test('amis : durée du film dans les bornes (178 à 225 s)', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 178 && total <= 192, `${total} s`);
+  assert.ok(total >= 178 && total <= 225, `${total} s`);
   assert.ok(SX.ENVT_BRAVO < envt.duration - 3, 'trois secondes de « Bravo » au moins');
 });
 

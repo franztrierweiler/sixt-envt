@@ -313,13 +313,15 @@
 
   // Caméra des plans devant Janson. Sortie du métro (rer) : d'abord au-dessus de la bouche, en plongée sur les marches
   // que Sixtine monte, puis le drone (7 m au plus) recule vers l'angle de l'avenue et redescend vers l'entrée.
+  // Pendant l'arrêt du coupé (11 à 13,5 s), il recule vers le trottoir d'en face et vise entre Sixtine et le coupé.
   // Rentrées : plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte.
   SX.jansonCamera = (t, rer) => {
     const s = SX.jansonPose(Math.max(0, t), rer), S = [s.x, s.y + 1.2, s.z];
     if (rer) {
-      const pos = keyed(t, [[0, [-11.5, 2.5, -2.4]], [3.0, [-11.2, 3.2, -1.0]], [6.0, [-19, 6.8, 7]], [8.2, [-20, 6, 12]], [12.5, [-8, 5, 14]], [16.0, [-1.5, 3.5, 10]], [18, [1.2, 1.6, 7.2]]], S);
+      const pos = keyed(t, [[0, [-11.5, 2.5, -2.4]], [3.0, [-11.2, 3.2, -1.0]], [6.0, [-19, 6.8, 7]], [8.2, [-20, 6, 13.5]], [11, [-13, 5.5, 17]], [13.4, [-8, 5, 16.5]], [16.0, [-1.5, 3.5, 10]], [18, [1.2, 1.6, 7.2]]], S);
       const aim = keyed(t, [[0, [-11.5, -1.0, -6.4]], [2.6, 'S'], [14.6, 'S'], [16.2, [0, 5.5, AZ]], [18, [0, 3.0, AZ]]], S);
-      return P.camera(pos, aim, 55);
+      const off = keyed(t, [[9.5, [0, 0, 0]], [11, [3, -0.3, 1.5]], [13.5, [3, -0.3, 1.5]], [15, [0, 0, 0]]], S); // visée entre Sixtine et le coupé
+      return P.camera(pos, aim.map((v, i) => v + off[i]), 55);
     }
     const k1 = ease(t / 2.4), k2 = ease((t - 2.4) / 4.2);
     const pos = lerp(lerp([-4, 2.4, 16.5], [-6.5, 1.9, 9.5], k1), [1.2, 1.6, 7.2], k2);
@@ -362,21 +364,40 @@
   // Coupé : circulation à droite. La rue de la Pompe longe x ; le lycée est du côté −z, la chaussée va de z = 6,15 (bordure
   // du trottoir du lycée) à z = 18. Pour qui roule vers −x, la droite est −z : le coupé descend la rue de +x vers −x sur
   // la voie côté lycée (z = 7,5), à 30 km/h. t0 : instant où il passe devant la bouche de métro (x = −12).
+  // arret = { x, t1, t2, tb, ta } : il freine pendant tb s pour s'arrêter en x à t1, attend jusqu'à t2, puis repart en ta s.
+  // Vitesse en demi-cosinus (V (1 + cos) / 2 au freinage) : ni à-coup au début du freinage ni à l'arrêt.
   const AUTO = { v: 8.3, z: 7.5, x0: 28, x1: -50 };
   SX.JANSON_VOITURE_T0 = 1.85; // rentrées 2024 et 2025 : il passe devant la caméra vers 1 s, quand elle est encore loin de la chaussée
-  SX.jansonVoiture = (t, t0) => {
-    const x = -12 - AUTO.v * (t - t0);
-    return { pos: [x, 0, AUTO.z], dir: [-1, 0, 0], ry: -Math.PI / 2, wheel: (AUTO.x0 - x) / 0.34, visible: x < AUTO.x0 && x > AUTO.x1 };
+  SX.JANSON_ARRET = { x: -0.6, t1: 11, t2: 13.5, tb: 3.5, ta: 3 }; // rentrée 2023 : arrêt devant la porte, juste avant le passage piéton (x de −8,5 à −3,55)
+  SX.jansonVoiture = (t, t0, arret) => {
+    const V = AUTO.v;
+    let x = -12 - V * (t - t0), v = V, frein = false;
+    if (arret) {
+      const { x: xs, t1, t2, tb = 3.5, ta = 3 } = arret, db = V * tb / 2, da = V * ta / 2;
+      if (t < t1 - tb) x = xs + db + V * (t1 - tb - t);
+      else if (t < t1) { const u = t - t1 + tb; x = xs + db - V * (u / 2 + tb / (2 * Math.PI) * Math.sin(Math.PI * u / tb)); v = V * (1 + Math.cos(Math.PI * u / tb)) / 2; frein = true; }
+      else if (t < t2) { x = xs; v = 0; frein = true; }
+      else if (t < t2 + ta) { const u = t - t2; x = xs - V * (u / 2 - ta / (2 * Math.PI) * Math.sin(Math.PI * u / ta)); v = V * (1 - Math.cos(Math.PI * u / ta)) / 2; frein = u < 0.25; }
+      else x = xs - da - V * (t - t2 - ta);
+    }
+    return { pos: [x, 0, AUTO.z], dir: [-1, 0, 0], ry: -Math.PI / 2, wheel: (AUTO.x0 - x) / 0.34, v, frein, visible: x < AUTO.x0 && x > AUTO.x1 };
   };
   const passants = (t) => SX.jansonPassants(t).map((p) => P.transform(M.person(p.seed, { walk: p.walk, umbrella: p.umb }), { ry: p.ry, t: p.pos }));
   // Coupé à l'instant t, vu de cam : maillage (détaillé à moins de 22 m), ombre au sol, options du vernis.
-  const coupeVu = (t, t0, cam, lights) => {
-    const v = SX.jansonVoiture(t, t0);
+  // Feux stop (repère du coupé, poupe vers −z) : deux pavés vifs aux extrémités du bandeau arrière, un peu en saillie
+  // pour passer devant lui, et un troisième feu au-dessus de la lunette.
+  const STOP = '#ff2a1c';
+  const feuxStop = () => P.merge(
+    ...[-1, 1].map((sd) => P.box([sd > 0 ? 0.4 : -0.68, 0.682, -2.302], [sd > 0 ? 0.68 : -0.4, 0.726, -2.286], STOP, { e: true })),
+    P.box([-0.2, 1.03, -1.86], [0.2, 1.05, -1.84], STOP, { e: true }),
+  );
+  const coupeVu = (t, t0, cam, lights, arret) => {
+    const v = SX.jansonVoiture(t, t0, arret);
     if (!v.visible) return null;
     const lod = Math.hypot(v.pos[0] - cam.pos[0], v.pos[1] - cam.pos[1], v.pos[2] - cam.pos[2]) > 22 ? 1 : 0, tr = { ry: v.ry, t: v.pos };
     const m = M.coupe({ wheel: v.wheel, lights, lod }), w = P.transform(m, tr);
     w.marks = m.marks;
-    return { mesh: w, ombre: P.transform(M.coupe.ombre({ lights }), tr), o: { lights, lod } };
+    return { mesh: w, stop: v.frein ? P.transform(feuxStop(), tr) : null, ombre: P.transform(M.coupe.ombre({ lights }), tr), o: { lights, lod } };
   };
 
   // Une rentrée devant Janson. o = { year, conf, beast, rer, words, meshes(t, s), overlay(g, t, cam, s) }.
@@ -401,16 +422,24 @@
       .concat(o.meshes ? o.meshes(t, s) : [], passants(t));
     const cam = SX.jansonCamera(t, o.rer); // plan large depuis le trottoir d'en face, puis on suit Sixtine jusqu'à la porte
     // le coupé (phares allumés à l'aube et sous l'orage) ; bruitage quand il passe à la hauteur de la caméra
-    const t0 = o.voitureT0 ?? SX.JANSON_VOITURE_T0, auto = coupeVu(t, t0, cam, dawn > 0.05 || grave > 0.05);
+    const t0 = o.voitureT0 ?? SX.JANSON_VOITURE_T0, auto = coupeVu(t, t0, cam, dawn > 0.05 || grave > 0.05, o.voitureArret);
     if (auto) meshes.push(auto.mesh);
-    const vx = SX.jansonVoiture(t, t0).pos[0];
-    if (!api.still && vx < cam.pos[0] + 3 && vx > cam.pos[0] - 6 && !api.fired.has('voiture' + (o.year || ''))) { api.fired.add('voiture' + (o.year || '')); api.audio.sfx('whoosh'); }
+    if (auto && auto.stop) meshes.push(auto.stop);
+    const va = SX.jansonVoiture(t, t0, o.voitureArret), vx = va.pos[0]; // pas de souffle tant qu'il roule au pas
+    if (!api.still && va.v > 5 && vx < cam.pos[0] + 3 && vx > cam.pos[0] - 6 && !api.fired.has('voiture' + (o.year || ''))) { api.fired.add('voiture' + (o.year || '')); api.audio.sfx('whoosh'); }
 
     const ro = { light: [0.3, 0.8, 0.55], ambient: 0.42 - 0.2 * grave, fog: sombre('#7e8893'), fogFar: 70 }; // temps couvert
     for (const m of L.back) P.render(g, [m], cam, ro); // du plus lointain au plus proche
     if (auto) P.render(g, [auto.ombre], cam, ro); // ombre du coupé, sous tout le reste
     P.render(g, meshes, cam, ro);
     if (auto) M.coupe.vernis(g, auto.mesh, cam, auto.o);
+    if (auto && auto.stop && cam.pos[0] > vx + 2.3) for (const zf of [-0.54, 0.54]) { // halo des feux stop, vus de l'arrière seulement
+      const p = P.project([vx + 2.31, 0.7, AUTO.z + zf], cam);
+      if (!p || p[2] <= 0) continue;
+      const r = Math.min(10, 40 / p[2]), h = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+      h.addColorStop(0, 'rgba(255,60,40,0.55)'); h.addColorStop(1, 'rgba(255,60,40,0)');
+      g.fillStyle = h; g.beginPath(); g.arc(p[0], p[1], r, 0, Math.PI * 2); g.fill();
+    }
     // inscriptions
     engrave(g, cam, SX.copy.jansonFronton, -2.9, 2.9, 10.95, AZ + 0.07, '#7a6f5e', 12);
     engrave(g, cam, SX.copy.jansonDevise, -3.3, 3.3, 9.33, AZ + 0.02, '#7a6f5e', 30);

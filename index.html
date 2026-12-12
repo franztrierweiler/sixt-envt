@@ -8,35 +8,24 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
 #hint{display:none;position:absolute;left:0;right:0;bottom:10%;text-align:center;color:#ffd34e;font:bold 18px monospace}
 canvas{position:absolute;cursor:pointer}
-/* Écran de lancement : affiche du film en HTML au-dessus du fond animé (src/lancement.js). 1em = 1 % de la largeur du canevas (main.js, fit). */
-#affiche{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;padding-bottom:7em;text-align:center;color:#f3e6c4;font-family:Georgia,'Times New Roman',serif;pointer-events:none;transition:opacity .7s ease}
+/* Écran de lancement, sobre : une phrase et une invite sur fond noir. 1em = 1 % de la largeur du canevas (main.js, fit). */
+#affiche{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.4em;text-align:center;color:#e8e8e8;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;pointer-events:none;transition:opacity .7s ease}
 #affiche[hidden]{display:none}
 #affiche.parti{opacity:0}
-#affiche>*{opacity:0;animation:monte 1.2s cubic-bezier(.2,.7,.2,1) forwards}
-#affiche .nom{margin:0;font:600 2.2em/1 Georgia,'Times New Roman',serif;letter-spacing:.6em;padding-left:.6em;color:#ecd9a4;text-shadow:0 0 .6em rgba(255,200,110,.45);animation-delay:.6s}
-#affiche h1{margin:.3em 0 .25em;font:italic 700 6.6em/1.08 Georgia,'Times New Roman',serif;color:#ffd77a;background:linear-gradient(180deg,#fff7dc 0%,#ffd77a 42%,#c98f2c 72%,#ffe6a6 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .05em .08em rgba(0,0,0,.8)) drop-shadow(0 0 .22em rgba(255,186,90,.4));animation-delay:.9s}
-#affiche .prod{margin:0 0 1.7em;font:italic 2.1em/1.2 Georgia,'Times New Roman',serif;color:#dccfb2;letter-spacing:.06em;text-shadow:0 1px 3px #000;animation-delay:1.3s}
-#affiche .prod::before,#affiche .prod::after{content:'';display:inline-block;width:2.6em;height:1px;margin:0 .8em;vertical-align:middle;background:linear-gradient(90deg,transparent,#d9b45f,transparent)}
-#lancer{pointer-events:auto;display:inline-flex;align-items:center;gap:.65em;padding:.5em 1.4em .5em .5em;border:0;border-radius:999px;font:700 max(2.9em,15px)/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.02em;color:#1a1423;background:linear-gradient(180deg,#fff3c0 0%,#ffd34e 55%,#e8a52a 100%);cursor:pointer;-webkit-tap-highlight-color:transparent;animation:monte 1.2s cubic-bezier(.2,.7,.2,1) 1.7s forwards,pouls 2.4s ease-in-out 2.9s infinite;transition:scale .2s ease,filter .2s ease}
-#lancer .play{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:#1a1423}
-#lancer svg{width:.72em;height:.72em;margin-left:.14em;fill:#ffd34e}
-#lancer:hover{scale:1.07;filter:brightness(1.08)}
-#lancer:active{scale:.96}
-#lancer:focus-visible{outline:.14em solid #fff;outline-offset:.28em}
-#affiche .son{margin:1.3em 0 0;font:600 max(1.8em,11px)/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#d6e6ff;letter-spacing:.03em;text-shadow:0 1px 3px #000,0 0 .8em #000;animation-delay:2.2s}
-@keyframes monte{from{opacity:0;translate:0 .6em}to{opacity:1;translate:0 0}}
-@keyframes pouls{0%,100%{box-shadow:0 0 0 0 rgba(255,211,78,.6),0 .35em 1.2em rgba(0,0,0,.55)}50%{box-shadow:0 0 0 .55em rgba(255,211,78,0),0 0 2.2em rgba(255,196,90,.7)}}
-@media (prefers-reduced-motion:reduce){#affiche>*,#lancer{animation:none;opacity:1}}
+#affiche>*{opacity:0;animation:parait 1.4s ease forwards}
+#affiche .phrase{margin:0;font:300 max(3.6em,18px)/1.2 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.02em;animation-delay:.3s}
+#lancer{pointer-events:auto;padding:.6em 1.4em;border:1px solid rgba(255,255,255,.35);border-radius:.3em;background:transparent;color:#bdbdbd;font:400 max(1.8em,12px)/1 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.08em;cursor:pointer;-webkit-tap-highlight-color:transparent;animation-delay:1.1s;transition:color .2s ease,border-color .2s ease}
+#lancer:hover{color:#fff;border-color:rgba(255,255,255,.8)}
+#lancer:focus-visible{outline:1px solid #fff;outline-offset:.3em}
+@keyframes parait{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){#affiche>*{animation:none;opacity:1}}
 </style>
 </head>
 <body>
 <canvas id="c" width="960" height="540"></canvas>
 <div id="affiche" hidden>
-  <p class="nom" data-copy="titre"></p>
-  <h1 data-copy="filmTitre"></h1>
-  <p class="prod" data-copy="production"></p>
-  <button id="lancer" type="button"><span class="play"><svg viewBox="0 0 10 12" aria-hidden="true" focusable="false"><path d="M0 0L10 6L0 12Z"/></svg></span><span data-copy="lancer"></span></button>
-  <p class="son" data-copy="lancerSon"></p>
+  <p class="phrase" data-copy="accroche"></p>
+  <button id="lancer" type="button" data-copy="lancer"></button>
 </div>
 <div id="hint">↻ Tourne l'écran pour voir en grand</div>
 <script src="src/core.js"></script>
@@ -71,6 +60,7 @@ canvas{position:absolute;cursor:pointer}
 <script src="src/scenes/08b-veto.js"></script>
 <script src="src/scenes/09-carte.js"></script>
 <script src="src/scenes/09b-blagnac.js"></script>
+<script src="src/scenes/09c-a350.js"></script>
 <script src="src/scenes/10-toulouse.js"></script>
 <script src="src/scenes/envt-decor.js"></script>
 <script src="src/scenes/11-envt.js"></script>
@@ -78,7 +68,6 @@ canvas{position:absolute;cursor:pointer}
 <script src="src/scenes/03-rentree24.js"></script>
 <script src="src/scenes/06b-matrice.js"></script>
 <script src="src/scenes/07-rentree25.js"></script>
-<script src="src/lancement.js"></script>
 <script src="src/main.js"></script>
 </body>
 </html>

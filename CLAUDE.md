@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Projet
 
-Film d'animation 3D stylisée de 3 min 12 s (cadeau d'un père à sa fille) : le parcours de Sixtine, de la prépa BCPST à Janson-de-Sailly jusqu'à l'ENVT (Toulouse). Moteur et style inspirés de `../cam-anim`, projet du même auteur : on peut y puiser du code. Publié par GitHub Pages depuis la racine de `main`, sur un **dépôt public**.
+Film d'animation 3D stylisée de 3 min 41 s environ (cadeau d'un père à sa fille) : le parcours de Sixtine, de la prépa BCPST à Janson-de-Sailly jusqu'à l'ENVT (Toulouse). Moteur et style inspirés de `../cam-anim`, projet du même auteur : on peut y puiser du code. Publié par GitHub Pages depuis la racine de `main`, sur un **dépôt public**.
 
 ## Règles
 
@@ -12,7 +12,7 @@ Film d'animation 3D stylisée de 3 min 12 s (cadeau d'un père à sa fille) : le
 - `pics/` (photos d'origine, avec des tiers) reste hors git. Seuls les PNG pixelisés de `assets/` sont publiés, et seulement de Sixtine et des animaux : les autres personnes sont des personnages génériques non reconnaissables (`SX.M.person`).
 - Aucun logo ni marque, sauf le logo de l'ENVT redessiné en pixels (`SX.LOGO_ENVT`) ; son fichier d'origine n'est jamais publié. Musiques originales.
 - Pas d'étape de build : `index.html` charge les scripts par des balises `<script>` (core → text → copy → audio → formules → sprites → overlay → poly3d → models → scenes/registry → scenes/* → main). Un nouveau fichier doit y être ajouté ; `tools/load.js` lit cette liste pour les tests.
-- Les navigateurs bloquent le son avant un geste : le film attend sur un écran de lancement, et le clic (ou une touche) sur « Démarrer le film » démarre l'image et la musique ensemble. Si le son reste bloqué, un bandeau invite à toucher l'écran.
+- Les navigateurs bloquent le son avant un geste : le film attend sur un écran de lancement, et le clic (ou une touche) sur « Appuyer pour commencer » démarre l'image et la musique ensemble. Si le son reste bloqué, un bandeau invite à toucher l'écran.
 
 ## Commandes
 

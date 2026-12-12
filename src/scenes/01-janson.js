@@ -3,7 +3,8 @@
   SX.defineScene({
     id: 'janson', order: 1, duration: 18,
     draw(g, t, api) {
-      SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true, fin: this.duration, voitureT0: 10.1 });
+      // le coupé freine, s'arrête devant la façade devant la porte (11 à 13,5 s, avant le passage piéton), puis repart vers la gauche
+      SX.janson(g, t, api, { year: 2023, conf: 0.15, rer: true, fin: this.duration, voitureArret: SX.JANSON_ARRET });
       SX.fade(g, t, this.duration);
     },
   });

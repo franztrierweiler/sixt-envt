@@ -1,11 +1,13 @@
-// Plan 4 — L'intégrale du 3/2 (9,5 s) : le professeur, au tableau, se tourne vers la classe : « Bienvenue en 3/2 ! »,
-// puis : « Véto est aussi difficile que Normale Sup : 270 places ! Prévoyez un plan B. »
+// Plan 4 — L'intégrale du 3/2 (27,1 s) : le professeur, au tableau, se tourne vers la classe : « Bienvenue en 3/2 ! »,
+// puis : « Véto est quasiment aussi difficile que Normale Sup : 270 places ! Prévoyez un plan B. », et enfin : « Vous aurez en face de vous Ginette, Henri IV, Le Parc… », puis « Ceux qui se décourageront s'élimineront d'eux-mêmes… »
 // Devant lui, en léger transparent, l'intégrale 3/2 = ∫₁² x dx se dessine et flotte.
 (function (SX) {
-  const PLAN_B_FIN = 7.1; // la réplique du plan B reste le temps d'être lue (SX.lecture)
+  const PLAN_B_FIN = 7.8; // la réplique du plan B reste le temps d'être lue (SX.lecture)
+  const MISSION = PLAN_B_FIN + 0.1, MISSION_FIN = MISSION + 9; // « mission impossible, sauf à rentrer dans la matrice »
+  const PERSEV = MISSION_FIN + 0.1, PERSEV_FIN = PERSEV + 8; // « la persévérance et le goût de l'effort » (durées : SX.lecture, resultat-decor.js, chargé après)
   const cue = (api, k, t, at, sfx) => { if (!api.still && t >= at && !api.fired.has(k)) { api.fired.add(k); api.audio.sfx(sfx || k); } };
   SX.defineScene({
-    id: 'integrale32', order: 4, duration: 9.5,
+    id: 'integrale32', order: 4, duration: 27.1,
     draw(g, t, api) {
       SX.coursAuTableau(g, SX.tableau(g, t));
       const at = SX.integraleFlot(t);
@@ -18,7 +20,9 @@
       g.restore();
       if (t > 0.3 && t < 2.2) SX.profDit(g, SX.copy.bienvenue32, Math.floor((t - 0.3) * 30));
       else if (t >= 2.3 && t < PLAN_B_FIN) SX.profDit(g, SX.copy.planB, Math.floor((t - 2.3) * 30));
-      SX.caption(g, SX.copy.integrale[0], t, { delay: PLAN_B_FIN });
+      else if (t >= MISSION && t < MISSION_FIN) SX.profDit(g, SX.copy.missionImpossible, Math.floor((t - MISSION) * 30));
+      else if (t >= PERSEV && t < PERSEV_FIN) SX.profDit(g, SX.copy.perseverance, Math.floor((t - PERSEV) * 30));
+      SX.caption(g, SX.copy.integrale[0], t, { delay: PERSEV_FIN });
       SX.fade(g, t, this.duration);
     },
   });

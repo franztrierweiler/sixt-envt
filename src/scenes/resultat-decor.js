@@ -44,7 +44,7 @@
   const BULLES = {
     agro: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 5, de: 3.8, a: 7.0, texte: () => SX.copy.poilDeChat },
       { tete: 10, de: 9.3, a: 12.0, texte: () => SX.copy.agroSuper }, { tete: 10, de: 12.0, a: 14.4, texte: () => SX.copy.dejaBete }],
-    veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 5.9, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.0, a: 7.8, texte: () => SX.copy.ouaf }],
+    veto: [{ tete: 20, de: 1.0, a: 2.8, texte: () => SX.copy.alorsAlors }, { tete: 22, de: 4.3, a: 6.6, texte: () => SX.copy.elleLaFait }, { tete: 18, de: 6.8, a: 9.6, texte: () => SX.copy.ouaf }],
   };
   SX.resultatBulles = (id, t) => (BULLES[id] || []).filter((b) => t >= b.de && t < b.a); // le petit chat du bas, à droite, qui répond à la vache
 
@@ -132,7 +132,7 @@
     return out;
   };
   SX.bulle = (g, s, x, y, tx, ty, n = Infinity) => {
-    const L = SX.bulleLignes(s, 120), LH = 9, w = Math.max(...L.map((l) => SX.textWidth(l))) + 18, h = L.length * LH + 8;
+    const L = SX.bulleLignes(s, s.length > 100 ? 170 : 120), LH = 9, w = Math.max(...L.map((l) => SX.textWidth(l))) + 18, h = L.length * LH + 8;
     const x0 = Math.max(2, Math.min(SX.W - w - 2, x - w / 2)), y0 = Math.max(2, Math.min(SX.H - h - 2, y - h / 2)), R = 5;
     const down = ty > y0 + h / 2, bx = Math.max(x0 + R + 6, Math.min(x0 + w - R - 6, tx)), ey = down ? y0 + h : y0;
     const pts = [];
@@ -222,7 +222,7 @@
     if (u > 0.25) SX.bulle(g, texte, 92, 40, x - r * 0.9, y - r * 0.6, Math.floor((u - 0.25) * 30));
   };
 
-  // --- Gros plan du riff (véto) : le chat rockeur joue le riff French house (SX.RIFF_DAFT), 5 s. Tout se calcule à
+  // --- Gros plan du riff (véto) : le chat rockeur joue le riff French house (SX.RIFF_DAFT), 7 s. Tout se calcule à
   // partir de u (s depuis le début du riff) et du tempo : battement, coup de tête, médiator, doigts, cordes. ---
   const fract = (x) => x - Math.floor(x), hash = (k) => fract(Math.sin(k * 12.9898 + 78.233) * 43758.5453);
   const fillPts = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach((p, n) => (n ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); g.fill(); };
@@ -484,20 +484,26 @@
     if (o.meshes) meshes.push(...o.meshes(t));
     P.render(g, meshes, CAM, { light: [0.3, 0.8, 0.7], ambient: 0.55 });
     if (out < 1 && !api.still && !api.fired.has(o.id + ':roulement')) { api.fired.add(o.id + ':roulement'); api.audio.sfx('roulement'); }
-    // la feuille de résultats tombe à 3 s, tampon aussitôt
+    // la feuille de résultats tombe à 3 s, tampon aussitôt ; une ligne par école (o.lignes : [[école, mention, couleur]]).
+    // Feuille en transparence pour laisser voir Sixtine ; lettres opaques, détourées de clair pour rester lisibles.
     if (t >= 3) {
-      const k = ease((t - 3) / 0.25), y = -40 + k * 54, px = SX.W / 2 - 62;
-      g.fillStyle = '#00000066'; g.fillRect(px + 3, y + 3, 124, 34);
-      g.fillStyle = '#f7f3ea'; g.fillRect(px, y, 124, 34);
-      SX.text(g, o.concours, px + 6, y + 5, { color: '#6a6378' });
-      SX.text(g, o.ecole, px + 6, y + 17, { scale: 1.4, color: '#2a2430' });
-      if (t >= 3.05) {
-        const s = t < 3.2 ? 2 : 1, c = o.stamp || '#d23a3a';
-        const sw = SX.textWidth(o.admise) + 8, sx = px + 120 - sw;
-        g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(sx - s, y + 15 - s, sw + 2 * s, 14 + 2 * s);
-        SX.text(g, o.admise, sx + sw / 2, y + 19, { align: 'center', color: c });
-        if (!api.still && !api.fired.has(o.id + ':stamp')) { api.fired.add(o.id + ':stamp'); api.audio.sfx('stamp'); }
-      }
+      const L = o.lignes || [[o.ecole, o.admise, o.stamp]], H = 20 + 16 * L.length;
+      const k = ease((t - 3) / 0.25), y = -(H + 6) + k * (H + 20), px = SX.W / 2 - 62;
+      g.fillStyle = 'rgba(247,243,234,0.38)'; g.fillRect(px, y, 124, H);
+      g.strokeStyle = 'rgba(247,243,234,0.8)'; g.lineWidth = 0.6; g.strokeRect(px, y, 124, H);
+      const net = { shadow: 'rgba(255,255,255,0.85)' };
+      SX.text(g, o.concours, px + 6, y + 5, { color: '#4a4358', ...net });
+      L.forEach(([ecole, admise, stamp], i) => {
+        const ly = y + 17 + 16 * i;
+        SX.text(g, ecole, px + 6, ly, { scale: 1.4, color: '#2a2430', ...net });
+        if (t >= 3.05 + 0.25 * i) {
+          const s = t < 3.2 + 0.25 * i ? 2 : 1, c = stamp || '#d23a3a';
+          const sw = SX.textWidth(admise) + 8, sx = px + 120 - sw;
+          g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(sx - s, ly - 2 - s, sw + 2 * s, 14 + 2 * s);
+          SX.text(g, admise, sx + sw / 2, ly + 2, { align: 'center', color: c, ...net });
+          if (!api.still && !api.fired.has(o.id + ':stamp' + i)) { api.fired.add(o.id + ':stamp' + i); api.audio.sfx('stamp'); }
+        }
+      });
     }
     if (o.extra) o.extra(g, t, CAM);
     TETES.forEach((h, i) => head(g, h, i, o.humeur(i), t));

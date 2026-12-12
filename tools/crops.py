@@ -15,7 +15,6 @@ CROPS = {
     'portrait': ('Sixtine_portrait.png', (70, 30, 490, 560), .35),
     'oraux':    ('Sixtine_oraux_3-2.png', (110, 0, 430, 380), 0),
     'tp':       ('ENVT_TP_vache.png', (0, 60, 520, 627), 0),
-    'nash':     ('Sixtine_Nash_ENVT.png', (0, 0, 1048, 588), 0),
 }
 WIDTH, COLORS, EDGE = 48, 24, 70
 

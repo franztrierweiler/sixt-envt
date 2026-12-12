@@ -1,4 +1,4 @@
-// Plan 11 — L'ENVT (24,4 s), dernier plan du film : le logo de l'école apparaît en pixels ; un drone tournoie autour de
+// Plan 11 — L'ENVT (25,9 s), dernier plan du film : le logo de l'école apparaît en pixels ; un drone tournoie autour de
 // l'école, ses bâtiments de brique rouge aux toits de tuiles, puis s'en approche ; Sixtine arrive à vélo devant l'entrée,
 // Nash l'accueille et les chattes jouent avec lui ; cours dans l'amphi ; photo de la famille de l'ENVT : des animaux
 // arrivent de partout (vache, moutons, chiens, serpents, hiboux) avec une trentaine d'amis de la promo, qui se parlent
@@ -26,7 +26,7 @@
   function drone(g, t) { SX.envtDecor(g, SX.envtDroneCamera(t), t); }
   SX.envtPhase = (t) => (t < 1.5 ? 'logo' : t < 5 ? 'drone' : t < 10 ? 'accueil' : t < SX.ENVT_FAMILLE ? 'amphi' : 'famille');
   SX.ENVT_FAMILLE = 12; // début de la photo de famille (temps du plan)
-  SX.ENVT_BRAVO = 21.3; // « Bravo Sixtine ! » (temps du plan), après le dialogue des amis
+  SX.ENVT_BRAVO = 22.8; // « Bravo Sixtine ! » (temps du plan), après le dialogue des amis
 
   // Accueil, devant l'entrée : Sixtine arrive à vélo et s'arrête ; Nash accourt depuis l'école et saute de joie ; les
   // chattes sautent du panier et lui tournent autour en bondissant, il tourne avec elles.
@@ -55,7 +55,6 @@
     SX.envtDecor(g, cam, t + 5, { acteurs: items, centre: [A.velo[0] * 0.5, 0.6, 28.8], ombres });
     if (t > 2.2) cue(api, 'envt:woof', t, 2.2, 'woof');
     cue(api, 'envt:meow', t, 2.5, 'meow');
-    if (t > 3) SX.photo(g, api.assets.nash, 226, 112 + Math.round((1 - ease((t - 3) / 0.35)) * -120), { polaroid: true, label: SX.copy.nash, w: 84 });
   }
 
   // Amphithéâtre : gradins vus de l'estrade, étudiants (silhouettes génériques), Sixtine au premier rang.
@@ -101,14 +100,14 @@
     switch (a.k) {
       case 'vache': return at(M.cow(0), 0.8);
       case 'mouton': return at(M.sheep({ walk: a.walk }));
-      case 'nash': return at(M.nash({ run: a.walk, wag: t * 12 }));
-      case 'chien': return at(M.nash({ run: a.walk, wag: t * 12 + 1, coat: a.coat, collar: a.collar }));
+      case 'nash': return at(M.nash({ run: a.walk, wag: t * 12, lite: true }));
+      case 'chien': return at(M.nash({ run: a.walk, wag: t * 12 + 1, coat: a.coat, collar: a.collar, lite: true }));
       case 'serpent': return at(M.snake({ wave: t * 5, c: a.c, c2: a.c2 }));
       case 'hibou': return at(M.owl({ flap: a.flap }), 1.4);
       default: return at(M.cat(a.k, { tail: t * 3 }), 1.3);
     }
   };
-  // Les amis de la promo (personnages génériques, sans visage) : trois rangs autour de Sixtine — accroupis à côté d'elle,
+  // Les amis de la promo (personnages génériques, non reconnaissables) : trois rangs autour de Sixtine — accroupis à côté d'elle,
   // debout derrière, sur le muret au fond. Ils accourent des deux côtés (les plus proches du centre d'abord, pour ne
   // croiser personne), se tournent vers l'objectif et font la fête : bras levés, pouces, V, mains sur les épaules, un saute.
   SX.envtFamilleCamera = P.camera([0.45, 2.0, 7.8], [0.45, 1.6, 0], 58) // Sixtine au centre;
@@ -138,43 +137,136 @@
     return { ...a, p: [a.x + a.side * (1 - k) * 6.5, a.y + (moving ? Math.abs(Math.sin(t * 7 + ph)) * 0.05 : bond), a.z],
       ry: moving ? -a.side * Math.PI / 2 * (1 - ease((k - 0.8) / 0.2)) : 0, walk: moving ? t * 13 + ph : undefined, placed: !moving };
   });
-  // Bras (manche + main), pendant depuis l'épaule ; rx > 0 vers l'arrière, rz × côté : écarté (π : levé).
-  const P_SKIN = ['#f1cdb8', '#e7b896', '#d39b76', '#b9805e']; // même tirage que M.person
-  function bras(s, sh, k, sleeve, skin, rot, extra) {
-    const x = s * 0.22, L = 0.56 * k, parts = [P.box([x - 0.045, sh - L, -0.045], [x + 0.045, sh, 0.045], sleeve), P.box([x - 0.05, sh - L - 0.09, -0.05], [x + 0.05, sh - L, 0.05], skin)];
-    if (extra === 'v') parts.push(P.box([x - 0.06, sh - L - 0.2, -0.015], [x - 0.025, sh - L - 0.08, 0.015], skin), P.box([x + 0.025, sh - L - 0.2, -0.015], [x + 0.06, sh - L - 0.08, 0.015], skin));
-    if (extra === 'pouce') parts.push(P.box([x - 0.018, sh - L - 0.07, 0.04], [x + 0.018, sh - L - 0.02, 0.13], skin));
-    return P.transform(P.merge(...parts), { rx: rot[0], rz: s * rot[1], pivot: [x, sh, 0] });
+  const ecyl = M.ecyl, ell = M.ell;
+  // Ami de la promo, dessiné pour la photo : personnage générique de style « figurine » (grosse tête), visage simple
+  // (yeux, sourcils, sourire, bouche ouverte quand il crie de joie), coiffure, peau, vêtements et chaussures tirés de la
+  // graine ; bras en deux segments (coude) terminés par une main ouverte, un poing, un pouce levé ou un V.
+  const A_SKIN = ['#f1cdb8', '#e7b896', '#d39b76', '#b9805e', '#8d5a3b', '#6b4228'];
+  const A_HAIR = ['#2b1d14', '#5c3926', '#8a5a32', '#c79b5a', '#1d1b20', '#a8452a', '#e3cf9a'];
+  const A_LOW = ['#3e5c8a', '#2a2d36', '#1d1b20', '#b89f7a', '#6b6f78', '#33496e'];
+  const A_TOP = ['#3a6b4a', '#c0392b', '#e8c547', '#2f6fb0', '#7d8aa0', '#e07a3a', '#5b3f8c', '#2f8f83'];
+  const A_SHOE = ['#f2f2f2', '#2a2220', '#8a3a2a', '#f2f2f2'];
+  const COIFFURES = ['courts', 'longs', 'queue', 'chignon', 'boucles', 'carre', 'ras'];
+  // Pavé orienté de a à b (demi-largeurs w, et wz en profondeur), face large tournée vers l'objectif.
+  function seg(a, b, w, c, wz = w) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d) || 1e-6, u = d.map((v) => v / L);
+    let e1 = [u[1], -u[0], 0]; const n1 = Math.hypot(...e1); // ⊥ à l'axe, dans le plan de l'image
+    e1 = n1 < 1e-3 ? [1, 0, 0] : e1.map((v) => v / n1);
+    const e3 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]];
+    const m = P.box([-w, 0, -wz], [w, L, wz], c);
+    if (wz === 0) return { faces: [{ i: [0, 1, 2, 3], c }], verts: [[-w, 0], [w, 0], [w, L], [-w, L]].map(([x, y]) => [0, 1, 2].map((k) => a[k] + x * e1[k] + y * u[k])) }; // ruban plat (doigts)
+    return { faces: m.faces, verts: m.verts.map(([x, y, z]) => [0, 1, 2].map((k) => a[k] + x * e1[k] + y * u[k] + z * e3[k])) };
   }
-  // Angles [rx, écart] des bras gauche (s = −1) et droit (s = +1) selon la pose.
+  // Quadrilatère plat (décor de vêtement, trait du visage), tourné vers l'objectif, en z donné.
+  const quad = (x0, y0, x1, y1, z, c) => ({ verts: [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], faces: [{ i: [0, 1, 2, 3], c }] });
+  const add = (p, d, L) => [p[0] + d[0] * L, p[1] + d[1] * L, p[2] + d[2] * L];
+  const unit = (d) => { const n = Math.hypot(...d); return d.map((v) => v / n); };
+  // Directions (côté extérieur en x > 0) du bras et de l'avant-bras, et forme de la main, selon la pose.
+  const REPOS = { e: [0.15, -1, 0], f: [0.08, -1, 0.15], main: 'poing' };
+  const HANCHE = { e: [0.75, -0.6, -0.15], f: [-0.75, -0.55, 0.2], main: 'poing' }; // poing sur la hanche
+  const leve = (w) => ({ e: [0.55 + 0.12 * w, 0.85, 0.1], f: [0.3 + 0.2 * w, 1, 0.12], main: 'ouverte' });
   function gestes(a, t) {
     const ph = a.seed * 0.7, w = Math.sin(t * 8 + ph);
-    if (a.walk !== undefined) return [[0.7 * Math.sin(a.walk), 0.15], [-0.7 * Math.sin(a.walk), 0.15]];
+    if (a.walk !== undefined) return [-1, 1].map((s) => { // course : bras pliés qui balancent
+      const sw = 0.7 * Math.sin(a.walk) * s;
+      return { e: [0.15, -Math.cos(sw), Math.sin(sw)], f: [0.05, -Math.cos(sw + 1.4), Math.sin(sw + 1.4)], main: 'poing' };
+    });
     switch (a.pose) {
-      case 'haut': case 'saute': return [[0, 2.6 + 0.2 * w], [0, 2.6 - 0.2 * w]];
-      case 'v': return [[0, 0.15], [-0.3, 2.75 + 0.08 * w]];
-      case 'pouce': return [[0, 0.15], [-1.25, 0.2]];
-      case 'applaudit': { const c = 0.25 + 0.2 * Math.abs(Math.sin(t * 14 + ph)); return [[-1.2, -c], [-1.2, -c]]; }
-      case 'epauleD': return [[0, 0.15 + 0.4 * Math.max(0, w)], [0, 1.45]]; // main sur l'épaule du voisin de droite
-      case 'epauleG': return [[0, 1.45], [0, 0.15 + 0.4 * Math.max(0, w)]];
-      default: return [[0, 0.15], [0, 0.15]];
+      case 'haut': case 'saute': return [leve(w), leve(-w)];
+      case 'v': return [HANCHE, { e: [0.35, 0.93, 0.12], f: [0.08 + 0.06 * w, 1, 0.1], main: 'v' }];
+      case 'pouce': return [HANCHE, { e: [0.3, -0.85, 0.45], f: [0.2, 0.6, 0.8], main: 'pouce' }];
+      case 'applaudit': { const c = 0.35 * Math.abs(Math.sin(t * 14 + ph)); return [-1, 1].map(() => ({ e: [0.55, -0.5, 0.65], f: [-0.85 + c, 0.45, 0.45], main: 'plate' })); }
+      case 'epauleD': return [leve(w), { e: [0.95, 0.15, -0.1], f: [1, -0.25, -0.15], main: 'plate' }]; // main sur l'épaule du voisin de droite
+      case 'epauleG': return [{ e: [0.95, 0.15, -0.1], f: [1, -0.25, -0.15], main: 'plate' }, leve(w)];
+      default: return [REPOS, REPOS];
     }
   }
+  // Bras depuis l'épaule S, côté s : manche (courte : bras nu dessous), avant-bras, main.
+  function bras(s, S, k, G, manche, skin, court, profil) {
+    const rz = (w) => (profil ? w : 0); // de face, avant-bras et main en rubans plats ; de profil (course), en volume
+    const sx = (d) => unit([d[0] * s, d[1], d[2]]), E = add(S, sx(G.e), 0.27 * k), d = sx(G.f), H = add(E, d, 0.24 * k), out = [];
+    const C = add(S, sx(G.e), 0.13 * k); // manche courte : bras nu sous la manche
+    out.push(...(court ? [seg(S, C, 0.058 * k, manche), seg(C, E, 0.046 * k, skin)] : [seg(S, E, 0.052 * k, manche)]), seg(E, H, 0.045 * k, court ? skin : manche, rz(0.045 * k)));
+    const M2 = add(H, d, 0.08 * k);
+    if (G.main === 'ouverte' || G.main === 'plate') { // paume et pouce écarté
+      out.push(seg(H, add(H, d, 0.1 * k), 0.045 * k, skin, 0), seg(add(H, d, 0.02 * k), add(H, unit([d[0] - s * 0.9, d[1], d[2] + 0.3]), 0.08 * k), 0.016 * k, skin, 0));
+    } else out.push(seg(H, M2, 0.042 * k, skin, rz(0.042 * k)));
+    if (G.main === 'pouce') out.push(seg(M2, add(M2, [0, 1, 0], 0.07 * k), 0.02 * k, skin, 0)); // pouce levé
+    if (G.main === 'v') for (const o of [-0.3, 0.3]) out.push(seg(M2, add(M2, unit([d[0] + o, d[1], d[2]]), 0.11 * k), 0.017 * k, skin, 0));
+    return out;
+  }
   SX.envtAmiMesh = (a, t) => {
-    const r = (k) => SX.hash(a.seed * 7.31 + k * 3.17), skin = P_SKIN[Math.floor(r(1) * 4)];
-    const body = TENUES[a.tenue] || ['#3a6b4a', '#c0392b', '#e8c547', '#2f6fb0', '#7d8aa0', '#e07a3a'][Math.floor(r(5) * 6)];
-    const crouch = a.crouch && a.placed, h = a.h, sh = h * 0.82 + (crouch ? -h * 0.25 : 0) - 0.04, k = h / 1.7;
-    const parts = [M.person(a.seed, { h, body, sit: crouch, walk: a.walk })];
-    const G = gestes(a, t), extra = a.walk !== undefined ? null : a.pose === 'v' || a.pose === 'pouce' ? a.pose : null;
-    [-1, 1].forEach((s, i) => parts.push(bras(s, sh, k, body, skin, G[i], s > 0 ? extra : null)));
-    const hip = h * 0.5 + (crouch ? -h * 0.25 : 0), top = sh + 0.04;
-    if (a.tenue === 'blouse') { // blouse blanche de véto : pans jusqu'aux genoux (debout), stéthoscope autour du cou
-      if (!crouch) parts.push(P.box([-0.17, hip - 0.32, -0.12], [0.17, hip + 0.02, 0.12], body));
-      parts.push(P.box([-0.09, top - 0.26, 0.11], [-0.06, top - 0.02, 0.13], '#2a2d36'), P.box([0.06, top - 0.26, 0.11], [0.09, top - 0.02, 0.13], '#2a2d36'), P.box([-0.03, top - 0.3, 0.11], [0.03, top - 0.24, 0.14], '#c9ced6'));
-    } else if (a.tenue === 'echarpe') { // écharpe nouée, un pan devant
-      const c = ['#e0b043', '#2f8f83', '#c94f6d'][Math.floor(r(6) * 3)];
-      parts.push(P.box([-0.13, top - 0.04, -0.11], [0.13, top + 0.04, 0.12], c), P.box([0.03, top - 0.34, 0.1], [0.1, top - 0.02, 0.14], c));
-    } else if (a.tenue === 'sweat') parts.push(P.box([-0.15, top - 0.2, 0.1], [0.15, top - 0.15, 0.125], '#e8d6a0')); // sweat de promo : simple bande claire
+    const r = (k) => SX.hash(a.seed * 7.31 + k * 3.17), pick = (L, k) => L[Math.floor(r(k) * L.length)];
+    const skin = pick(A_SKIN, 1), hair = pick(A_HAIR, 2), low = pick(A_LOW, 4), shoe = pick(A_SHOE, 8), coiffure = pick(COIFFURES, 3);
+    const crouch = a.crouch && a.placed, h = a.h, k = h / 1.7, parts = [];
+    const jupe = a.tenue === 'libre' && !crouch && r(9) > 0.6, jambe = jupe ? (r(10) > 0.5 ? '#2a2228' : skin) : low;
+    // haut du corps : chemise de la tenue
+    let body = TENUES[a.tenue] || pick(A_TOP, 5);
+    if (a.tenue === 'echarpe') body = pick(['#33496e', '#5a4a3a', '#4a5a3a', '#8a6a4a'], 11); // veste
+    const court = a.tenue === 'libre' && r(12) > 0.45; // t-shirt à manches courtes
+    // jambes : debout, accroupi (genoux devant) ou en course
+    const hipS = 0.47 * h, hip = crouch ? 0.26 * h : hipS, dy = hip - hipS;
+    for (const sd of [-1, 1]) {
+      const x = sd * 0.08 * k;
+      if (crouch) {
+        const K = [sd * 0.13 * k, hip + 0.06, 0.34 * k], F = [sd * 0.13 * k, 0.06, 0.26 * k];
+        parts.push(seg([x, hip + 0.03, 0], K, 0.07 * k, low), seg(K, F, 0.06 * k, low), P.box([F[0] - 0.05 * k, 0, F[2] - 0.08 * k], [F[0] + 0.05 * k, 0.07 * k, F[2] + 0.09 * k], shoe));
+      } else {
+        const sw = a.walk !== undefined ? 0.5 * Math.sin(a.walk) * sd : 0, pli = a.walk !== undefined ? 0.8 * Math.max(0, -sd * Math.cos(a.walk)) : 0;
+        const K = add([x, hip, 0], [0, -Math.cos(sw), Math.sin(sw)], hip * 0.5), F = add(K, [0, -Math.cos(sw - pli), Math.sin(sw - pli)], hip * 0.5 - 0.06);
+        parts.push(...(a.walk === undefined ? [seg([x, hip + 0.03, 0], F, 0.066 * k, jambe)] : [seg([x, hip + 0.03, 0], K, 0.068 * k, jambe), seg(K, F, 0.058 * k, jambe)]), P.box([F[0] - 0.05 * k, F[1] - 0.06, F[2] - 0.06 * k], [F[0] + 0.05 * k, F[1] + 0.01, F[2] + 0.12 * k], shoe));
+      }
+    }
+    if (jupe) parts.push(ecyl(0, 0, 0.2 * k, 0.14 * k, hip - 0.24 * k, hip + 0.03, pick(['#c0392b', '#2a2d36', '#5b3f8c', '#e8c547'], 13), 1, 0.75, 6));
+    // torse (hexagone aplati, face plate devant), cou, tête
+    const y0 = hip, sh = 0.8 * h + dy, r0 = 0.13 * k, r1 = 0.17 * k, SZ = 0.62;
+    parts.push(ecyl(0, 0, r0, r1, y0, sh, body, 1, SZ, 6));
+    const zf = (y) => 0.866 * SZ * (r0 + (r1 - r0) * Math.max(0, Math.min(1, (y - y0) / (sh - y0)))) + 0.006; // devant du torse à la hauteur y
+    const deco = (x0, ya, x1, yb, c) => { const q = quad(x0, ya, x1, yb, 0, c); q.verts = q.verts.map(([x, y]) => [x, y, zf(y)]); return q; };
+    const hr = 0.125 * k, hy = sh + 0.06 * k + hr * 1.05, fz = hr * 0.97;
+    parts.push(quad(-0.045 * k, sh - 0.02, 0.045 * k, hy - 0.5 * hr, zf(sh) - 0.03 * k, skin), ell([0, hy, 0], hr, hr * 1.1, hr * 0.95, skin, 6));
+    // visage : yeux, sourcils, sourire (bouche ouverte quand il crie de joie)
+    const crie = a.pose === 'haut' || a.pose === 'saute' || a.pose === 'v' || a.walk !== undefined;
+    for (const s of [-1, 1]) {
+      parts.push(quad(s * 0.36 * hr - 0.017 * k, hy + 0.02 * hr, s * 0.36 * hr + 0.017 * k, hy + 0.3 * hr, fz, '#1d1b20'));
+      parts.push(quad(s * 0.36 * hr - 0.03 * k, hy + 0.42 * hr, s * 0.36 * hr + 0.03 * k, hy + 0.52 * hr, fz * 0.96, hair));
+    }
+    if (crie) parts.push(quad(-0.3 * hr, hy - 0.62 * hr, 0.3 * hr, hy - 0.3 * hr, fz * 0.93, '#6a1e24'), quad(-0.18 * hr, hy - 0.62 * hr, 0.18 * hr, hy - 0.5 * hr, fz * 0.935, '#d9707a'));
+    else parts.push(quad(-0.32 * hr, hy - 0.42 * hr, 0.32 * hr, hy - 0.32 * hr, fz * 0.94, '#8a2e2e'), quad(-0.4 * hr, hy - 0.36 * hr, -0.26 * hr, hy - 0.26 * hr, fz * 0.94, '#8a2e2e'), quad(0.26 * hr, hy - 0.36 * hr, 0.4 * hr, hy - 0.26 * hr, fz * 0.94, '#8a2e2e'));
+    // coiffure
+    const calotte = (c = hair, s = 1.07) => ell([0, hy + 0.2 * hr, -0.16 * hr], hr * s, hr * 0.95, hr * 0.98, c, 5);
+    if (coiffure === 'boucles') parts.push(ell([0, hy + 0.28 * hr, -0.2 * hr], hr * 1.3, hr * 1.12, hr * 1.1, hair, 6));
+    else if (coiffure === 'ras') parts.push(ell([0, hy + 0.14 * hr, -0.1 * hr], hr * 1.02, hr * 0.98, hr * 0.97, hair, 6));
+    else parts.push(calotte());
+    if (coiffure === 'longs') parts.push(P.box([-hr * 1.02, sh - 0.06 * k, -hr * 0.85], [hr * 1.02, hy + 0.4 * hr, -hr * 0.2], hair), P.box([-hr * 1.08, hy - 1.1 * hr, -0.5 * hr], [-hr * 0.82, hy + 0.3 * hr, 0.3 * hr], hair), P.box([hr * 0.82, hy - 1.1 * hr, -0.5 * hr], [hr * 1.08, hy + 0.3 * hr, 0.3 * hr], hair));
+    if (coiffure === 'queue') parts.push(ell([0, hy + 0.1 * hr, -1.15 * hr], hr * 0.3, hr * 0.6, hr * 0.3, hair, 5));
+    if (coiffure === 'chignon') parts.push(ell([0, hy + 1.05 * hr, -0.35 * hr], hr * 0.42, hr * 0.38, hr * 0.42, hair, 5));
+    if (coiffure === 'carre') parts.push(P.box([-hr * 1.1, hy - 0.75 * hr, -0.7 * hr], [-hr * 0.8, hy + 0.5 * hr, 0.45 * hr], hair), P.box([hr * 0.8, hy - 0.75 * hr, -0.7 * hr], [hr * 1.1, hy + 0.5 * hr, 0.45 * hr], hair),
+      quad(-0.75 * hr, hy + 0.6 * hr, 0.75 * hr, hy + 0.9 * hr, fz * 0.9, hair)); // frange
+    if (coiffure === 'courts' && r(14) > 0.6) parts.push(quad(-0.45 * hr, hy - 1.0 * hr, 0.45 * hr, hy - 0.68 * hr, fz * 0.88, hair)); // barbe courte
+    // vêtements
+    const top = sh;
+    if (a.tenue === 'blouse') { // blouse blanche de véto ouverte sur une chemise, poches, pans aux genoux, stéthoscope
+      const ch = pick(A_TOP, 15);
+      parts.push(deco(-0.035 * k, top - 0.34 * k, 0.035 * k, top - 0.01, ch), deco(-0.1 * k, y0 + 0.04, -0.03 * k, y0 + 0.1 * k, '#d9dde2'), deco(0.03 * k, y0 + 0.04, 0.1 * k, y0 + 0.1 * k, '#d9dde2'));
+      if (!crouch) parts.push(ecyl(0, 0, 0.17 * k, 0.15 * k, hip - 0.3 * k, hip + 0.02, body, 1, 0.7, 6));
+      parts.push(deco(-0.1 * k, top - 0.26 * k, -0.075 * k, top - 0.02, '#2a2d36'), deco(0.075 * k, top - 0.26 * k, 0.1 * k, top - 0.02, '#2a2d36'), deco(-0.035 * k, top - 0.3 * k, 0.035 * k, top - 0.24 * k, '#c9ced6'));
+    } else if (a.tenue === 'echarpe') { // veste zippée, écharpe nouée (un pan devant), bonnet pour certains
+      const c = pick(['#e0b043', '#2f8f83', '#c94f6d'], 6);
+      parts.push(deco(-0.008 * k, y0 + 0.02, 0.008 * k, top - 0.05, '#c9ced6'), P.box([-0.13 * k, top - 0.04, -0.1 * k], [0.13 * k, top + 0.05 * k, 0.11 * k], c), deco(0.03 * k, top - 0.32 * k, 0.09 * k, top - 0.03, c));
+      if (r(16) > 0.5) parts.push(ell([0, hy + 0.35 * hr, -0.08 * hr], hr * 1.1, hr * 0.85, hr * 1.04, c, 6));
+    } else if (a.tenue === 'sweat') { // sweat de promo : capuche, bande claire, poche ventrale, cordons
+      parts.push(quad(-0.12 * k, top - 0.02, 0.12 * k, top + 0.05 * k, zf(top) - 0.02 * k, '#5e1a2b'), deco(-0.15 * k, top - 0.17 * k, 0.15 * k, top - 0.13 * k, '#e8d6a0'),
+        deco(-0.09 * k, y0 + 0.05 * k, 0.09 * k, y0 + 0.15 * k, '#5e1a2b'), deco(-0.045 * k, top - 0.12 * k, -0.03 * k, top - 0.01, '#f4f4f0'), deco(0.03 * k, top - 0.12 * k, 0.045 * k, top - 0.01, '#f4f4f0'));
+    } else { // tenue libre : rayures, imprimé ou chemise à col, au hasard
+      const v = r(17);
+      if (v < 0.33) for (const y of [0.3, 0.5, 0.7]) parts.push(deco(-0.14 * k, y0 + (sh - y0) * y, 0.14 * k, y0 + (sh - y0) * y + 0.035 * k, '#f4f4f0'));
+      else if (v < 0.66) ['#ff6b6b', '#ffd34e', '#7fd6ff'].forEach((c, i) => parts.push(deco(-0.08 * k + i * 0.055 * k, top - 0.22 * k, -0.04 * k + i * 0.055 * k, top - 0.12 * k, c)));
+      else parts.push(deco(-0.06 * k, top - 0.09 * k, 0, top - 0.01, '#f4f4f0'), deco(0, top - 0.09 * k, 0.06 * k, top - 0.01, '#f4f4f0'), deco(-0.008 * k, y0 + 0.03, 0.008 * k, top - 0.09 * k, '#f4f4f0'));
+    }
+    // bras
+    const G = gestes(a, t);
+    [-1, 1].forEach((s, i) => parts.push(...bras(s, [s * 0.19 * k, sh - 0.03 * k, 0], k, G[i], body, skin, court, a.walk !== undefined)));
     return P.transform(P.merge(...parts), { ry: a.ry, t: a.p });
   };
 
@@ -188,12 +280,13 @@
   }
 
   // Dialogue des amis, en bulles (temps de la photo) : l'ami derrière Sixtine lance la devise, tous répondent « Oui ! »
-  // (petites bulles au-dessus de plusieurs amis), un autre conclut. qui : [rang, indice] ; chaque bulle dure au moins
-  // SX.lecture(texte), frappe comprise. Les bulles restent en haut du cadre, loin de Sixtine.
+  // (petites bulles au-dessus de plusieurs amis), une amie ajoute « Mobiliser son intelligence », un autre conclut.
+  // qui : [rang, indice, x, y] ; chaque bulle dure au moins SX.lecture(texte), frappe comprise. Les bulles restent en haut du cadre, loin de Sixtine.
   SX.ENVT_DIALOGUE = [
-    { k: 'amisReves', de: 0.3, a: 5.4, qui: [[1, 4, 128, 39]] },
-    { k: 'amisOui', de: 5.5, a: 7.0, qui: [[2, 0, 30, 27], [1, 2, 85, 27], [2, 5, 140, 27], [2, 8, 205, 27], [1, 10, 262, 27]] },
-    { k: 'amisTravail', de: 7.1, a: 9.2, qui: [[1, 7, 192, 30]] },
+    { k: 'amisReves', de: 0.3, a: 5.25, qui: [[1, 4, 128, 39]] },
+    { k: 'amisOui', de: 5.3, a: 6.7, qui: [[2, 0, 30, 27], [1, 2, 85, 27], [2, 5, 140, 27], [2, 8, 205, 27], [1, 10, 262, 27]] },
+    { k: 'amisIntelligence', de: 6.75, a: 8.7, qui: [[1, 1, 70, 30]] },
+    { k: 'amisTravail', de: 8.75, a: 10.7, qui: [[1, 7, 192, 30]] },
   ];
   const rangDe = (r) => AMIS.findIndex((a) => a.row === r);
   SX.envtBulles = (l) => {
@@ -220,7 +313,7 @@
   }
 
   SX.defineScene({
-    id: 'envt', order: 11, duration: 24.4,
+    id: 'envt', order: 11, duration: 25.9,
     draw(g, t, api) {
       const ph = SX.envtPhase(t);
       if (ph === 'logo') logo(g, t);

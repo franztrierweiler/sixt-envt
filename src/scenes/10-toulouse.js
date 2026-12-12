@@ -9,12 +9,12 @@
   const P = SX.P3, M = SX.M, SPEED = 3.2, X0 = -11;
   const cue = (api, k, t, at, sfx) => { if (!api.still && t >= at && !api.fired.has(k)) { api.fired.add(k); api.audio.sfx(sfx || k); } };
   const LIGHT = { light: [-0.45, 0.55, 0.75], ambient: 0.6, fog: '#f2c9a8', fogFar: 160 }; // soleil bas, de face : la brique s'allume
-  const BRIQUE = '#cf6a47', BRIQUE2 = '#bc5a3e', PIERRE = '#efe0c6', PIERRE2 = '#e2cfae', FONTE = '#2a3530';
+  const BRIQUE = '#c4573f', BRIQUE2 = '#ad4736', BRIQUE3 = '#963c30', PIERRE = '#efe0c6', PIERRE2 = '#e2cfae', FONTE = '#2a3530';
   const WY = -7.5, PER = 17, PW = 4.2, ZF = 2.6, ZB = 7.05; // niveau de l'eau, pas des piles, largeur d'une pile, demi-largeur du pont, du tablier vers l'amont
   // Le tablier déborde vers l'amont (côté jamais vu) pour donner deux voies. De l'aval vers l'amont : trottoir, piste cyclable (Sixtine en z = 0,9), voie de droite, ligne axiale, voie d'en face, trottoir.
   const VOIE = { trottoir: 1.8, piste: 0.25, axe: -3.25, bord: -6.25 };
   const NAISS = -6.0, CLEF = -2.85, DEMI = (PER - PW) / 2, HB = CLEF - NAISS; // arche : naissance, clef, demi-ouverture, flèche
-  const TV = 0.7, TB = 0.16, NV = 19; // épaisseur des voussoirs, du bandeau de pierre ; nombre de voussoirs (clef au milieu)
+  const TV = 0.7, TB = 0.16, NV = 23, NI = 24, NT = 12; // épaisseur des voussoirs, du bandeau ; voussoirs (clef au milieu), pans d'intrados, de tympan
   const CORN = -0.5, DENT = -0.78, OC = -3.45, OR = 0.95, OR2 = 1.42; // corniche, denticules ; oculus : centre, trou, briques rayonnantes
   const AB = 1.9, ABH = -5.65; // saillie et hauteur des avant-becs
   SX.TOULOUSE_PONT = { WY, PER, PW, ZF, ZB, VOIE, CLEF, NAISS, DEMI, TV, TB, NV, OC, OR2, DENT, piles: [-3, -2, -1, 0, 1, 2, 3].map((k) => k * PER) };
@@ -33,13 +33,29 @@
     for (let k = 0; k < n; k++) faces.push({ i: [k, (k + 1) % n, n + (k + 1) % n, n + k], c });
     return ferme({ verts, faces });
   };
-  // Point de l'arche (anse de panier, demi-ellipse) d'angle th, décalé de e vers l'extrados.
-  const arc = (c, th, e) => [c + (DEMI + e) * Math.cos(th), NAISS + (HB + e) * Math.sin(th)];
+  // Anse de panier à trois centres : deux petits arcs de rayon r (60°) aux naissances, un grand arc de rayon R au
+  // milieu, tangents entre eux. Les joints des voussoirs suivent les rayons, donc sont normaux à l'intrados, et les
+  // courbes décalées (extrados, bandeau) sont exactement parallèles.
+  const ANSE = (() => {
+    const phi = Math.PI / 3, d = (DEMI - HB) / (Math.sin(phi) + Math.cos(phi) - 1), R = DEMI + d * (1 - Math.cos(phi)), r = R - d;
+    return { phi, R, r, L1: r * phi, L2: R * (Math.PI - 2 * phi), L: 2 * r * phi + R * (Math.PI - 2 * phi) };
+  })();
+  // Point de l'arche centrée en c à l'abscisse curviligne relative u (0 : naissance gauche, 1 : naissance droite),
+  // décalé de e vers l'extrados.
+  const arc = (c, u, e) => {
+    const { phi, R, r, L1, L2, L } = ANSE, s = u * L;
+    const [cx, cy, rad, th] = s <= L1 ? [c - DEMI + r, NAISS, r, Math.PI - s / r]
+      : s <= L1 + L2 ? [c, NAISS + HB - R, R, Math.PI - phi - (s - L1) / R] : [c + DEMI - r, NAISS, r, phi - (s - L1 - L2) / r];
+    return [cx + (rad + e) * Math.cos(th), cy + (rad + e) * Math.sin(th)];
+  };
+  SX.TOULOUSE_PONT.arc = arc; SX.TOULOUSE_PONT.ANSE = ANSE;
   // Demi-largeur de l'ouverture (arche, voussoirs et bandeau) à la hauteur y.
   const ouverture = (y) => {
-    if (y < NAISS) return DEMI;
-    const e = TV + TB, k = (y - NAISS) / (HB + e);
-    return k >= 1 ? 0 : (DEMI + e) * Math.sqrt(1 - k * k);
+    const { phi, R, r } = ANSE, e = TV + TB, dy = y - NAISS;
+    if (dy < 0) return DEMI;
+    if (dy <= (r + e) * Math.sin(phi)) return DEMI - r + Math.sqrt((r + e) ** 2 - dy * dy);
+    const yy = y - (NAISS + HB - R);
+    return yy >= R + e ? 0 : Math.sqrt((R + e) ** 2 - yy * yy);
   };
 
   // Avant-bec : prisme triangulaire contre la pile, assises de brique cerclées de pierre, chapeau de pierre.
@@ -53,7 +69,7 @@
     const z = ZF + 0.03, parts = [], n = 20;
     for (let k = 0; k < n; k++) {
       const a0 = 2 * Math.PI * k / n, a1 = 2 * Math.PI * (k + 1) / n, pt = (a, r) => [p + r * Math.cos(a), OC + r * Math.sin(a), z];
-      const c = k % 5 === 0 ? PIERRE : k % 2 ? BRIQUE : '#b8553a';
+      const c = k % 5 === 0 ? PIERRE : k % 2 ? BRIQUE : BRIQUE2;
       parts.push(plat([pt(a0, OR), pt(a1, OR), pt(a1, k % 5 === 0 ? OR2 + 0.12 : OR2), pt(a0, k % 5 === 0 ? OR2 + 0.12 : OR2)], c));
     }
     const rond = (cx, cy, rx, ry, z, c) => plat([...Array(14).keys()].map((k) => [cx + rx * Math.cos(k * Math.PI / 7), cy + ry * Math.sin(k * Math.PI / 7), z]), c);
@@ -64,19 +80,40 @@
     ...[-0.45, 0.45].map((dx) => P.merge(P.box([x + dx - 0.13, 3.1, z - 0.13], [x + dx + 0.13, 3.5, z + 0.13], '#ffe7a0', { e: true }),
       P.cyl(x + dx, z, 0.2, 0.02, 3.5, 3.75, FONTE, 4))));
 
+  // Intrados : berceau de brique sous l'anneau de tête, en pans qui ne se voient que de dessous (le centre
+  // d'élimination de chaque pan est pris côté extrados) ; teintes alternées : les rangs de briques de la voûte.
+  const intrados = (c) => {
+    const verts = [], faces = [];
+    for (let k = 0; k < NI; k++) {
+      const [xa, ya] = arc(c, k / NI, 0), [xb, yb] = arc(c, (k + 1) / NI, 0), [xo, yo] = arc(c, (k + 0.5) / NI, 2), n = verts.length;
+      verts.push([xa, ya, -ZF], [xb, yb, -ZF], [xb, yb, ZF - 0.04], [xa, ya, ZF - 0.04], [xo, yo, 0]);
+      faces.push({ i: [n, n + 1, n + 2, n + 3], c: [BRIQUE2, BRIQUE3, BRIQUE][k % 3], ci: n + 4 });
+    }
+    return { verts, faces };
+  };
   // Un tronçon du pont par pile p (la pile et l'arche à sa droite), en calques : maçonnerie (sur laquelle on dessine
-  // l'appareil), anneau (voussoirs et bandeau), détails, tablier, parapets. struct = maçonnerie + anneau.
+  // l'appareil), anneau (voussoirs, clef et bandeau, en saillie sur le parement), détails, tablier, parapets.
+  // struct = maçonnerie + anneau.
   const troncon = (p) => {
     const c = p + PER / 2, x1 = p - PW / 2, x2 = x1 + PER;
-    const massif = [ferme(P.box([x1, WY - 0.3, -ZF], [p + PW / 2, 0, ZF], BRIQUE))], anneau = [];
-    for (let i = 0; i < NV; i++) {
-      const ta = Math.PI * (1 - i / NV), tb = Math.PI * (1 - (i + 1) / NV), pierre = i % 2 === 1;
-      const e = pierre ? TV + 0.12 : TV; // claveaux de pierre un peu plus longs (harpés)
-      anneau.push(ferme(P.prism([arc(c, ta, 0), arc(c, tb, 0), arc(c, tb, e), arc(c, ta, e)], -ZF, ZF, pierre ? PIERRE : BRIQUE2)),
-        plat([arc(c, ta, TV), arc(c, tb, TV), arc(c, tb, TV + TB), arc(c, ta, TV + TB)].map(([x, y]) => [x, y, ZF + 0.02]), PIERRE));
-      // tympan : de l'extrados jusqu'au tablier, face avant seulement (l'arrière n'est jamais vu)
-      const [xa, ya] = arc(c, ta, TV + TB), [xb, yb] = arc(c, tb, TV + TB);
+    // pile jusqu'aux naissances (sans dessus : au-dessus, ce sont les intrados des deux arches), parement plein au-dessus
+    const pile = ferme(P.box([x1, WY - 0.3, -ZF], [p + PW / 2, NAISS, ZF], BRIQUE));
+    pile.faces = pile.faces.filter((f, k) => k !== 4);
+    const massif = [pile, plat([[x1, NAISS, ZF], [p + PW / 2, NAISS, ZF], [p + PW / 2, 0, ZF], [x1, 0, ZF]], BRIQUE), intrados(c)], anneau = [], voussoirs = [];
+    // tympan : de l'extrados jusqu'au tablier, face avant seulement (l'arrière n'est jamais vu)
+    for (let k = 0; k < NT; k++) {
+      const [xa, ya] = arc(c, k / NT, TV + TB), [xb, yb] = arc(c, (k + 1) / NT, TV + TB);
       massif.push(plat([[xa, ya, ZF], [xb, yb, ZF], [xb, 0, ZF], [xa, 0, ZF]], BRIQUE));
+    }
+    // anneau de tête : voussoirs d'égale largeur, pierre et brique alternées (la pierre plus saillante), clef de pierre
+    // haute et saillante qui coupe le bandeau (archivolte de pierre)
+    const K = (NV - 1) / 2;
+    for (let i = 0; i < NV; i++) {
+      const ua = i / NV, ub = (i + 1) / NV, pierre = i % 2 === 1, clef = i === K, c0 = pierre ? PIERRE : BRIQUE2;
+      const e = clef ? TV + TB + 0.24 : TV, z1 = ZF + (clef ? 0.24 : pierre ? 0.12 : 0.07);
+      anneau.push(ferme(P.prism([arc(c, ua, 0), arc(c, ub, 0), arc(c, ub, e), arc(c, ua, e)], ZF - 0.04, z1, c0)));
+      voussoirs.push(c0);
+      if (!clef) anneau.push(ferme(P.prism([arc(c, ua, TV), arc(c, ub, TV), arc(c, ub, TV + TB), arc(c, ua, TV + TB)], ZF - 0.04, ZF + 0.17, PIERRE)));
     }
     // corniche (seulement sa saillie : son dessus, derrière le parement, serait peint par-dessus le tympan)
     const detail = [ferme(P.box([x1, CORN, ZF], [x2, 0, ZF + 0.24], PIERRE)), ferme(P.box([x1, CORN - 0.07, ZF], [x2, CORN, ZF + 0.12], PIERRE2)), oculus(p), avantBec(p)];
@@ -87,7 +124,9 @@
     const parapet = (sd) => {
       const Z = sd > 0 ? ZF : ZB, z0 = sd * (Z - 0.25), z1 = sd * Z, lo = Math.min(z0, z1), hi = Math.max(z0, z1), parts = [
         ferme(P.box([x1, 0.15, lo], [x2, 0.35, hi], BRIQUE2)), ferme(P.box([x1, 0.85, lo - 0.05], [x2, 1.0, hi + 0.05], PIERRE))];
-      for (let x = x1 + 0.3; x < x2; x += 0.65) parts.push(ferme(P.box([x - 0.07, 0.35, lo + 0.06], [x + 0.07, 0.85, hi - 0.06], '#ead9bf')));
+      for (let x = x1 + 0.3; x < x2; x += 0.65) { // balustres : en volume côté aval, simples plans sur le parapet d'en face
+        parts.push(sd > 0 ? ferme(P.box([x - 0.07, 0.35, lo + 0.06], [x + 0.07, 0.85, hi - 0.06], '#ead9bf')) : plat([[x - 0.07, 0.35, hi - 0.06], [x + 0.07, 0.35, hi - 0.06], [x + 0.07, 0.85, hi - 0.06], [x - 0.07, 0.85, hi - 0.06]], '#ead9bf'));
+      }
       for (const xl of [p, c]) { // dé de brique à chapeau de pierre sous chaque lampadaire
         parts.push(ferme(P.box([xl - 0.3, 0.15, lo - 0.04], [xl + 0.3, 1.0, hi + 0.04], BRIQUE)), ferme(P.box([xl - 0.36, 1.0, lo - 0.08], [xl + 0.36, 1.08, hi + 0.08], PIERRE)),
           lampadaire(xl, sd * (Z - 0.12)));
@@ -97,11 +136,11 @@
     // silhouette du parement aval pour le reflet (faces planes sans recouvrement : un voile net dans l'eau)
     const z = ZF, reflet = [plat([[x1, WY, z], [p + PW / 2, WY, z], [p + PW / 2, 0, z], [x1, 0, z]], BRIQUE), prismeY([[x1, ZF], [p, ZF + AB], [p + PW / 2, ZF]], WY, ABH, BRIQUE2)];
     for (let i = 0; i < 9; i++) {
-      const [xa, ya] = arc(c, Math.PI * (1 - i / 9), 0), [xb, yb] = arc(c, Math.PI * (1 - (i + 1) / 9), 0);
-      const [xc, yc] = arc(c, Math.PI * (1 - i / 9), TV + TB), [xd, yd] = arc(c, Math.PI * (1 - (i + 1) / 9), TV + TB);
+      const [xa, ya] = arc(c, i / 9, 0), [xb, yb] = arc(c, (i + 1) / 9, 0);
+      const [xc, yc] = arc(c, i / 9, TV + TB), [xd, yd] = arc(c, (i + 1) / 9, TV + TB);
       reflet.push(plat([[xa, ya, z], [xb, yb, z], [xd, yd, z], [xc, yc, z]], i % 2 ? PIERRE : BRIQUE2), plat([[xc, yc, z], [xd, yd, z], [xd, 0, z], [xc, 0, z]], BRIQUE));
     }
-    const out = { p, massif: P.merge(...massif), anneau: P.merge(...anneau), detail: P.merge(...detail), deck: P.merge(...deck),
+    const out = { p, voussoirs, massif: P.merge(...massif), anneau: P.merge(...anneau), detail: P.merge(...detail), deck: P.merge(...deck),
       loin: P.merge(...parapet(-1)), pres: P.merge(...parapet(1)), reflet: P.merge(...reflet) };
     out.struct = P.merge(out.massif, out.anneau);
     return out;
@@ -115,7 +154,7 @@
   // l'étendue ; trou(v) la demi-largeur de l'ouverture centrée en uc ; pierre(v) les assises de pierre (non dessinées).
   // Les briques sont décalées d'une demi-longueur d'une assise à l'autre ; quelques-unes plus sombres, plus claires ou rosées.
   const HA = 0.25, LB = 0.62;
-  const TEINTES = ['rgba(110,32,16,0.26)', 'rgba(255,200,150,0.26)', 'rgba(170,64,80,0.22)', 'rgba(240,140,70,0.26)'];
+  const TEINTES = ['rgba(100,26,16,0.26)', 'rgba(250,190,150,0.24)', 'rgba(160,50,60,0.2)', 'rgba(205,80,50,0.26)'];
   SX.toulouseAppareil = (g, cam, f, fogFar) => {
     const um = (f.u0 + f.u1) / 2, vm = (f.v0 + f.v1) / 2, a = P.project(f.at(um, vm), cam), b = a && P.project(f.at(um, vm + HA), cam);
     if (!b) return 0;
@@ -219,7 +258,7 @@
   // Plan large sur tout le pont, puis travelling avant vers Sixtine.
   SX.toulouseCamera = (t) => { const x0 = SX.toulouseX(t), k = Math.min(1, t / 7) ** 1.5; return P.camera([x0 - 3, 6 - 2.5 * k, 34 - 16 * k], [x0 + 1, -2.5 + 1.2 * k, 0], 58); };
   SX.toulouseTroncons = () => TRONCONS;
-  SX.toulouseFaces = { parement, pansBec, murs: MURS_QUAIS, couleurs: { BRIQUE, BRIQUE2, PIERRE, PIERRE2 } };
+  SX.toulouseFaces = { parement, pansBec, murs: MURS_QUAIS, couleurs: { BRIQUE, BRIQUE2, BRIQUE3, PIERRE, PIERRE2 } };
   // Berlinette bleue qui double Sixtine prudemment, dans le même sens, à 25 km/h : clignotant gauche, large écart
   // (centre à 2,2 m du bord de la piste, soit plus de 1,5 m entre le rétroviseur et Sixtine), sans quitter sa voie
   // (à droite de la ligne axiale), puis clignotant droit et rabattement quand elle est à plus de 5 m devant le vélo.

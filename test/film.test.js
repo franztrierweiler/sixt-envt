@@ -21,19 +21,19 @@ test('chaque scène se dessine sans exception, du début à la fin', () => {
 });
 
 test('ordre des plans', () => {
-  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'chambreSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'toulouse', 'envt']);
+  assert.deepStrictEqual(SX.scenes.map((s) => s.id), ['quai', 'portes', 'toits', 'janson', 'courSup', 'chambreSup', 'rentree24', 'integrale32', 'speNuit', 'chambre', 'agro', 'matrice', 'rentree25', 'integrale52', 'chambre52', 'veto', 'carte', 'blagnac', 'a350', 'toulouse', 'envt']);
 });
 
-test('le film dure entre 174 et 184 s', () => {
+test('le film dure entre 185 et 225 s', () => {
   const total = SX.timeline(SX.scenes).total;
-  assert.ok(total >= 185 && total <= 200, `durée : ${total} s`); // 3 min 12 s environ
+  assert.ok(total >= 185 && total <= 225, `durée : ${total} s`); // 3 min 41 s environ
 });
 
 test('chaque texte tient sur l\'écran', () => {
   const all = [];
   const walk = (v) => { if (typeof v === 'string') all.push(v); else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
   walk(SX.copy);
-  const bulles = new Set([SX.copy.planB, SX.copy.amisReves]); // répliques longues, réparties sur plusieurs lignes dans leur bulle
+  const bulles = new Set([SX.copy.planB, SX.copy.missionImpossible, SX.copy.perseverance, SX.copy.amisReves, SX.copy.cousinVictor]); // répliques longues, réparties sur plusieurs lignes dans leur bulle
   for (const s of all) {
     if (bulles.has(s)) for (const l of SX.bulleLignes(s, 120)) assert.ok(SX.textWidth(l) <= SX.W, `ligne trop longue : ${l}`);
     else assert.ok(SX.textWidth(s) <= SX.W, `trop long : ${s}`);
@@ -228,13 +228,11 @@ test('toits : tout en 3D (plus de plans 2D), survol lent, brume légère, pluie 
   assert.ok(v <= 3, `vitesse du drone : ${v} m/s`);
 });
 
-test('écran de lancement : le film et le son partent ensemble au clic sur « Démarrer le film »', () => {
+test('écran de lancement : le film et le son partent ensemble au clic sur « Appuyer pour commencer »', () => {
   const src = require('fs').readFileSync(require('path').join(__dirname, '..', 'src', 'main.js'), 'utf8');
   assert.strictEqual(SX.autoStart, false);
-  assert.strictEqual(SX.copy.lancer, 'Démarrer le film');
+  assert.strictEqual(SX.copy.lancer, 'Appuyer pour commencer');
   assert.doesNotMatch(src.slice(src.indexOf('function drawLaunch'), src.indexOf('function launch')), /copy\.(titre|sousTitre)/, 'juste le bouton');
-  const B = SX.LAUNCH_BTN;
-  assert.ok(Math.abs(B.x + B.w / 2 - SX.W / 2) <= 1 && B.y + B.h < SX.H && B.w >= SX.textWidth(SX.copy.lancer) + 24, JSON.stringify(B));
   assert.match(src, /function drawLaunch/);
   assert.match(src, /st\.mode === 'wait'/);
   assert.ok(src.includes('SX.copy.son'), 'bandeau de secours si le son reste bloqué');
@@ -272,9 +270,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 (9,5 s) et du 5/2 (5 s), concours 3/2 (21,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
+test('intégrales du 3/2 (27,1 s) et du 5/2 (5 s), concours 3/2 (26,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [9.5, 5, 21.6]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [27.1, 5, 26.6]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });
@@ -287,6 +285,10 @@ test('intégrales du 3/2 (9,5 s) et du 5/2 (5 s), concours 3/2 (21,6 s) ; le pro
   assert.ok(texts.join('').includes('Bienvenue en 5/2'), texts.join('|'));
   texts.length = 0; sc('integrale32').draw(g, 6, api);
   assert.ok(texts.join(' ').includes('270 places'), 'le prof prévient : prévoyez un plan B');
+  texts.length = 0; sc('integrale32').draw(g, 12, api);
+  assert.ok(texts.join(' ').includes('Ginette'), 'puis : mission impossible, sauf à rentrer dans la matrice');
+  texts.length = 0; sc('integrale32').draw(g, 20, api);
+  assert.ok(texts.join(' ').includes('persévérance'), 'enfin : la persévérance et le goût de l\'effort');
   // l'intégrale n'est plus écrite au tableau : elle flotte devant le prof, et bouge
   const a = SX.integraleFlot(1)(160, 30), b = SX.integraleFlot(3)(160, 30);
   assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) > 2, 'elle bouge');
@@ -327,9 +329,9 @@ test('Blagnac (6 s), puis la Garonne à vélo (7 s)', () => {
   assert.strictEqual(SX.copy.bienvenue, 'Bienvenue à Toulouse !');
 });
 
-test('plan ENVT (24,4 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
+test('plan ENVT (25,9 s) et logo pixel (lignes de même longueur, au plus 48 × 24)', () => {
   const sc = SX.scenes.find((s) => s.id === 'envt');
-  assert.deepStrictEqual([sc.duration, sc.order], [24.4, 11]);
+  assert.deepStrictEqual([sc.duration, sc.order], [25.9, 11]);
   const L = SX.LOGO_ENVT.map;
   assert.ok(L.length <= 24 && L[0].length <= 48);
   assert.ok(L.every((r) => r.length === L[0].length));
@@ -380,7 +382,7 @@ test('toits en 3D : survol d\'îlots haussmanniens détaillés (zinc, lucarnes, 
 });
 
 test('quai : station plus sombre, carrelage biseauté en quinconce sur la voûte et les piédroits', () => {
-  for (const t of [0, 3, 5.9]) assert.ok(SX.quaiLumiere(t) >= 0.22 && SX.quaiLumiere(t) <= 0.34, `ambiance ${SX.quaiLumiere(t)} à ${t} s`); // pénombre, mais lisible
+  for (const t of [0, 3, 5.9]) assert.ok(SX.quaiLumiere(t) >= 0.3 && SX.quaiLumiere(t) <= 0.42, `ambiance ${SX.quaiLumiere(t)} à ${t} s`); // pénombre, mais lisible
   const J = SX.quaiJoints(8);
   assert.ok(J.rangs.length >= 80, `joints horizontaux : ${J.rangs.length}`);
   assert.ok(J.verticaux.length >= 500, `joints verticaux : ${J.verticaux.length}`);
@@ -467,10 +469,10 @@ test('agro : roulement de tambour (3 s), chats déçus dont un qui pleure, la va
   assert.ok(moods.filter((m) => m === 'decu').length >= 15 && moods.filter((m) => m === 'pleure').length === 1, moods.join());
   assert.ok(E(8).vache && E(8).bulle === SX.copy.agroVache);
   assert.ok(E(15).bulle === SX.copy.petitChat);
-  assert.ok(!E(20).reparti && E(20.5).reparti);
+  assert.ok(!E(25.5).reparti && E(25.7).reparti);
   assert.strictEqual(SX.copy.agroVache, 'Agro, c\'est super quand même !');
   assert.strictEqual(SX.copy.petitChat, 'Non, elle veut soigner les animaux !');
-  const sfx = runScene('agro', [0.2, 3.1, 6.8, 14.5, 17.1, 20.6]);
+  const sfx = runScene('agro', [0.2, 3.1, 6.8, 14.5, 22.4, 25.7]);
   for (const n of ['roulement', 'stamp', 'moo', 'meow']) assert.ok(sfx.includes(n), n);
 });
 
@@ -675,7 +677,7 @@ test('ENVT : sur la photo de famille arrivent vache, moutons, chiens, serpents e
 });
 
 test('ENVT : un drone tournoie autour de l\'école en briques rouges (3D) avant l\'amphithéâtre', () => {
-  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 24.4);
+  assert.strictEqual(SX.scenes.find((x) => x.id === 'envt').duration, 25.9);
   assert.deepStrictEqual([1, 3, 6, 11, 14].map(SX.envtPhase), ['logo', 'drone', 'accueil', 'amphi', 'famille']);
   const ang = (t) => { const p = SX.envtDroneCamera(t).pos; return Math.atan2(p[2], p[0]); };
   assert.ok(Math.abs(ang(4.9) - ang(1.6)) > 0.9, 'le drone tourne autour de l\'école');
@@ -704,9 +706,31 @@ test('agro : il a manqué un poil de chat ; « bête à concours » ; puis le ch
   assert.deepStrictEqual(dit(13), [SX.copy.dejaBete]);
   assert.strictEqual(B(10)[0].tete, B(13)[0].tete, 'le même chat');
   for (const b of [...B(4.5), ...B(10)]) assert.strictEqual(T[b.tete].kind, 'chat');
-  assert.ok(!E(16.5).rockeur && E(18).rockeur && !E(20.5).rockeur);
-  for (let t = 0; t < 21.6; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
+  assert.ok(!E(22.2).rockeur && E(23).rockeur && !E(25.7).rockeur);
+  for (let t = 0; t < 26.6; t += 0.1) assert.ok(B(t).length + (E(t).bulle ? 1 : 0) + (E(t).rockeur ? 1 : 0) <= 1, `une réplique à la fois (${t.toFixed(1)} s)`);
   assert.strictEqual(typeof SX.rockeurGrosPlan, 'function');
+});
+
+test('agro : Shaman Victor, le cousin, surgit en chamane après le petit chat, conseille la 5/2 dans une bulle, puis repart', () => {
+  const E = (t) => SX.resultatEtat('agro', t), V = SX.victorEtat;
+  assert.strictEqual(SX.copy.cousinVictor, 'Tente la 5/2, je l\'ai fait pour rentrer à l\'ENSTA ! Force à toi, cousine !');
+  assert.strictEqual(SX.copy.chamane, 'Shaman Victor');
+  assert.strictEqual(V(16), null, 'pas encore là pendant le petit chat');
+  assert.ok(V(16.7).k < 0.2 && V(16.7).fumees.length === 1, 'il surgit d\'un nuage de fumée');
+  assert.strictEqual(V(18).k, 1);
+  assert.ok(V(22.28).k === 0 && V(22.28).fumees.length === 1, 'il repart dans la fumée');
+  assert.strictEqual(V(23), null);
+  let de = null, a = null;
+  for (let t = 0; t < 26.6; t += 0.05) if (E(t).bulle === SX.copy.cousinVictor) { if (de === null) de = t; a = t + 0.05; }
+  assert.ok(de >= 16.9 && E(de - 0.1).bulle === SX.copy.petitChat, 'il répond au petit chat');
+  assert.ok(a - de >= SX.lecture(SX.copy.cousinVictor) && !E(a + 0.1).rockeur && E(a + 0.6).rockeur, `${(a - de).toFixed(2)} s, avant le chat rockeur`);
+  for (let t = de; t < a; t += 0.1) assert.ok(V(t).k === 1, 'il reste là tant qu\'il parle');
+  const vraie = SX.bulle, vu = [];
+  SX.bulle = (g, s, ...r) => { vu.push(s); return vraie(g, s, ...r); };
+  try { runScene('agro', [19]); } finally { SX.bulle = vraie; }
+  assert.deepStrictEqual(vu, [SX.copy.cousinVictor]);
+  const sfx = runScene('agro', [16.65, 21.9]);
+  assert.ok(sfx.includes('magie') && sfx.includes('pouf'), sfx.join());
 });
 
 test('rue de Janson : des passants marchent (certains sous un parapluie), un coupé passe ; fleurs à la grille', () => {
@@ -748,7 +772,7 @@ test('chaque parole est dans une bulle, qui reste assez longtemps pour être lue
       }
       for (const [s, fs2] of Object.entries(fenetres)) for (const [a, b] of fs2) assert.ok(b - a >= SX.lecture(s) - 0.06, `${sc.id} : « ${s} » ${(b - a).toFixed(2)} s < ${SX.lecture(s).toFixed(2)} s`);
     }
-    for (const k of ['amisReves', 'amisOui', 'amisTravail', 'bienvenue32', 'planB', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
+    for (const k of ['amisReves', 'amisOui', 'amisTravail', 'bienvenue32', 'planB', 'missionImpossible', 'perseverance', 'bienvenue52', 'maisonsAlfort', 'cassoulet', 'monNom', 'agroVache', 'petitChat', 'cousinVictor', 'alorsAlors', 'poilDeChat', 'agroSuper', 'dejaBete', 'elleLaFait', 'ouaf', 'daftCat']) assert.ok(dits.has(SX.copy[k]), `${k} en bulle`);
   } finally { SX.bulle = vraie; }
 });
 

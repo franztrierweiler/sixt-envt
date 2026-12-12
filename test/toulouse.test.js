@@ -27,9 +27,11 @@ test('Garonne : arches en anse de panier, voussoirs alternant brique et pierre, 
   assert.ok(T.CLEF + T.TV + T.TB < T.DENT, 'extrados sous les denticules de la corniche');
   const tr = SX.toulouseTroncons()[3], cols = tr.anneau.faces.map((f) => f.c);
   assert.ok(cols.includes(C.PIERRE) && cols.includes(C.BRIQUE2), 'brique et pierre dans l\'anneau');
-  // les voussoirs fermés (6 faces chacun, suivis de leur bandeau plat) alternent
-  const vous = [], fs = tr.anneau.faces;
-  for (let k = 0; k < fs.length;) { vous.push(fs[k].c); k += 7; }
+  // voussoirs d'égale largeur sur une anse de panier à trois centres (raccord tangent), et qui alternent
+  const vous = tr.voussoirs, A = T.ANSE, L = (u0, u1) => Math.hypot(...[0, 1].map((k) => T.arc(0, u1, 0)[k] - T.arc(0, u0, 0)[k]));
+  assert.ok(A.r > 0 && A.R > A.r, 'petits arcs aux naissances, grand arc au milieu');
+  for (const u of [A.L1 / A.L, (A.L1 + A.L2) / A.L]) assert.ok(L(u - 1e-4, u + 1e-4) < 3e-4 * A.L, 'arcs raccordés');
+  assert.ok(Math.abs(L(0, 1 / T.NV) - L(0.5 - 0.5 / T.NV, 0.5 + 0.5 / T.NV)) < 0.05, 'voussoirs de même largeur aux naissances et à la clef');
   assert.strictEqual(vous.length, T.NV);
   for (let i = 1; i < vous.length; i++) assert.notStrictEqual(vous[i], vous[i - 1], `voussoirs ${i - 1} et ${i}`);
   assert.strictEqual(vous[(T.NV - 1) / 2], C.PIERRE, 'clef de pierre');

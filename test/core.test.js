@@ -45,7 +45,7 @@ test('sceneStart : début d\'un plan nommé (?scene=), 0 si le nom est inconnu',
 
 test('photos : pixelisations PNG d\'au plus 64 px de large, plus aucun JPEG', () => {
   const fs = require('node:fs'), path = require('node:path'), dir = path.join(__dirname, '..', 'assets');
-  for (const k of ['portrait', 'oraux', 'tp', 'nash']) {
+  for (const k of ['portrait', 'oraux', 'tp']) {
     const buf = fs.readFileSync(path.join(dir, k + '.png'));
     assert.ok(buf.readUInt32BE(16) <= 64, `${k} : ${buf.readUInt32BE(16)} px`);
   }

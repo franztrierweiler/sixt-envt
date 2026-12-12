@@ -1,4 +1,4 @@
-// Boucle principale : écran de lancement (affiche du film en HTML, #affiche, sur le fond animé de lancement.js ; le clic
+// Boucle principale : écran de lancement (une phrase et une invite en HTML, #affiche, sur fond noir ; le clic
 // ou une touche démarre l'image et le son ensemble, les navigateurs refusant le son avant un geste), film, écran de fin.
 // Bandeau de secours si le son reste bloqué.
 (function (SX) {
@@ -36,8 +36,8 @@
     SX.text(g, label, B.x + 22, B.y + 6, { color: '#1a1423' });
   }
   const inBtn = (x, y) => x >= BTN.x && x <= BTN.x + BTN.w && y >= BTN.y && y <= BTN.y + BTN.h;
-  // Écran de lancement : fond animé sur le canevas ; titre et bouton « Démarrer le film » en HTML (#affiche).
-  function drawLaunch(t) { SX.lancement.draw(g, t); }
+  // Écran de lancement : fond noir ; phrase et bouton « Appuyer pour commencer » en HTML (#affiche).
+  function drawLaunch() { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
   function showLaunch() {
     st.mode = 'wait'; st.waitT0 = performance.now() / 1000;
     affiche.hidden = false;
@@ -118,7 +118,7 @@
   function loop(now) { step((now - last) / 1000); last = now; draw(); requestAnimationFrame(loop); }
 
   // Chargement des images pixelisées avant tout rendu.
-  const keys = ['portrait', 'oraux', 'tp', 'nash'];
+  const keys = ['portrait', 'oraux', 'tp'];
   let pending = keys.length;
   for (const k of keys) {
     const im = new Image();

@@ -40,11 +40,13 @@ test('les chattes assises mesurent 0,25 à 0,35 m, en 450 faces au plus (détail
   }
 });
 
-test('Nash mesure 0,55 à 0,75 m, en 200 faces au plus, avec son collier rouge', () => {
-  const m = M.nash({ run: 0.5, wag: 1 });
-  assert.ok(height(m) >= 0.55 && height(m) <= 0.75, `${height(m)}`);
-  assert.ok(m.faces.length <= 200, `${m.faces.length} faces`);
-  assert.ok(colors(m).includes('#d23a3a'));
+test('Nash mesure 0,55 à 0,75 m, détaillé en 600 faces au plus, allégé (lite) en 230, avec son collier rouge', () => {
+  const m = M.nash({ run: 0.5, wag: 1 }), l = M.nash({ run: 0.5, wag: 1, lite: true });
+  for (const x of [m, l]) assert.ok(height(x) >= 0.55 && height(x) <= 0.75, `${height(x)}`);
+  assert.ok(m.faces.length <= 600, `${m.faces.length} faces`);
+  assert.ok(l.faces.length <= 230, `lite : ${l.faces.length} faces`);
+  for (const x of [m, l]) assert.ok(colors(x).includes('#d23a3a'));
+  assert.ok(colors(m).includes('#e8707e'), 'langue');
 });
 
 test('silhouette générique : 60 faces au plus, couleurs fixées par la graine', () => {

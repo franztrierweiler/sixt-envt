@@ -7,7 +7,8 @@ const P = SX.P3, M = SX.M;
 const noop = () => {};
 const proxy = (log) => new Proxy({}, { get: (o, k) => (k in o ? o[k] : String(k).startsWith('create') ? () => ({ addColorStop: noop }) : k === 'measureText' ? () => ({ width: 10 }) : (...a) => log && log(k, a)), set: (o, k, v) => { o[k] = v; return true; } });
 const janson = SX.scenes.find((s) => s.id === 'janson');
-const T0 = 10.1; // voitureT0 de la scène janson
+const T0 = 10.1; // instant de passage devant la bouche de métro, à vitesse constante (sans arrêt)
+const A = SX.JANSON_ARRET; // arrêt du coupé devant la façade dans la scène janson
 
 test('coupé : il roule de +x vers −x, à vitesse constante', () => {
   const a = SX.jansonVoiture(T0 - 1, T0), b = SX.jansonVoiture(T0, T0), c = SX.jansonVoiture(T0 + 1, T0);
@@ -73,20 +74,60 @@ test('coupé : ni texte, ni logo, ni écusson', () => {
   }
 });
 
-test('coupé : bruitage quand il passe à la hauteur de la caméra', () => {
+test('coupé (janson) : freinage doux, arrêt devant la façade, redémarrage doux, sortie avant la fin du plan', () => {
+  const V = (t) => SX.jansonVoiture(t, 0, A);
+  let prev = V(0);
+  for (let t = 0.01; t <= janson.duration; t += 0.01) {
+    const v = V(t);
+    assert.ok(v.pos[0] <= prev.pos[0] + 1e-9, `jamais en arrière (${t.toFixed(2)} s)`);
+    assert.ok(Math.abs(prev.pos[0] - v.pos[0]) < 8.3 * 0.01 + 1e-6, 'position continue');
+    assert.ok(Math.abs(v.v - prev.v) / 0.01 < 4.5, `décélération et accélération douces (${t.toFixed(2)} s)`);
+    prev = v;
+  }
+  for (let t = A.t1; t < A.t2; t += 0.1) { const v = V(t); assert.strictEqual(v.pos[0], A.x); assert.strictEqual(v.v, 0); assert.ok(v.frein, 'feux stop pendant l\'arrêt'); }
+  assert.ok(A.x > -10 && A.x < 26, 'devant la façade du lycée');
+  assert.ok(A.t2 - A.t1 >= 2, 'un moment');
+  assert.ok(V(A.t1 - A.tb / 2).frein && !V(A.t2 + 1).frein && !V(A.t1 - A.tb - 0.1).frein, 'feux stop au freinage seulement');
+  assert.ok(M.coupe().faces.length > 0 && SX.jansonVoiture(A.t1, 0, A).wheel === SX.jansonVoiture(A.t2, 0, A).wheel, 'roues immobiles à l\'arrêt');
+  // bien cadré pendant l'arrêt : entièrement dans l'image
+  for (let t = A.t1; t <= A.t2; t += 0.2) {
+    const cam = SX.jansonCamera(t, true);
+    for (const dx of [-2.3, 2.3]) for (const dz of [-0.95, 0.95]) for (const y of [0, 1.25]) {
+      const p = P.project([A.x + dx, y, 7.5 + dz], cam);
+      assert.ok(p && p[0] > 0 && p[0] < SX.W && p[1] > 0 && p[1] < SX.H, `coin du coupé hors champ à ${t.toFixed(1)} s`);
+    }
+  }
+  // sorti du champ avant la fin du plan, et loin de la caméra quand elle descend vers la porte
+  const fin = V(janson.duration - 1.5), cam = SX.jansonCamera(janson.duration - 1.5, true);
+  const p = P.project([fin.pos[0] + 2.3, 1.2, 7.5], cam);
+  assert.ok(!p || p[0] < 0 || p[1] > SX.H, 'hors champ');
+  for (let t = 0; t <= janson.duration; t += 0.1) { const c = SX.jansonCamera(t, true).pos, v = V(t).pos; assert.ok(Math.hypot(c[0] - v[0], c[2] - v[2]) > 3, `caméra dans le coupé à ${t.toFixed(1)} s`); }
+});
+
+test('coupé (janson) : ni Sixtine ni les passants ne le traversent', () => {
+  for (let t = 0; t <= janson.duration; t += 0.05) {
+    const v = SX.jansonVoiture(t, 0, A).pos, dans = (x, z) => Math.abs(x - v[0]) < 2.6 && Math.abs(z - v[2]) < 1.3;
+    const s = SX.jansonPose(t, true);
+    assert.ok(!dans(s.x, s.z), `Sixtine à ${t.toFixed(2)} s`);
+    for (const p of SX.jansonPassants(t)) assert.ok(!dans(p.pos[0], p.pos[2]), `passant ${p.seed} à ${t.toFixed(2)} s`);
+  }
+});
+
+test('coupé : bruitage quand il repart et passe à la hauteur de la caméra', () => {
   const sfx = [], api = { assets: {}, audio: { sfx: (n) => sfx.push([n, t]) }, particles: { burst: noop, clear: noop }, fired: new Set(), still: false };
   let t = 0;
   for (; t <= janson.duration; t += 0.05) janson.draw(proxy(), t, api);
   const w = sfx.filter(([n]) => n === 'whoosh');
   assert.strictEqual(w.length, 1);
-  const at = w[0][1], cam = SX.jansonCamera(at, true), x = SX.jansonVoiture(at, T0).pos[0];
-  assert.ok(Math.abs(x - cam.pos[0]) < 4, `voiture en x = ${x.toFixed(1)}, caméra en ${cam.pos[0].toFixed(1)}`);
+  const at = w[0][1], cam = SX.jansonCamera(at, true), x = SX.jansonVoiture(at, 0, A).pos[0];
+  assert.ok(at > A.t2, 'après le redémarrage');
+  assert.ok(Math.abs(x - cam.pos[0]) < 6, `voiture en x = ${x.toFixed(1)}, caméra en ${cam.pos[0].toFixed(1)}`);
 });
 
 test('coupé : au plus 4 000 faces par image pendant son passage (janson, rentrées)', () => {
   const api = { assets: {}, audio: { sfx: noop }, particles: { burst: noop, clear: noop }, fired: new Set(), still: true };
   const g = proxy();
-  for (const [id, a, b] of [['janson', T0 - 2.5, T0 + 1.5], ['rentree24', 0, 3], ['rentree25', 0, 3]]) {
+  for (const [id, a, b] of [['janson', A.t1 - A.tb, A.t2 + A.ta], ['rentree24', 0, 3], ['rentree25', 0, 3]]) {
     const sc = SX.scenes.find((s) => s.id === id);
     for (let t = a; t <= b; t += 0.1) {
       SX.facesDrawn = 0; sc.draw(g, t, api);

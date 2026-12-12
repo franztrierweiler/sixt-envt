@@ -91,6 +91,21 @@ globalThis.SX = globalThis.SX || {};
         { inst: 'celesta', vol: 0.12, seq: 'D6:1.5 B5:1.5 G5:1.5 E6:1.5 D6:3 C6:1.5 B5:1.5 A5:3' },
       ],
     },
+    // L'A350 posé, vu de face (3,4 s) : sérénité, fin d'une épreuve, début d'une aventure. Sol majeur, 66 BPM : contrebasse
+    // très grave, nappe de cordes en quinte ouverte dont la quarte suspendue (do) se résout sur la tierce (si) à la
+    // deuxième seconde, et le célesta qui monte lentement (ré, sol, si, ré aigu) vers l'aventure.
+    serenite: {
+      bpm: 66,
+      voices: [
+        { inst: 'bass', vol: 0.26, seq: 'G1:8' },
+        { inst: 'piano', vol: 0.1, seq: 'G2:8' },
+        { inst: 'strings', vol: 0.05, seq: 'D3:8' },
+        { inst: 'strings', vol: 0.05, seq: 'G3:8' },
+        { inst: 'strings', vol: 0.06, seq: 'C4:1 B3:7' },
+        { inst: 'strings', vol: 0.04, seq: 'D5:8' },
+        { inst: 'celesta', vol: 0.1, seq: 'D5:.5 G5:.5 B5:1 D6:.8 B5:.4 D6:.8 -:4' }, // si et ré aigus sur les deux appels de phare
+      ],
+    },
     titre: { bpm: 96, wave: 'triangle', lead: 'E5 G5 C6:2 B5 G5 A5:2 F5 A5 G5 E5 D5:4 E5 G5 C6:2 D6 C6 B5:2 G5 A5 B5 D6 C6:4', bass: 'C3:4 A2:4 F2:4 G2:4', drums: 'k---h---' },
     film: {
       bpm: 132, wave: 'square',
@@ -104,7 +119,7 @@ globalThis.SX = globalThis.SX || {};
   // Piste de chaque plan (null : silence).
   const MUSIC = { quai: 'ouverture', portes: 'ouverture', toits: 'ouverture', janson: 'ouverture', courSup: 'doux', chambreSup: 'doux',
     rentree24: 'rock', integrale32: 'rock', speNuit: 'rock', agro: 'rock', travail: 'rock', integrale: 'rock', matrice: 'electro', chambre: 'rock', chambre52: 'electro',
-    rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro' };
+    rentree25: 'electro', integrale52: 'electro', veto: 'electro', carte: 'electro', a350: 'serenite' };
   // À la rentrée 2024, les 4 premières secondes (Sixtine seule devant la porte) sont graves et inquiétantes. Après les
   // chats DJ, la techno ne s'arrête plus (une seule piste, qui accélère) : la rentrée 2025 garde seulement l'orage.
   SX.RENTREE_GRAVE = 4;
@@ -115,18 +130,19 @@ globalThis.SX = globalThis.SX || {};
   // Riff du chat guitariste (résultats de véto), composition originale façon French house : guitare saturée en ré
   // dorien, notes étouffées (palm mute, « x ») et ouvertes (« o »), une mesure répétée puis variée, et un accord final
   // tenu ; basse à contretemps, grosse caisse à chaque temps, claps sur 2 et 4, charleston à contretemps.
-  // 12 temps, au tempo de la piste électro (env. 146 BPM : 5 s).
+  // 16 temps, au tempo de la piste électro (env. 146 BPM : 6,6 s).
   SX.RIFF_DAFT = {
-    beats: 12,
+    beats: 16,
     guitar: [
       'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 -:.25 D3:.25 D3:.25 -:.25 C4:.25 -:.25 A3:.25 G3:.25 F3:.25',
       'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 -:.25 A3:.25 -:.25 C4:.25 -:.25 D4:.25 C4:.25 A3:.25 G3:.25',
+      'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 -:.25 D4:.25 -:.25 C4:.25 A3:.25 -:.25 G3:.25 F3:.25 E3:.25',
       'D3:.25 D3:.25 -:.25 D3:.25 F3:.25 -:.25 G3:.25 A3:.25 D4:2',
     ].join(' '),
-    mute: 'xx.xo.o.xx.o.ooo' + 'xx.xo.o.o.o.oooo' + 'xx.xo.ooo',
-    bass: '-:.5 D2:.5 '.repeat(8) + '-:.5 F2:.5 -:.5 G2:.5 D2:2',
-    drums: 'khchkhch'.repeat(3), // une croche par lettre : k grosse caisse, c grosse caisse et clap, h charleston
-    final: 10, // temps de l'accord final (cymbale)
+    mute: 'xx.xo.o.xx.o.ooo' + 'xx.xo.o.o.o.oooo' + 'xx.xo.o.o.oo.ooo' + 'xx.xo.ooo',
+    bass: '-:.5 D2:.5 '.repeat(12) + '-:.5 F2:.5 -:.5 G2:.5 D2:2',
+    drums: 'khchkhch'.repeat(4), // une croche par lettre : k grosse caisse, c grosse caisse et clap, h charleston
+    final: 14, // temps de l'accord final (cymbale)
   };
   // Événements du riff à `bpm` : { kind: 'guitar' | 'bass' | 'kick' | 'clap' | 'hat' | 'crash', t, dur, f, mute }, t en s.
   SX.daftRiffEvents = (bpm) => {
@@ -294,6 +310,11 @@ globalThis.SX = globalThis.SX || {};
         case 'whoosh': this._noise(t, 0.4, 0.25, 2200); break;
         case 'meow': this._tone('triangle', 700, 1100, t, 0.12, 0.2); this._tone('triangle', 1100, 600, t + 0.12, 0.25, 0.2); break;
         case 'woof': this._tone('sawtooth', 320, 160, t, 0.12, 0.25); this._noise(t, 0.1, 0.2, 1200); break;
+        case 'magie': // apparition du chamane : souffle, carillon qui monte en scintillant, grelots
+          this._noise(t, 0.5, 0.18, 1800); this._arp(['E5', 'G#5', 'B5', 'E6', 'G#6', 'B6', 'E7'], t + 0.05, 0.055, 'sine', 0.16);
+          for (let k = 0; k < 6; k++) this._tone('triangle', 2637 + 300 * (k % 2), 2637 + 300 * (k % 2), t + 0.3 + k * 0.07, 0.08, 0.06); break;
+        case 'pouf': // il repart dans un nuage : bouffée de fumée, carillon qui redescend
+          this._noise(t, 0.4, 0.3, 900); this._arp(['B6', 'G#6', 'E6', 'B5'], t + 0.05, 0.06, 'sine', 0.12); break;
         case 'moo': this._tone('sawtooth', 140, 110, t, 0.8, 0.18); this._tone('triangle', 210, 160, t, 0.8, 0.12); break;
         case 'rame': // grondement de la rame qui approche
           this._noise(t, 3.2, 0.05, 300); this._noise(t + 1.2, 2.2, 0.09, 500); this._tone('sawtooth', 45, 60, t + 0.8, 2.6, 0.05); break;
@@ -314,6 +335,27 @@ globalThis.SX = globalThis.SX || {};
         case 'jet': { // grondement de réacteurs qui monte puis s'éloigne (2,5 s)
           for (let k = 0; k < 10; k++) { const d = k * 0.25, v = 0.08 + 0.3 * Math.sin(Math.PI * k / 9); this._noise(t + d, 0.3, v, 500 + 300 * Math.sin(Math.PI * k / 9)); }
           this._tone('sawtooth', 90, 55, t, 2.4, 0.08); this._tone('sine', 1800, 1200, t + 0.3, 1.8, 0.03); break;
+        }
+        case 'reacteurs': { // l'A350 de face : les réacteurs hurlent puis reviennent au ralenti (decrescendo de 2,2 s)
+          const c = this.ctx, end = t + 2.2;
+          const sif = c.createGain(); sif.gain.setValueAtTime(0.0001, t); sif.gain.linearRampToValueAtTime(0.05, t + 0.04); sif.gain.exponentialRampToValueAtTime(0.0005, end); sif.connect(this.master);
+          for (const [type, f, det] of [['sine', 3300, 0], ['sine', 3300, 11], ['sine', 2480, -7], ['sawtooth', 1650, 5]]) { // sifflement de turbine, désaccordé, qui descend
+            const o = c.createOscillator(); o.type = type; o.detune.value = det;
+            o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.45, end);
+            o.connect(sif); o.start(t); o.stop(end + 0.05);
+          }
+          const bruit = (type, f0, f1, q, v) => { // bruit en boucle, filtré, qui s'éteint
+            const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+            s.buffer = this.noise; s.loop = true; fl.type = type; fl.Q.value = q;
+            fl.frequency.setValueAtTime(f0, t); fl.frequency.exponentialRampToValueAtTime(f1, end);
+            g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, end);
+            s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t); s.stop(end + 0.05);
+          };
+          bruit('lowpass', 260, 110, 0.7, 0.5); // grondement
+          bruit('bandpass', 1400, 650, 0.8, 0.22); // souffle
+          const mg = this.musicBus.gain; // la musique, couverte au début, prend le dessus à mesure que le hurlement s'éteint
+          mg.cancelScheduledValues(t); mg.setValueAtTime(0.35, t); mg.linearRampToValueAtTime(1, end);
+          break;
         }
         case 'riff': { // riff de guitare saturée (original) : accords de puissance en mi
           const seq = [['E2', 0, 0.18], ['E2', 0.2, 0.1], ['G2', 0.32, 0.18], ['A2', 0.52, 0.3], ['E2', 0.9, 0.1], ['Bb2', 1.02, 0.18], ['A2', 1.22, 0.4]];

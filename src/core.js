@@ -21,7 +21,6 @@ globalThis.SX = globalThis.SX || {};
   // Les navigateurs bloquent le son tant que personne n'a touché la page : le film attend donc un clic sur
   // « Démarrer le film », qui démarre l'image et la musique ensemble.
   CAM.autoStart = false;
-  CAM.LAUNCH_BTN = { x: 98, y: 81, w: 124, h: 18 }; // au centre de l'écran
   CAM.sceneStart = (scenes, id) => {
     const i = scenes.findIndex((s) => s.id === id);
     return i < 0 ? 0 : scenes.slice(0, i).reduce((a, s) => a + s.duration, 0);
