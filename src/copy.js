@@ -14,7 +14,6 @@ SX.copy = {
   perseverance: "Ceux qui se décourageront s'élimineront d'eux-mêmes : la persévérance et le goût de l'effort sont la clef pour réussir.",
   bienvenue52: 'Bienvenue en 5/2 !',
   integrale: [
-    "Les 3/2 intègrent l'X entre la 1re et la 2e année",
     'Les 5/2, entre la 2e et la 3e année...',
     "Sixtine, elle, n'intègre pas l'X : elle vise VÉTO !",
   ],

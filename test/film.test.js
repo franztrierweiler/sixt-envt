@@ -270,9 +270,9 @@ test('rentrées 2024 et 2025 : de plus en plus de chats, pancartes, batterie, ri
   assert.strictEqual(sfx.filter((n) => n === 'riff').length, 1);
 });
 
-test('intégrales du 3/2 (27,1 s) et du 5/2 (5 s), concours 3/2 (26,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
+test('intégrales du 3/2 (25,4 s) et du 5/2 (5 s), concours 3/2 (26,6 s) ; le prof dit « Bienvenue en 3/2 » puis « en 5/2 » ; le 5 flotte à 3,5 s', () => {
   const sc = (id) => SX.scenes.find((s) => s.id === id);
-  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [27.1, 5, 26.6]);
+  assert.deepStrictEqual([sc('integrale32').duration, sc('integrale52').duration, sc('agro').duration], [25.4, 5, 26.6]);
   assert.deepStrictEqual([sc('integrale32').order, sc('integrale52').order, sc('agro').order], [4, 8, 6]);
   const texts = [];
   const g = new Proxy({}, { get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (s) => texts.push(String(s)) : k === 'measureText' ? (s) => ({ width: String(s).length * 5 }) : () => ({ addColorStop() {} })), set: (o, k, v) => { o[k] = v; return true; } });

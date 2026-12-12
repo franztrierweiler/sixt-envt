@@ -26,8 +26,8 @@
       SX.craie(g, at, 'dx', 188, 32, 2);
       g.restore();
       if (t > 0.3 && t < 1.9) SX.profDit(g, SX.copy.bienvenue52, Math.floor((t - 0.3) * 30));
-      if (t >= 1.9 && t < 3) SX.caption(g, SX.copy.integrale[1], t - 1.9);
-      else if (t >= 3) SX.caption(g, SX.copy.integrale[2], t - 3, { color: GOLD });
+      if (t >= 1.9 && t < 3) SX.caption(g, SX.copy.integrale[0], t - 1.9);
+      else if (t >= 3) SX.caption(g, SX.copy.integrale[1], t - 3, { color: GOLD });
       SX.fade(g, t, this.duration);
     },
   });
